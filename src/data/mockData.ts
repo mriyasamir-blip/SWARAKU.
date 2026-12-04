@@ -60,8 +60,8 @@ export const INITIAL_MISSIONS: MissionItem[] = [
   {
     id: 'm-survey-today',
     tipe: 'harian',
-    judul: 'Kawal Quick Count: Pantau Form C1 & B1',
-    deskripsi: 'Pantau rekapitulasi suara real-time berdasarkan berkas C1 TPS dan B1 Kecamatan yang terunggah.',
+    judul: 'Kawal Quick Count: Pantau Form C1 & D1',
+    deskripsi: 'Pantau rekapitulasi suara real-time berdasarkan berkas C1 TPS dan D1 Kecamatan yang terunggah.',
     poin: 100,
     progress: 0,
     maxProgress: 1,

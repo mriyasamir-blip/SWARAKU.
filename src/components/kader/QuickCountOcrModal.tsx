@@ -43,7 +43,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
   defaultKecamatan = 'Kec. Cilandak',
   saksiNama = 'Ahmad Rizky',
 }) => {
-  const [formType, setFormType] = useState<'C1' | 'B1'>('C1');
+  const [formType, setFormType] = useState<'C1' | 'D1'>('C1');
   const [tpsNumber, setTpsNumber] = useState(defaultTps);
   const [kelurahanName, setKelurahanName] = useState(defaultKelurahan);
   const [kecamatanName, setKecamatanName] = useState(defaultKecamatan);
@@ -344,7 +344,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
   const handleOneTapApprove = () => {
     setIsApproved(true);
 
-    if (formType === 'B1') {
+    if (formType === 'D1') {
       const b1Record: FormB1Upload = {
         id: `b1-ocr-${Date.now()}`,
         kecamatan: kecamatanName,
@@ -360,7 +360,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
         totalTpsTercakup: 12,
         statusVerifikasi: 'Terverifikasi',
         fotoB1Url: fotoUrl || undefined,
-        fileName: fotoName || `Form-B1-${kecamatanName.replace(/\s+/g, '')}.jpg`,
+        fileName: fotoName || `Form-D1-${kecamatanName.replace(/\s+/g, '')}.jpg`,
       };
 
       if (onApproveB1) {
@@ -369,7 +369,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
         // Fallback convert to c1 format
         onApproveC1({
           id: b1Record.id,
-          tps: 'Rekap B1 PPK',
+          tps: 'Rekap D1 PPK',
           kelurahan: kelurahanName,
           kecamatan: kecamatanName,
           saksiNama,
@@ -433,7 +433,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
               <span className="text-[10px] font-black uppercase tracking-wider text-teal-700 bg-teal-100 px-2.5 py-0.5 rounded-full font-mono">
                 SCAN &amp; OCR
               </span>
-              <span className="text-xs text-slate-500 font-bold">Quick Count C1 / B1</span>
+              <span className="text-xs text-slate-500 font-bold">Quick Count C1 / D1</span>
             </div>
             <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight mt-1">
               Scan Formulir {formType} Plano • Kamera &amp; OCR
@@ -454,7 +454,7 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Pilihan Form C1 Plano vs Form B1 */}
+        {/* Tab Pilihan Form C1 Plano vs Form D1 */}
         <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-2xl">
           <button
             type="button"
@@ -474,17 +474,17 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
           <button
             type="button"
             onClick={() => {
-              setFormType('B1');
+              setFormType('D1');
               setTpsNumber('Rekap Kecamatan');
             }}
             className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-              formType === 'B1'
+              formType === 'D1'
                 ? 'bg-white text-cyan-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <Layers className="w-3.5 h-3.5 text-cyan-600" />
-            <span>Form B1 (Kecamatan)</span>
+            <span>Form D1 (Kecamatan)</span>
           </button>
         </div>
 

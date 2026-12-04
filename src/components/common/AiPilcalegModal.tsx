@@ -150,7 +150,7 @@ export const AiPilcalegModal: React.FC<AiPilcalegModalProps> = ({
         text: `### 🛡️ ANALISIS GEOPOLITIK KEKUATAN & STRATEGI MENGHADAPI LAWAN\n**Basis Wilayah:** ${geo.namaWilayah}\n\n**1. Keunggulan Kandidat Kita:**\n- Kedekatan jaringan relawan berbasis TPS (didukung data OCR KTP real-time SWARAKU).\n- Narasi fokus pada solusi pragmatis: *${geo.isuKunci.join(', ')}*.\n\n**2. Titik Lemah Kompetitor yang Bisa Diisi:**\n- Kompetitor masih menggunakan kampanye mobilisasi massa konvensional tanpa follow-up micro-targeting per KK.\n- Kurang menyentuh pemilih mengambang (swing voters) yang apatis terhadap janji normatif.\n\n**3. Taktik Terobosan di Lapangan:**\n- Gerakkan 2 kader inti per TPS untuk kunjungan *door-to-door* dengan membawa lembar aspirasi digital.\n- Hindari debat terbuka yang memecah belah; dominasi percakapan di grup WhatsApp RT/RW dengan program bantuan advokasi warga.`,
         rekomendasi: [
           'Prioritaskan 20% TPS dengan margin suara paling tipis',
-          'Perkuat saksi militan untuk kawal Form C1 dan B1',
+          'Perkuat saksi militan untuk kawal Form C1 dan D1',
           'Siapkan posko aduan warga di tiap kelurahan',
         ],
       };
@@ -168,7 +168,7 @@ export const AiPilcalegModal: React.FC<AiPilcalegModalProps> = ({
 
     // Default Strategi Kampanye
     return {
-      text: `### 🎯 FORMULASI STRATEGI KAMPANYE GEOPOLITIK: ${geo.namaWilayah}\n\n**Profil Karakteristik:** ${geo.karakteristik}\n**Target Utama:** ${geo.targetVoters}\n\n**3 Pilar Strategi Kemenangan Wilayah Ini:**\n1. **Mikro-Targeting Per TPS:** Fokuskan sumber daya pada lumbung suara potensial. Petakan pemilih swing voters menggunakan database voters SWARAKU.\n2. **Narasi Tematik Lokal:** Angkat isu prioritas warga setempat yaitu **${geo.isuKunci.join('**, **')}** dalam setiap pertemuan tatap muka.\n3. **Mobilisasi Saksi & Kader:** Pastikan setiap TPS memiliki minimal 2 saksi terlatih yang siap mengunggah C1 Plano dan Form B1 begitu penghitungan suara rampung.`,
+      text: `### 🎯 FORMULASI STRATEGI KAMPANYE GEOPOLITIK: ${geo.namaWilayah}\n\n**Profil Karakteristik:** ${geo.karakteristik}\n**Target Utama:** ${geo.targetVoters}\n\n**3 Pilar Strategi Kemenangan Wilayah Ini:**\n1. **Mikro-Targeting Per TPS:** Fokuskan sumber daya pada lumbung suara potensial. Petakan pemilih swing voters menggunakan database voters SWARAKU.\n2. **Narasi Tematik Lokal:** Angkat isu prioritas warga setempat yaitu **${geo.isuKunci.join('**, **')}** dalam setiap pertemuan tatap muka.\n3. **Mobilisasi Saksi & Kader:** Pastikan setiap TPS memiliki minimal 2 saksi terlatih yang siap mengunggah C1 Plano dan Form D1 begitu penghitungan suara rampung.`,
       rekomendasi: [
         'Minta naskah pidato kampanye untuk wilayah ini',
         'Buatkan strategi pendekatan tokoh kunci lokal',

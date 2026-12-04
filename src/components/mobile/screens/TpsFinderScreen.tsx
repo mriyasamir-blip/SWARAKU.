@@ -339,7 +339,7 @@ export const TpsFinderScreen: React.FC<TpsFinderScreenProps> = ({
           </span>
         </div>
         <p className="text-[11px] text-slate-600">
-          Kader atau saksi resmi dapat mengunggah file foto/scan Formulir C1 Plano (TPS) serta Formulir B1 (Rekap Kecamatan) untuk tabulasi Quick Count real-time.
+          Kader atau saksi resmi dapat mengunggah file foto/scan Formulir C1 Plano (TPS) serta Formulir D1 (Rekap Kecamatan) untuk tabulasi Quick Count real-time.
         </p>
 
         <div className="grid grid-cols-2 gap-2 pt-0.5">
@@ -356,7 +356,7 @@ export const TpsFinderScreen: React.FC<TpsFinderScreenProps> = ({
             className="w-full py-2.5 px-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Building2 className="w-4 h-4 shrink-0" />
-            <span>Unggah Form B1</span>
+            <span>Unggah Form D1</span>
           </button>
         </div>
 

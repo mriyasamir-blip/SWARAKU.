@@ -126,7 +126,7 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
             </button>
           </div>
           <p className="text-[11px] text-slate-600">
-            Tabulasi Quick Count terhubung dengan {c1Records.length} berkas Form C1 TPS dan {b1Records.length} berkas Form B1 Kecamatan.
+            Tabulasi Quick Count terhubung dengan {c1Records.length} berkas Form C1 TPS dan {b1Records.length} berkas Form D1 Kecamatan.
           </p>
         </div>
       )}
@@ -429,7 +429,7 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
               <Building2 className="w-5 h-5" />
             </div>
             <span className="text-[10px] font-bold text-slate-700 group-hover:text-indigo-900 leading-tight">
-              Unggah B1
+              Unggah D1
             </span>
           </button>
 
@@ -484,7 +484,7 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               </div>
               <p className="text-[10px] text-cyan-300">
-                Tabulasi suara real-time dari {c1Records.length} Form C1 &amp; {b1Records.length} Form B1
+                Tabulasi suara real-time dari {c1Records.length} Form C1 &amp; {b1Records.length} Form D1
               </p>
             </div>
           </div>
@@ -564,7 +564,7 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
               className="px-2 py-1 bg-white/10 hover:bg-white/20 text-indigo-200 text-[10px] font-bold rounded-lg border border-white/20 transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Building2 className="w-3 h-3" />
-              <span>+ Form B1</span>
+              <span>+ Form D1</span>
             </button>
           </div>
         </div>

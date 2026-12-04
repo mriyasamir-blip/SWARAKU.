@@ -810,7 +810,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     <div className="p-3.5 bg-cyan-50/60 rounded-xl border border-cyan-100">
                       <div className="text-xs text-cyan-800 font-medium">Pengawalan Suara</div>
                       <div className="text-base font-extrabold text-cyan-950 font-mono mt-0.5">
-                        C1 &amp; B1 Plano
+                        C1 &amp; D1 Plano
                       </div>
                       <div className="text-xs text-cyan-700 font-semibold mt-0.5">
                         Bukti foto dari TPS
@@ -901,7 +901,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             <BarChart3 className="w-5 h-5" />
                           </div>
                           <h4 className="font-bold text-slate-900 text-base">
-                            Real Count C1 &amp; B1
+                            Real Count C1 &amp; D1
                           </h4>
                           <p className="text-sm text-slate-600 leading-relaxed">
                             Foto lembar C1 Plano diunggah langsung dari TPS dan langsung terhitung
@@ -976,10 +976,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                         </div>
                         <div>
                           <h4 className="font-bold text-slate-900 text-base">
-                            Arsip Bukti C1 &amp; B1 Siap Audit
+                            Arsip Bukti C1 &amp; D1 Siap Audit
                           </h4>
                           <p className="text-sm text-slate-600 leading-relaxed mt-1">
-                            Seluruh foto C1 Plano dan Form B1 tersimpan rapi di server cadangan
+                            Seluruh foto C1 Plano dan Form D1 tersimpan rapi di server cadangan
                             sebagai pegangan tim saksi saat rekapitulasi PPK tingkat kecamatan
                             maupun pleno.
                           </p>
@@ -1060,7 +1060,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                               Tahap 4: Hari-H Pencoblosan &amp; Rekap C1 Plano
                             </strong>
                             <p className="text-slate-600 mt-0.5 leading-relaxed">
-                              Saksi memotret lembar C1 Plano dan Form B1 selesai penghitungan, angka
+                              Saksi memotret lembar C1 Plano dan Form D1 selesai penghitungan, angka
                               langsung masuk ke layar Pusat Komando secara real-time.
                             </p>
                           </div>
@@ -1305,7 +1305,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 {
                   icon: <FileCheck2 className="w-6 h-6" />,
                   iconBg: 'bg-indigo-100 text-indigo-800',
-                  title: '04. Real Count C1 Plano & B1 Kecamatan',
+                  title: '04. Real Count C1 Plano & D1 Kecamatan',
                   desc: 'Foto formulir C1 Plano dari saksi TPS langsung diverifikasi tim pusat. Suara sah, tidak sah, dan perolehan kandidat terhitung transparan.',
                   footer: 'Arsip bukti foto asli dari TPS',
                   footerColor: 'text-indigo-700',

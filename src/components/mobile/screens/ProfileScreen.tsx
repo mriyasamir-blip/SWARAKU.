@@ -415,7 +415,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed pt-1">
-              Setiap Form C1/B1, data DPT, dan hasil survei pemilih yang Anda input di lapangan otomatis tersinkron langsung ke pusat komando &amp; dashboard pemenangan <b>{currentUser.timSuksesNama || currentUser.didaftarkanOlehTimSukses}</b>.
+              Setiap Form C1/D1, data DPT, dan hasil survei pemilih yang Anda input di lapangan otomatis tersinkron langsung ke pusat komando &amp; dashboard pemenangan <b>{currentUser.timSuksesNama || currentUser.didaftarkanOlehTimSukses}</b>.
             </p>
           </div>
         </div>

@@ -79,7 +79,7 @@ export const WhatsAppBlaztModal: React.FC<WhatsAppBlaztModalProps> = ({
     cek_dpt_tps:
       'Halo {nama}, pastikan Anda telah terdaftar di DPT KPU. Lokasi Anda berada di {tps} {kelurahan}. Buka aplikasi SWARAKU untuk navigasi rute dan panduan simulasi coblos.',
     kawal_c1:
-      'PENTING bagi Relawan & Saksi {tps}: Harap foto dan laporkan lembar formulir C1 Plano & Form B1 segera setelah penghitungan suara selesai melalui aplikasi SWARAKU.',
+      'PENTING bagi Relawan & Saksi {tps}: Harap foto dan laporkan lembar formulir C1 Plano & Form D1 segera setelah penghitungan suara selesai melalui aplikasi SWARAKU.',
   };
 
   const handleSelectTemplate = (key: string) => {
@@ -390,7 +390,7 @@ export const WhatsAppBlaztModal: React.FC<WhatsAppBlaztModalProps> = ({
               { id: 'ajakan_coblos', label: 'Ajakan Coblos TPS' },
               { id: 'undangan_silaturahmi', label: 'Undangan Silaturahmi' },
               { id: 'cek_dpt_tps', label: 'Info Lokasi TPS' },
-              { id: 'kawal_c1', label: 'Instruksi C1 & B1 Saksi' },
+              { id: 'kawal_c1', label: 'Instruksi C1 & D1 Saksi' },
             ].map((t) => (
               <button
                 key={t.id}

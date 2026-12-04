@@ -183,7 +183,7 @@ export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px] font-bold border border-emerald-500/30">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               {totalC1B1Masuk > 0
-                ? `${totalC1B1Masuk} Berkas C1/B1 Terverifikasi`
+                ? `${totalC1B1Masuk} Berkas C1/D1 Terverifikasi`
                 : voterCount > 0
                 ? `${voterCount} Voter Terverifikasi`
                 : 'Siap Input Voter & C1'}
@@ -338,7 +338,7 @@ export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
                 Modul 03
               </span>
               <h3 className="text-sm font-black text-white leading-tight">
-                Scan C1/B1
+                Scan C1/D1
               </h3>
               <p className="text-[10px] text-indigo-100 font-medium">
                 OCR Quick Count TPS

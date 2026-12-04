@@ -132,7 +132,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
       suaraTidakSah: tidakSah,
       totalSuaraSah: totalSah,
       fotoB1Url: previewUrl || 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80',
-      fileName: fileName || `Form-Model-B1-KWK-${kecamatan.replace(/\s+/g, '')}.jpg`,
+      fileName: fileName || `Form-Model-D1-KWK-${kecamatan.replace(/\s+/g, '')}.jpg`,
       statusVerifikasi: 'Terverifikasi',
       waktuUpload: 'Baru saja',
     });
@@ -151,10 +151,10 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
-                  Unggah Formulir B1 (Kecamatan / PPK)
+                  Unggah Formulir D1 (Kecamatan / PPK)
                 </h2>
                 <span className="text-[10px] font-bold text-indigo-800 bg-indigo-100 px-2 py-0.5 rounded-full border border-indigo-200">
-                  Model B1-KWK
+                  Model D1-KWK
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -233,7 +233,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
             <label className="text-xs font-bold text-slate-900 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
                 <UploadCloud className="w-4 h-4 text-indigo-600" />
-                <span>Dokumen / Foto Formulir B1 Kecamatan:</span>
+                <span>Dokumen / Foto Formulir D1 Kecamatan:</span>
               </span>
               <span className="text-[10px] text-indigo-700 font-normal">Kamera atau Galeri File</span>
             </label>
@@ -296,7 +296,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
                   <div className="h-32 w-full max-w-xs mx-auto rounded-xl overflow-hidden border border-emerald-300 bg-white relative group">
                     <img
                       src={previewUrl}
-                      alt="Pratinjau Formulir B1"
+                      alt="Pratinjau Formulir D1"
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
@@ -340,7 +340,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-900">{fileName}</p>
-                    <span className="text-[10px] text-slate-500">Berkas Dokumen B1 · {fileSize}</span>
+                    <span className="text-[10px] text-slate-500">Berkas Dokumen D1 · {fileSize}</span>
                   </div>
                   <div className="flex items-center justify-center gap-2 pt-1">
                     <button
@@ -370,7 +370,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
                   </div>
                   <div>
                     <p className="text-xs font-extrabold text-slate-900">
-                      Klik untuk Pilih File Foto / Scan Formulir Model B1-KWK
+                      Klik untuk Pilih File Foto / Scan Formulir Model D1-KWK
                     </p>
                     <p className="text-[11px] text-slate-500 mt-0.5">
                       Pilih dokumen hasil rekapitulasi PPK kecamatan dari ponsel atau komputer
@@ -486,7 +486,7 @@ export const FormB1UploadModal: React.FC<FormB1UploadModalProps> = ({
             className="w-full py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold text-xs rounded-2xl shadow-md cursor-pointer transition-all active:scale-98 flex items-center justify-center gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>Kirim &amp; Verifikasi Form B1 ke Quick Count</span>
+            <span>Kirim &amp; Verifikasi Form D1 ke Quick Count</span>
           </button>
         </form>
       </div>

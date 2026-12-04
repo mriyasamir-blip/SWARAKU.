@@ -125,7 +125,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   onResetDataToZero,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'quick_count' | 'peta_suara' | 'data_tim' | 'dpt' | 'blazt' | 'aspirasi' | 'demografi' | 'survei'
+    'quick_count' | 'peta_suara' | 'data_tim' | 'blazt' | 'aspirasi' | 'demografi' | 'survei'
   >('quick_count');
 
   // Filter & detail modal state for Data Korcam, Korwil & Relawan
@@ -322,7 +322,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             </span>
           </div>
           <span className="text-[10px] text-cyan-600 font-bold mt-1 block">
-            {totalPaslon1 > 0 ? 'Unggul di Wilayah Terdata' : 'Menunggu Input C1 / B1'}
+            {totalPaslon1 > 0 ? 'Unggul di Wilayah Terdata' : 'Menunggu Input C1 / D1'}
           </span>
         </div>
 
@@ -370,7 +370,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
           }`}
         >
           <Calculator className="w-3.5 h-3.5" />
-          <span>Quick Count (Form C1 &amp; Form B1)</span>
+          <span>Quick Count (Form C1 &amp; Form D1)</span>
         </button>
 
         <button
@@ -395,18 +395,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         >
           <Users className="w-3.5 h-3.5" />
           <span>Data Korcam, Korwil &amp; Relawan ({teamMembers.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('dpt')}
-          className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-            activeTab === 'dpt'
-              ? 'bg-cyan-700 text-white shadow-xs'
-              : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
-          }`}
-        >
-          <CreditCard className="w-3.5 h-3.5" />
-          <span>Auto Cek NIK &amp; DPT ({dptList.length})</span>
         </button>
 
         <button
@@ -458,7 +446,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         </button>
       </div>
 
-      {/* Tab 1: QUICK COUNT BERDASARKAN FORM C1 & B1 HASIL INPUT DARI APLIKASI */}
+      {/* Tab 1: QUICK COUNT BERDASARKAN FORM C1 & D1 HASIL INPUT DARI APLIKASI */}
       {activeTab === 'quick_count' && (
         <div className="space-y-6">
           {/* Main Quick Count Tally Banner */}
@@ -466,13 +454,13 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
                 <span className="text-[11px] font-bold text-cyan-700 uppercase tracking-wider block">
-                  Quick Count Pemilu Terpadu · Berdasarkan Unggah Form C1 &amp; Form B1
+                  Quick Count Pemilu Terpadu · Berdasarkan Unggah Form C1 &amp; Form D1
                 </span>
                 <h3 className="text-xl font-bold text-slate-900">
                   Hasil Perhitungan Suara Real-Time dari Aplikasi Terhubung
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Rekapitulasi otomatis gabungan dari laporan saksi di TPS (Form C1 Plano) dan koordinator kecamatan (Form Model B1-KWK).
+                  Rekapitulasi otomatis gabungan dari laporan saksi di TPS (Form C1 Plano) dan koordinator kecamatan (Form Model D1-KWK).
                 </p>
               </div>
 
@@ -482,7 +470,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     Laporan Masuk
                   </span>
                   <span className="text-lg font-black font-mono text-cyan-800">
-                    {c1Records.length} C1 (TPS) · {b1Records.length} B1 (PPK)
+                    {c1Records.length} C1 (TPS) · {b1Records.length} D1 (PPK)
                   </span>
                 </div>
               </div>
@@ -494,7 +482,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-cyan-700 shrink-0" />
                   <span>
-                    <strong>Tabulasi Quick Count Bersih (0 Suara):</strong> Belum ada data lembar C1 Plano maupun Form B1 masuk. Saksi TPS dapat melakukan Scan C1 Plano dari aplikasi atau klik tombol unggah.
+                    <strong>Tabulasi Quick Count Bersih (0 Suara):</strong> Belum ada data lembar C1 Plano maupun Form D1 masuk. Saksi TPS dapat melakukan Scan C1 Plano dari aplikasi atau klik tombol unggah.
                   </span>
                 </div>
                 <button
@@ -589,7 +577,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Log Dokumen Masuk Quick Count (Form C1 &amp; Form B1)
+                  Log Dokumen Masuk Quick Count (Form C1 &amp; Form D1)
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Verifikasi lembar plano TPS &amp; rekapitulasi PPK kecamatan beserta lampiran dokumen/fotonya
@@ -629,7 +617,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Form B1 Kecamatan ({b1Records.length})
+                  Form D1 Kecamatan ({b1Records.length})
                 </button>
               </div>
             </div>
@@ -741,20 +729,20 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 </div>
               )}
 
-              {/* Form B1 Table */}
+              {/* Form D1 Table */}
               {(quickCountSubFilter === 'all' || quickCountSubFilter === 'b1') && (
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between text-xs font-bold text-indigo-900">
                     <span className="flex items-center gap-1.5">
                       <Building2 className="w-4 h-4 text-indigo-600" />
-                      <span>Rekapitulasi Form Model B1-KWK (Tingkat Kecamatan / PPK)</span>
+                      <span>Rekapitulasi Form Model D1-KWK (Tingkat Kecamatan / PPK)</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowB1Modal(true)}
                       className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
                     >
-                      + Unggah Form B1 Baru
+                      + Unggah Form D1 Baru
                     </button>
                   </div>
 
@@ -770,7 +758,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                           <th className="p-3 text-center">Paslon 03</th>
                           <th className="p-3 text-center">Tidak Sah</th>
                           <th className="p-3 text-center">Total Sah</th>
-                          <th className="p-3 text-center">Dokumen / Scan B1</th>
+                          <th className="p-3 text-center">Dokumen / Scan D1</th>
                           <th className="p-3 text-center">Status</th>
                         </tr>
                       </thead>
@@ -780,16 +768,16 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                             <td colSpan={10} className="p-8 text-center text-slate-500 bg-slate-50/50">
                               <div className="flex flex-col items-center justify-center gap-2 max-w-md mx-auto">
                                 <Building2 className="w-8 h-8 text-slate-300" />
-                                <span className="font-bold text-slate-800 text-sm">Belum ada formulir Model B1-KWK Kecamatan masuk</span>
+                                <span className="font-bold text-slate-800 text-sm">Belum ada formulir Model D1-KWK Kecamatan masuk</span>
                                 <span className="text-xs text-slate-500">
-                                  Tabulasi rekapitulasi tingkat PPK/Kecamatan masih kosong. Koordinator kecamatan dapat mengunggah lembar Form B1.
+                                  Tabulasi rekapitulasi tingkat PPK/Kecamatan masih kosong. Koordinator kecamatan dapat mengunggah lembar Form D1.
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => setShowB1Modal(true)}
                                   className="mt-2 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                                 >
-                                  + Unggah Form B1 Pertama
+                                  + Unggah Form D1 Pertama
                                 </button>
                               </div>
                             </td>
@@ -828,16 +816,16 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                                   type="button"
                                   onClick={() =>
                                     setPreviewDoc({
-                                      title: `Formulir Model B1-KWK ${b.kecamatan}`,
+                                      title: `Formulir Model D1-KWK ${b.kecamatan}`,
                                       url: b.fotoB1Url,
-                                      fileName: b.fileName || 'Form-Model-B1-Kecamatan.jpg',
+                                      fileName: b.fileName || 'Form-Model-D1-Kecamatan.jpg',
                                       info: `Koordinator: ${b.koordinatorNama} · Cakupan: ${b.totalTpsTercakup} TPS · Sah: ${b.totalSuaraSah.toLocaleString('id-ID')}`,
                                     })
                                   }
                                   className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-bold rounded-lg border border-indigo-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                                 >
                                   <Eye className="w-3 h-3 text-indigo-600" />
-                                  <span>Lihat Scan B1</span>
+                                  <span>Lihat Scan D1</span>
                                 </button>
                               </td>
                               <td className="p-3 text-center">
@@ -865,102 +853,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
             voterList={voterList}
             targetVoter={focusedVoterForMap}
           />
-        </div>
-      )}
-
-      {/* Tab 2: Auto Cek NIK & Basis Data DPT KPU */}
-      {activeTab === 'dpt' && (
-        <div className="space-y-6">
-          <div className="p-6 bg-gradient-to-r from-emerald-50 via-teal-50 to-white rounded-3xl border border-emerald-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
-                Database Pemilih Tetap (DPT) KPU
-              </span>
-              <h3 className="text-xl font-bold text-slate-900">
-                Pencarian &amp; Verifikasi Cepat NIK KTP
-              </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
-                Cukup input 16 digit NIK, sistem otomatis menarik No. TPS, kelurahan, dan data pendukung.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowCekNikModal(true)}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition-all active:scale-95"
-            >
-              <CreditCard className="w-4 h-4" />
-              <span>Buka Formulir Auto Cek NIK</span>
-            </button>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">
-                Daftar Pendukung Terverifikasi DPT KPU ({dptList.length})
-              </h3>
-              <span className="text-xs text-emerald-700 font-bold">100% Sinkron DPT KPU</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 font-semibold">
-                    <th className="pb-2">NIK</th>
-                    <th className="pb-2">Nama Lengkap</th>
-                    <th className="pb-2">TPS &amp; Kelurahan</th>
-                    <th className="pb-2">Usia / JK</th>
-                    <th className="pb-2">Kota / Kabupaten</th>
-                    <th className="pb-2">Status Pendukung</th>
-                    <th className="pb-2 text-center">Status DPT</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {dptList.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="p-8 text-center text-slate-500 bg-slate-50/50">
-                        <div className="flex flex-col items-center justify-center gap-2 max-w-md mx-auto">
-                          <CreditCard className="w-8 h-8 text-slate-300" />
-                          <span className="font-bold text-slate-800 text-sm">Belum ada data DPT tersimpan</span>
-                          <span className="text-xs text-slate-500">
-                            Basis data pemilih DPT KPU masih kosong. Gunakan formulir Auto Cek NIK untuk memeriksa dan menyimpan data pemilih baru.
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setShowCekNikModal(true)}
-                            className="mt-2 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            + Buka Formulir Auto Cek NIK
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    dptList.map((d) => (
-                      <tr key={d.nik} className="hover:bg-slate-50">
-                        <td className="py-3 font-mono font-bold text-slate-800">{d.nik}</td>
-                        <td className="py-3 font-bold text-slate-900">{d.nama}</td>
-                        <td className="py-3">
-                          <span className="font-bold text-cyan-700 block">{d.tps}</span>
-                          <span className="text-[10px] text-slate-500">{d.kelurahan}, {d.kecamatan}</span>
-                        </td>
-                        <td className="py-3 text-slate-600">{d.usia} thn ({d.jenisKelamin})</td>
-                        <td className="py-3 text-slate-600">{d.kabupatenKota || d.kelurahan}</td>
-                        <td className="py-3">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">
-                            {d.statusPendukung}
-                          </span>
-                        </td>
-                        <td className="py-3 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            {d.statusDpt}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
 

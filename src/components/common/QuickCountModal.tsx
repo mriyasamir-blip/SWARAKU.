@@ -120,11 +120,11 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
                 </h2>
                 <span className="text-[10px] font-bold text-cyan-800 bg-cyan-100 px-2.5 py-0.5 rounded-full border border-cyan-200 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-cyan-600 animate-pulse"></span>
-                  <span>Live dari Form C1 &amp; Form B1</span>
+                  <span>Live dari Form C1 &amp; Form D1</span>
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tabulasi real-time perolehan suara berdasarkan formulir C1 (Kelurahan) &amp; Formulir B1 (Kecamatan) yang diunggah
+                Tabulasi real-time perolehan suara berdasarkan formulir C1 (Kelurahan) &amp; Formulir D1 (Kecamatan) yang diunggah
               </p>
             </div>
           </div>
@@ -169,9 +169,9 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
               </div>
               <div>
                 <span className="text-xs font-bold text-slate-900 block group-hover:text-indigo-800">
-                  + Unggah Form B1
+                  + Unggah Form D1
                 </span>
-                <span className="text-[10px] text-slate-500">Model B1-KWK PPK ({b1Records.length} Masuk)</span>
+                <span className="text-[10px] text-slate-500">Model D1-KWK PPK ({b1Records.length} Masuk)</span>
               </div>
             </div>
             <span className="text-[11px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200">
@@ -210,7 +210,7 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Form B1 Kecamatan ({b1Records.length})
+            Form D1 Kecamatan ({b1Records.length})
           </button>
         </div>
 
@@ -218,9 +218,9 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
         <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-950 text-white rounded-3xl shadow-md space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-slate-700/60 text-xs">
             <span className="text-cyan-400 font-bold tracking-wide uppercase text-[11px]">
-              {activeTab === 'all' && 'Tabulasi Gabungan C1 (Kelurahan) & B1 (Kecamatan)'}
+              {activeTab === 'all' && 'Tabulasi Gabungan C1 (Kelurahan) & D1 (Kecamatan)'}
               {activeTab === 'c1' && 'Tabulasi Khusus Hasil Form C1 Tingkat Kelurahan'}
-              {activeTab === 'b1' && 'Tabulasi Khusus Hasil Form B1 Rekapitulasi Kecamatan'}
+              {activeTab === 'b1' && 'Tabulasi Khusus Hasil Form D1 Rekapitulasi Kecamatan'}
             </span>
             <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[11px] font-bold">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -303,7 +303,7 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
               </span>
             </div>
             <div className="p-2 bg-slate-800/80 rounded-xl border border-slate-700">
-              <span className="text-[10px] text-slate-400 block">Total B1 Kecamatan</span>
+              <span className="text-[10px] text-slate-400 block">Total D1 Kecamatan</span>
               <span className="text-xs font-black font-mono text-indigo-300">
                 {b1Records.length} Kec ({b1TotalTps} Kel)
               </span>
@@ -396,12 +396,12 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
                     key={b.id}
                     onClick={() =>
                       setSelectedPreviewDoc({
-                        title: `Formulir Model B1-KWK ${b.kecamatan}`,
+                        title: `Formulir Model D1-KWK ${b.kecamatan}`,
                         type: 'B1',
                         wilayah: `${b.kecamatan} (${b.kelurahan})`,
                         pelapor: `Koordinator: ${b.koordinatorNama} · ${b.totalTpsTercakup} Kelurahan`,
                         fileUrl: b.fotoB1Url,
-                        fileName: b.fileName || `${b.kecamatan}-Form-B1.jpg`,
+                        fileName: b.fileName || `${b.kecamatan}-Form-D1.jpg`,
                         p1: b.suaraPaslon1,
                         p2: b.suaraPaslon2,
                         p3: b.suaraPaslon3,
@@ -421,7 +421,7 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
                             {b.kecamatan}
                           </span>
                           <span className="text-[9px] font-bold text-indigo-800 bg-indigo-100 px-1.5 py-0.2 rounded-md">
-                            Form B1 ({b.totalTpsTercakup} Kel)
+                            Form D1 ({b.totalTpsTercakup} Kel)
                           </span>
                         </div>
                         <p className="text-[10px] text-slate-500 truncate">
@@ -456,7 +456,7 @@ export const QuickCountModal: React.FC<QuickCountModalProps> = ({
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-bold text-cyan-700 uppercase">
-                  Pratinjau Berkas {selectedPreviewDoc.type}
+                  Pratinjau Berkas {selectedPreviewDoc.type === 'B1' ? 'D1' : selectedPreviewDoc.type}
                 </span>
                 <h4 className="text-xs font-extrabold text-slate-900">
                   {selectedPreviewDoc.title}

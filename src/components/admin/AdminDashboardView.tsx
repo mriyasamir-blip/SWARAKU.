@@ -440,7 +440,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
               <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs">
                 <div className="flex items-center justify-between text-slate-500 mb-1">
-                  <span className="text-xs font-semibold">Form C1 &amp; B1 Masuk</span>
+                  <span className="text-xs font-semibold">Form C1 &amp; D1 Masuk</span>
                   <MapPin className="w-4 h-4 text-emerald-600" />
                 </div>
                 <div className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
@@ -524,7 +524,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       <span className="text-[10px] font-bold text-cyan-700 font-mono block">MODUL 04</span>
                       <h3 className="text-sm font-black text-slate-900">TPS dan Info</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Pencarian lokasi TPS, panduan saksi, &amp; unggah C1 Plano/B1 PPK.
+                        Pencarian lokasi TPS, panduan saksi, &amp; unggah C1 Plano/D1 PPK.
                       </p>
                     </div>
                   </div>
@@ -656,7 +656,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   onClick={onOpenUploadB1Modal}
                   className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
-                  Unggah B1
+                  Unggah D1
                 </button>
               </div>
             </div>
