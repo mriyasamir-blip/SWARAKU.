@@ -36,6 +36,7 @@ import {
   Pencil,
   Lock,
   Save,
+  Headphones,
 } from 'lucide-react';
 import type {
   AccountStatus,
@@ -91,6 +92,8 @@ import {
   formatJabatanDivisi,
 } from '../../utils/hierarchyAccess';
 
+import { AdminHelpdeskManagerView } from '../../agent/AdminHelpdeskManagerView';
+
 export type StaffTab =
   | 'beranda'
   | 'registrasi'
@@ -105,6 +108,7 @@ export type StaffTab =
   | 'kelola_voters'
   | 'command_center'
   | 'kelola_akun'
+  | 'kelola_helpdesk'
   | 'profil';
 
 interface StaffPortalAppProps {
@@ -644,6 +648,12 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
           shortLabel: 'Kelola User',
           icon: <Users className="w-5 h-5" />,
           badge: userAccounts.length > 0 ? userAccounts.length : undefined,
+        },
+        {
+          id: 'kelola_helpdesk',
+          label: 'Kelola Agent & Helpdesk',
+          shortLabel: 'Helpdesk',
+          icon: <Headphones className="w-5 h-5" />,
         }
       );
     }
@@ -1670,6 +1680,18 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               onSaveTimSukses={onSaveTimSukses}
               onRefreshUsers={onRefreshUsers}
               onAwardPoints={onAwardPoints}
+            />
+          )}
+
+          {/* 11b. KELOLA AGENT & HELPDESK (Admin & SuperAdmin Isolated Helpdesk Manager) */}
+          {activeTab === 'kelola_helpdesk' && isAdminOrSuper && (
+            <AdminHelpdeskManagerView
+              adminUser={{
+                id: staffUser.id,
+                nama: staffUser.nama,
+                role: staffUser.role,
+              }}
+              onNotify={onNotify}
             />
           )}
 

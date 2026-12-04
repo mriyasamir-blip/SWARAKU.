@@ -14,8 +14,36 @@ import { firestore } from '../lib/firebase';
 import { PRESET_ACCOUNTS } from '../data/accountsData';
 import { formatWilayahLabel, getProvinsiByKota } from '../data/wilayahIndonesia';
 import { isAreaMatch, isKorcamRole, isKorwilRole } from '../utils/hierarchyAccess';
+import { PRESET_HELPDESK_AGENTS } from '../helpdesk/types';
 
 const FIRESTORE_USERS_COLLECTION = 'user_accounts';
+const FIRESTORE_HELPDESK_AGENTS_COLLECTION = 'helpdesk_agents';
+const GENERIC_AGENT_LOGIN_REJECT_ERROR = 'Kredensial tidak valid atau tidak memiliki akses.';
+
+async function isCredentialReservedForHelpdeskAgent(cleanInput: string): Promise<boolean> {
+  if (!cleanInput) return false;
+  const presetMatch = PRESET_HELPDESK_AGENTS.some(
+    (a) =>
+      (a.username || '').trim().toLowerCase() === cleanInput ||
+      (a.email || '').trim().toLowerCase() === cleanInput
+  );
+  if (presetMatch) return true;
+  try {
+    const snap = await getDocs(collection(firestore, FIRESTORE_HELPDESK_AGENTS_COLLECTION));
+    let found = false;
+    snap.forEach((d) => {
+      const data = d.data() || {};
+      const u = String(data.username || '').trim().toLowerCase();
+      const e = String(data.email || '').trim().toLowerCase();
+      if (u === cleanInput || (e && e === cleanInput)) {
+        found = true;
+      }
+    });
+    return found;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Helper untuk request ke Google Apps Script Web App.
@@ -515,6 +543,12 @@ export async function loginUserOnCloud(
   const validateMatchedUser = (
     raw: UserAccount
   ): { success: boolean; user?: UserAccount; message?: string } => {
+    if (String((raw as { role?: string })?.role || '').toLowerCase() === 'agent') {
+      return {
+        success: false,
+        message: GENERIC_AGENT_LOGIN_REJECT_ERROR,
+      };
+    }
     const targetUser = normalizeUserAccount(raw);
     const statusRejection = getAccountStatusRejectionMessage(targetUser);
     if (statusRejection) {
@@ -610,6 +644,14 @@ export async function loginUserOnCloud(
     return { success: true, user: presetFound };
   }
 
+  // D. Tolak akun ber-role Helpdesk Agent yang mencoba masuk lewat login standar
+  if (await isCredentialReservedForHelpdeskAgent(cleanInput)) {
+    return {
+      success: false,
+      message: GENERIC_AGENT_LOGIN_REJECT_ERROR,
+    };
+  }
+
   return {
     success: false,
     message: UNREGISTERED_ACCOUNT_ERROR,
@@ -695,6 +737,14 @@ export async function loginUserByGoogleEmailOnCloud(
   );
   if (presetByEmail) {
     return checkAccount(presetByEmail);
+  }
+
+  // Tolak jika email terdaftar sebagai Helpdesk Agent
+  if (await isCredentialReservedForHelpdeskAgent(cleanEmail)) {
+    return {
+      success: false,
+      message: GENERIC_AGENT_LOGIN_REJECT_ERROR,
+    };
   }
 
   // Tolak akses jika email Google tidak ada di database whitelist

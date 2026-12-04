@@ -269,6 +269,119 @@ service cloud.firestore {
         && data.lastUpdated is timestamp;
     }
 
+    // HELPDESK VALIDATION BLUEPRINTS (Terisolasi dari koleksi utama)
+    function isValidStringList(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidHelpdeskAgent(data, agentId) {
+      return data.keys().hasAll([
+          'id', 'role', 'nama', 'username', 'status', 'isGlobal',
+          'maxConcurrentTickets', 'presenceStatus'
+        ])
+        && data.keys().hasOnly([
+          'id', 'role', 'nama', 'username', 'email', 'password', 'status',
+          'isGlobal', 'assignedProvinces', 'assignedCities', 'assignedDistricts',
+          'maxConcurrentTickets', 'presenceStatus', 'autoAssignEnabled',
+          'activeTicketCount', 'lastAssignedAtMs', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == agentId
+        && data.role == 'agent'
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 80
+        && (!('email' in data) || (data.email is string && data.email.size() <= 150))
+        && (!('password' in data) || (data.password is string && data.password.size() >= 4 && data.password.size() <= 120))
+        && data.status in ['Aktif', 'Nonaktif']
+        && data.isGlobal is bool
+        && (!('assignedProvinces' in data) || isValidStringList(data.assignedProvinces, 50))
+        && (!('assignedCities' in data) || isValidStringList(data.assignedCities, 100))
+        && (!('assignedDistricts' in data) || isValidStringList(data.assignedDistricts, 200))
+        && data.maxConcurrentTickets is number && data.maxConcurrentTickets >= 1 && data.maxConcurrentTickets <= 50
+        && data.presenceStatus in ['Online', 'Busy', 'AUX', 'Offline']
+        && (!('autoAssignEnabled' in data) || data.autoAssignEnabled is bool)
+        && (!('activeTicketCount' in data) || (data.activeTicketCount is number && data.activeTicketCount >= 0 && data.activeTicketCount <= 100))
+        && (!('lastAssignedAtMs' in data) || (data.lastAssignedAtMs is number && data.lastAssignedAtMs >= 0))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 80))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 80));
+    }
+
+    function isValidHelpdeskTicket(data, ticketId) {
+      return data.keys().hasAll([
+          'id', 'ticketNumber', 'sessionToken', 'reporterName', 'reporterWhatsapp',
+          'kota', 'kecamatan', 'category', 'priority', 'status', 'initialMessage',
+          'createdAtMs', 'updatedAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ticketNumber', 'sessionToken', 'reporterName', 'reporterWhatsapp',
+          'provinsi', 'kota', 'kecamatan', 'category', 'priority', 'status', 'tags',
+          'initialMessage', 'lastMessagePreview', 'lastMessageSender',
+          'unreadByAgent', 'unreadByVisitor',
+          'assignedAgentId', 'assignedAgentName',
+          'escalatedReason', 'escalatedBy', 'resolutionSummary',
+          'csatRating', 'csatComment',
+          'createdAtMs', 'firstResponseAtMs', 'resolvedAtMs', 'updatedAtMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == ticketId
+        && data.ticketNumber is string && data.ticketNumber.size() >= 8 && data.ticketNumber.size() <= 40
+        && data.sessionToken is string && data.sessionToken.size() >= 8 && data.sessionToken.size() <= 128
+        && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 120
+        && data.reporterWhatsapp is string && data.reporterWhatsapp.size() >= 6 && data.reporterWhatsapp.size() <= 30
+        && (!('provinsi' in data) || (data.provinsi is string && data.provinsi.size() <= 120))
+        && data.kota is string && data.kota.size() >= 2 && data.kota.size() <= 120
+        && data.kecamatan is string && data.kecamatan.size() >= 2 && data.kecamatan.size() <= 120
+        && data.category in ['Teknis Aplikasi', 'Akun & Approval', 'Data/KTP', 'Aspirasi/Umum']
+        && data.priority in ['Low', 'Normal', 'High', 'Urgent']
+        && data.status in ['OPEN', 'IN_PROGRESS', 'PENDING', 'ESCALATED', 'RESOLVED']
+        && (!('tags' in data) || isValidStringList(data.tags, 20))
+        && data.initialMessage is string && data.initialMessage.size() >= 1 && data.initialMessage.size() <= 2000
+        && (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300))
+        && (!('lastMessageSender' in data) || data.lastMessageSender in ['visitor', 'agent', 'system'])
+        && (!('unreadByAgent' in data) || (data.unreadByAgent is number && data.unreadByAgent >= 0 && data.unreadByAgent <= 10000))
+        && (!('unreadByVisitor' in data) || (data.unreadByVisitor is number && data.unreadByVisitor >= 0 && data.unreadByVisitor <= 10000))
+        && (!('assignedAgentId' in data) || data.assignedAgentId == null || (data.assignedAgentId is string && data.assignedAgentId.size() <= 128))
+        && (!('assignedAgentName' in data) || data.assignedAgentName == null || (data.assignedAgentName is string && data.assignedAgentName.size() <= 120))
+        && (!('escalatedReason' in data) || data.escalatedReason == null || (data.escalatedReason is string && data.escalatedReason.size() <= 500))
+        && (!('escalatedBy' in data) || data.escalatedBy == null || (data.escalatedBy is string && data.escalatedBy.size() <= 120))
+        && (!('resolutionSummary' in data) || data.resolutionSummary == null || (data.resolutionSummary is string && data.resolutionSummary.size() <= 1000))
+        && (!('csatRating' in data) || data.csatRating == null || (data.csatRating is number && data.csatRating >= 1 && data.csatRating <= 5))
+        && (!('csatComment' in data) || data.csatComment == null || (data.csatComment is string && data.csatComment.size() <= 600))
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && (!('firstResponseAtMs' in data) || data.firstResponseAtMs == null || (data.firstResponseAtMs is number && data.firstResponseAtMs > 0))
+        && (!('resolvedAtMs' in data) || data.resolvedAtMs == null || (data.resolvedAtMs is number && data.resolvedAtMs > 0))
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 80))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 80));
+    }
+
+    function isValidHelpdeskMessage(data, ticketId, messageId) {
+      return data.keys().hasAll(['id', 'ticketId', 'senderType', 'senderName', 'visibility', 'text', 'createdAtMs'])
+        && data.keys().hasOnly(['id', 'ticketId', 'senderType', 'senderId', 'senderName', 'visibility', 'text', 'createdAtMs', 'createdAt'])
+        && data.id is string && isValidId(data.id) && data.id == messageId
+        && data.ticketId is string && data.ticketId == ticketId
+        && data.senderType in ['visitor', 'agent', 'system']
+        && (!('senderId' in data) || data.senderId == null || (data.senderId is string && data.senderId.size() <= 128))
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.visibility in ['public', 'internal_note', 'system']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 80));
+    }
+
+    function isValidHelpdeskLog(data, ticketId, logId) {
+      return data.keys().hasAll(['id', 'ticketId', 'action', 'actorName', 'detail', 'createdAtMs'])
+        && data.keys().hasOnly(['id', 'ticketId', 'action', 'actorId', 'actorName', 'actorRole', 'detail', 'createdAtMs', 'createdAt'])
+        && data.id is string && isValidId(data.id) && data.id == logId
+        && data.ticketId is string && data.ticketId == ticketId
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 100
+        && (!('actorId' in data) || data.actorId == null || (data.actorId is string && data.actorId.size() <= 128))
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && (!('actorRole' in data) || data.actorRole == null || (data.actorRole is string && data.actorRole.size() <= 40))
+        && data.detail is string && data.detail.size() <= 500
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 80));
+    }
+
     // 4. Collection Match Blocks
 
     // STAFF ACCOUNTS (Kader, Tim Sukses, Admin, Super Admin - multi-device cloud login & management)
@@ -551,6 +664,60 @@ service cloud.firestore {
         && isValidCalegInfo(incoming())
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(infoId);
+    }
+
+    // HELPDESK AGENTS (Terisolasi: Akun Agent Helpdesk, Cakupan Wilayah, Presence & Kapasitas)
+    match /helpdesk_agents/{agentId} {
+      allow get: if isValidId(agentId);
+      allow list: if true;
+      allow create: if isValidId(agentId) && isValidHelpdeskAgent(incoming(), agentId);
+      allow update: if isValidId(agentId)
+        && isValidHelpdeskAgent(incoming(), agentId)
+        && incoming().id == existing().id
+        && incoming().role == existing().role;
+      allow delete: if isValidId(agentId);
+    }
+
+    // HELPDESK TICKETS (Terisolasi: Live Chat Website & Portal Agent ?mode=agent)
+    match /helpdesk_tickets/{ticketId} {
+      allow get: if isValidId(ticketId);
+      allow list: if true;
+      allow create: if isValidId(ticketId)
+        && isValidHelpdeskTicket(incoming(), ticketId)
+        && incoming().status in ['OPEN', 'IN_PROGRESS'];
+      allow update: if isValidId(ticketId)
+        && isValidHelpdeskTicket(incoming(), ticketId)
+        && incoming().id == existing().id
+        && incoming().ticketNumber == existing().ticketNumber
+        && incoming().sessionToken == existing().sessionToken
+        && incoming().createdAtMs == existing().createdAtMs;
+      allow delete: if isSuperAdmin() && isValidId(ticketId);
+
+      // Subcollection: Pesan Live Chat (Public, Internal Note, System)
+      match /messages/{messageId} {
+        allow get: if isValidId(ticketId) && isValidId(messageId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow list: if isValidId(ticketId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow create: if isValidId(ticketId)
+          && isValidId(messageId)
+          && isValidHelpdeskMessage(incoming(), ticketId, messageId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow update, delete: if false;
+      }
+
+      // Subcollection: Audit Trail Tiket (Immutable)
+      match /logs/{logId} {
+        allow get: if isValidId(ticketId) && isValidId(logId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow list: if isValidId(ticketId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow create: if isValidId(ticketId)
+          && isValidId(logId)
+          && isValidHelpdeskLog(incoming(), ticketId, logId)
+          && exists(/databases/$(database)/documents/helpdesk_tickets/$(ticketId));
+        allow update, delete: if false;
+      }
     }
   }
 }

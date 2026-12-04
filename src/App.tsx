@@ -114,12 +114,31 @@ import {
 } from './components/swaraku/VoterDashboardViews';
 import { StaffPortalApp } from './components/swaraku/StaffPortalApp';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
+import { AgentPortalApp } from './agent/AgentPortalApp';
+import { WebsiteLiveChatWidget } from './helpdesk/WebsiteLiveChatWidget';
 
-type DisplayMode = 'website' | 'apps';
+type DisplayMode = 'website' | 'apps' | 'agent';
+
+function isAgentRouteFromLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'agent') return true;
+    const hash = (window.location.hash || '').toLowerCase();
+    if (hash === '#/agent' || hash.startsWith('#/agent?') || hash.startsWith('#/agent/')) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
 
 function getInitialDisplayMode(): DisplayMode {
   if (typeof window === 'undefined') return 'website';
   try {
+    if (isAgentRouteFromLocation()) return 'agent';
+
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get('mode');
     if (modeParam === 'apps') return 'apps';
@@ -195,6 +214,22 @@ export default function App() {
     },
     []
   );
+
+  // Deteksi hashchange / popstate untuk akses langsung Portal Agent (?mode=agent atau #/agent)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncRoute = () => {
+      if (isAgentRouteFromLocation()) {
+        setDisplayMode('agent');
+      }
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
 
   // Staff Session (Kader, Tim Sukses, Admin, Super Admin)
   const [staffUser, setStaffUser] = useState<UserAccount | null>(() => readSavedStaffSession());
@@ -1063,7 +1098,13 @@ export default function App() {
     }
   };
 
+  // Dedicated Isolated Agent Portal (?mode=agent or #/agent) — NO Website/Apps UI, NO Live Chat Widget
+  if (displayMode === 'agent') {
+    return <AgentPortalApp />;
+  }
+
   // Dedicated Mode Website (Original SWARAKU Landing Website separated from Mode Apps)
+  // Live Chat Widget mounted EXCLUSIVELY here (NEVER in ?mode=apps or ?mode=agent)
   if (displayMode === 'website') {
     return (
       <>
@@ -1077,6 +1118,14 @@ export default function App() {
                 ? 'staff'
                 : 'relawan';
             switchDisplayMode('apps', targetPortal);
+          }}
+        />
+        <WebsiteLiveChatWidget
+          prefill={{
+            nama: staffUser?.nama || voterProfile?.fullName || undefined,
+            whatsapp: staffUser?.noHp || voterProfile?.phone || undefined,
+            kota: staffUser?.kota || undefined,
+            kecamatan: staffUser?.kecamatan || undefined,
           }}
         />
         <OfflineIndicator />
