@@ -171,7 +171,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     { id: 'peta_suara', label: 'Peta Suara', number: '03', icon: Compass },
     { id: 'tps', label: 'TPS dan Info', number: '04', icon: MapPin },
     { id: 'database_voters', label: 'Database Voters', number: '05', icon: Database, badge: `${voterOcrRecords.length}` },
-    { id: 'command_center', label: 'Command Center', number: '06', icon: Radio },
+    { id: 'command_center', label: 'Dashboard Center', number: '06', icon: Radio },
     { id: 'operasi_lapangan', label: 'Operasi Lapangan', number: '07', icon: Users },
   ];
 
@@ -562,7 +562,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     </div>
                     <div>
                       <span className="text-[10px] font-bold text-emerald-700 font-mono block">MODUL 06</span>
-                      <h3 className="text-sm font-black text-slate-900">Command Center</h3>
+                      <h3 className="text-sm font-black text-slate-900">Dashboard Center</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
                         War room tabulasi suara, proyeksi kursi, quick count &amp; logistik pemilu.
                       </p>
@@ -694,7 +694,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-[10px] font-bold text-emerald-700 font-mono uppercase">MODUL 06 ADMIN</span>
-                <h2 className="text-lg font-black text-slate-900">Command Center War Room Pemenangan</h2>
+                <h2 className="text-lg font-black text-slate-900">Dashboard Center War Room Pemenangan</h2>
               </div>
             </div>
             <CommandCenterView

@@ -56,8 +56,6 @@ import {
   WifiOff,
   HeartHandshake,
   Compass,
-  Trash2,
-  RotateCcw,
   MapPin,
   ChevronRight,
 } from 'lucide-react';
@@ -103,8 +101,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   onSubmitC1,
   onSubmitB1,
   onSubmitSurvey,
-  onClearAllData,
-  onLoadSampleData,
   timSuksesList = [],
   onSaveTimSukses,
   onSaveVoter,
@@ -164,7 +160,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   const pctPaslon3 = grandTotalSah > 0 ? ((totalPaslon3 / grandTotalSah) * 100).toFixed(1) : '0.0';
 
   const [inlineToast, setInlineToast] = useState<string | null>(null);
-  const [confirmClearModal, setConfirmClearModal] = useState(false);
 
   const showToast = (msg: string) => {
     setInlineToast(msg);
@@ -195,93 +190,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
           </button>
         </div>
       )}
-
-      {confirmClearModal && onClearAllData && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 border border-slate-200 shadow-xl">
-            <h3 className="text-base font-extrabold text-slate-900">Kosongkan Data Command Center?</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Semua data Quick Count C1 &amp; B1, DPT, Survei, WhatsApp Blazt, dan Aspirasi akan direset ke nol.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmClearModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClearAllData();
-                  setConfirmClearModal(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-              >
-                Ya, Kosongkan
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Top Banner */}
-      <div className="p-6 bg-gradient-to-r from-sky-50 via-cyan-50 to-white text-slate-900 rounded-3xl border border-cyan-200/80 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-100 border border-cyan-200 rounded-full text-xs font-bold text-cyan-800 mb-2">
-            <span>PLATFORM PEMENANGAN TERPADU</span>
-            <span>·</span>
-            <span>COMMAND CENTER &amp; ANALISIS</span>
-          </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-            SWARAKU Central Command: Partai, Caleg &amp; Capres
-          </h1>
-          <p className="text-sm text-slate-600 mt-1 max-w-3xl leading-relaxed">
-            Sistem pemenangan pemilu digital: tabulasi Quick Count otomatis berbasis Form C1 &amp; Form B1, auto cek NIK KTP DPT KPU, dan broadcast WhatsApp Blazt langsung terhubung.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-          {onClearAllData && (
-            <button
-              onClick={() => setConfirmClearModal(true)}
-              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              title="Kosongkan seluruh data Command Center"
-            >
-              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-              <span>Kosongkan Data</span>
-            </button>
-          )}
-
-          {onLoadSampleData && (
-            <button
-              onClick={onLoadSampleData}
-              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              title="Muat data contoh/simulasi"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-              <span>Muat Sampel Demo</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setShowC1Modal(true)}
-            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <UploadCloud className="w-4 h-4" />
-            <span>+ Unggah Form C1</span>
-          </button>
-
-          <button
-            onClick={() => setShowB1Modal(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <Building2 className="w-4 h-4" />
-            <span>+ Unggah Form B1</span>
-          </button>
-        </div>
-      </div>
 
       {/* Top High-Level Metrics (4 Key Stats) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

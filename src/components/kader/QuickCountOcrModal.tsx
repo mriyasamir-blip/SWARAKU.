@@ -830,10 +830,10 @@ export const QuickCountOcrModal: React.FC<QuickCountOcrModalProps> = ({
           <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-900 text-xs space-y-1 animate-in fade-in">
             <div className="flex items-center gap-2 font-black text-emerald-950">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Tabulasi Real-Time &amp; Command Center Diperbarui!</span>
+              <span>Tabulasi Real-Time &amp; Dashboard Center Diperbarui!</span>
             </div>
             <p className="text-[11px] text-emerald-800 leading-relaxed">
-              Statistik perolehan suara {tpsNumber} ({kelurahanName}) telah tersinkronisasi otomatis ke Rekap Paslon dan Command Center.
+              Statistik perolehan suara {tpsNumber} ({kelurahanName}) telah tersinkronisasi otomatis ke Rekap Paslon dan Dashboard Center.
             </p>
           </div>
         )}

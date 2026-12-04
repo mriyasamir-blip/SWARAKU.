@@ -212,7 +212,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onToggleAppMode(false);
               }}
               className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
-              title="Buka Mode Portal Web (Command Center & Konsep)"
+              title="Buka Mode Portal Web (Dashboard Center & Konsep)"
             >
               <ArrowLeftRight className="w-3 h-3 text-slate-500" />
               <span className="hidden md:inline">Mode Web Portal</span>
@@ -261,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Command Center</span>
+            <span>Dashboard Center</span>
           </button>
           <button
             onClick={() => onRoleChange('voter')}
@@ -383,7 +383,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="bg-slate-100 text-xs text-slate-800 border border-slate-300 rounded-md py-1.5 px-2 focus:ring-1 focus:ring-cyan-500 focus:outline-hidden font-medium"
             >
               <option value="database_voters">Database Voters</option>
-              <option value="admin">Command Center</option>
+              <option value="admin">Dashboard Center</option>
               <option value="voter">App Pemilih</option>
               <option value="canvasser">Kader Lapangan</option>
               <option value="concept">Konsep 4-in-1</option>

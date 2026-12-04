@@ -169,7 +169,7 @@ export const ConceptRoadmapView: React.FC<ConceptRoadmapViewProps> = ({
               onClick={onSwitchToCommandCenter}
               className="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-300 shadow-xs transition-colors cursor-pointer"
             >
-              <span>Buka VRM Command Center</span>
+              <span>Buka VRM Dashboard Center</span>
             </button>
           </div>
         </div>

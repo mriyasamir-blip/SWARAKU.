@@ -536,8 +536,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       items.push(
         {
           id: 'command_center',
-          label: 'Command Center',
-          shortLabel: 'Command',
+          label: 'Dashboard Center',
+          shortLabel: 'Dashboard',
           icon: <Radio className="w-5 h-5" />,
         },
         {

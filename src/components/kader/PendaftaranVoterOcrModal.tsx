@@ -1345,7 +1345,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                   )}
                 </div>
                 <p className="text-[10px] text-slate-500 leading-tight">
-                  📍 Titik marker di atas otomatis disinkronkan ke <strong>Peta Suara</strong> dan <strong>Command Center</strong> secara real-time.
+                  📍 Titik marker di atas otomatis disinkronkan ke <strong>Peta Suara</strong> dan <strong>Dashboard Center</strong> secara real-time.
                 </p>
               </div>
             </div>
@@ -1404,7 +1404,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                   />
                   <div>
                     <span className="text-[10px] font-bold text-emerald-700 block">✓ Foto e-KTP Asli Tersimpan</span>
-                    <span className="text-[10px] text-slate-500">Terikat pada Database Voters &amp; Command Center</span>
+                    <span className="text-[10px] text-slate-500">Terikat pada Database Voters &amp; Dashboard Center</span>
                   </div>
                 </div>
               )}
