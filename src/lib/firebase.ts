@@ -7,9 +7,6 @@ import {
 import {
   initializeFirestore,
   getFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  persistentSingleTabManager,
   memoryLocalCache,
   connectFirestoreEmulator,
   setLogLevel,
@@ -49,31 +46,12 @@ const targetDatabaseId =
     ? configuredDatabaseId
     : undefined;
 
-function buildLocalCache() {
-  if (typeof window === 'undefined' || !('indexedDB' in window)) {
-    return memoryLocalCache();
-  }
-  try {
-    let inIframe = false;
-    try {
-      inIframe = window.self !== window.top;
-    } catch {
-      inIframe = true;
-    }
-    return persistentLocalCache({
-      tabManager: inIframe
-        ? persistentSingleTabManager({ forceOwnership: true })
-        : persistentMultipleTabManager(),
-    });
-  } catch {
-    return memoryLocalCache();
-  }
-}
-
 function createFirestoreInstance(): Firestore {
   try {
     const settings: FirestoreSettings & { useFetchStreams?: boolean } = {
-      localCache: buildLocalCache(),
+      // Gunakan memoryLocalCache agar bebas dari error IndexedDB primary lease
+      // ("Detected an update time that is in the future") saat terjadi perbedaan jam perangkat/tab.
+      localCache: memoryLocalCache(),
       // Gunakan XHR HTTP Long Polling langsung agar bebas dari timeout 10 detik WebChannel
       // maupun abort error Fetch ReadableStream di balik proxy/Cloud Run/iframe.
       experimentalForceLongPolling: true,

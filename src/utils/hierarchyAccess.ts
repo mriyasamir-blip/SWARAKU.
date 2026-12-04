@@ -535,3 +535,326 @@ export function resolveVoterCreatorHierarchy(
 
   return { createdById, korcamId, korwilId };
 }
+
+export interface ResolvedSupervisors {
+  korcamName: string;
+  korwilName: string;
+}
+
+/**
+ * Safely resolve Nama Korcam and Nama Korwil for a user account.
+ * Priority:
+ * 1. Explicit relation IDs (korwilId, timSuksesId, korcamId, uplineId, parentId, createdBy, createdById) or saved names.
+ * 2. Automatic fallback matching active Korwil / Korcam accounts in the same Wilayah Penugasan (Kota / Kecamatan).
+ * 3. Returns "-" if unavailable so UI rendering never shows undefined/null.
+ */
+export function resolveUserSupervisors(
+  user: UserAccount | null | undefined,
+  allUsers: UserAccount[] = []
+): ResolvedSupervisors {
+  if (!user) return { korcamName: '-', korwilName: '-' };
+
+  const legacy = user as UserAccount & {
+    korwilId?: string;
+    uplineId?: string;
+    parentId?: string;
+    createdBy?: string;
+    createdById?: string;
+    korwilNama?: string;
+  };
+
+  const cleanText = (val?: string | null): string => {
+    const s = String(val || '').trim();
+    return s && s !== '-' ? s : '';
+  };
+
+  const findById = (id?: string | null): UserAccount | undefined => {
+    const cleanId = cleanText(id);
+    if (!cleanId) return undefined;
+    return allUsers.find((u) => u.id === cleanId);
+  };
+
+  const isActivePreferred = (u: UserAccount): boolean => (u.status || 'Aktif') === 'Aktif';
+  const isNotRejected = (u: UserAccount): boolean =>
+    u.status !== 'Ditolak' && u.status !== 'Nonaktif';
+
+  const sortPreferred = (list: UserAccount[]): UserAccount[] =>
+    [...list].sort((a, b) => {
+      const aActive = isActivePreferred(a) ? 0 : isNotRejected(a) ? 1 : 2;
+      const bActive = isActivePreferred(b) ? 0 : isNotRejected(b) ? 1 : 2;
+      return aActive - bActive;
+    });
+
+  const korcamCandidates = sortPreferred(
+    allUsers.filter((u) => u.id !== user.id && isKorcamRole(u.role))
+  );
+  const korwilCandidates = sortPreferred(
+    allUsers.filter((u) => u.id !== user.id && isKorwilRole(u.role))
+  );
+
+  let resolvedKorcamAccount: UserAccount | undefined;
+  let resolvedKorcamName = '';
+
+  // --- 1. RESOLVE KORCAM (relevant for Relawan) ---
+  if (isRelawanRole(user.role)) {
+    const directKorcamIds = [
+      user.korcamId,
+      legacy.uplineId,
+      legacy.parentId,
+      legacy.createdBy,
+      legacy.createdById,
+    ];
+    for (const candidateId of directKorcamIds) {
+      const found = findById(candidateId);
+      if (found && isKorcamRole(found.role)) {
+        resolvedKorcamAccount = found;
+        resolvedKorcamName = cleanText(found.nama);
+        break;
+      }
+    }
+
+    if (!resolvedKorcamName && cleanText(user.korcamNama)) {
+      resolvedKorcamName = cleanText(user.korcamNama);
+      resolvedKorcamAccount = korcamCandidates.find((c) =>
+        isExactNameMatch(c.nama, resolvedKorcamName)
+      );
+    }
+
+    // Check reverse link (Korcam's kaderIds / kaderList)
+    if (!resolvedKorcamName) {
+      const reverseMatch = korcamCandidates.find(
+        (c) =>
+          (Array.isArray(c.kaderIds) && c.kaderIds.includes(user.id)) ||
+          (Array.isArray(c.kaderList) &&
+            c.kaderList.some((name) => isExactNameMatch(name, user.nama)))
+      );
+      if (reverseMatch) {
+        resolvedKorcamAccount = reverseMatch;
+        resolvedKorcamName = cleanText(reverseMatch.nama);
+      }
+    }
+
+    // Fallback by Wilayah Penugasan (Kecamatan + Kota)
+    if (!resolvedKorcamName) {
+      const userKec = normalizeAreaText(user.kecamatan);
+      const userKota = resolveUserKotaScope(user);
+
+      if (userKec) {
+        const kecMatch = korcamCandidates.find((c) => {
+          const cKec = normalizeAreaText(c.kecamatan);
+          const cKota = resolveUserKotaScope(c);
+          const kecOk = Boolean(cKec && isAreaMatch(userKec, cKec));
+          const kotaOk = !userKota || !cKota || isAreaMatch(userKota, cKota);
+          return kecOk && kotaOk;
+        });
+        if (kecMatch) {
+          resolvedKorcamAccount = kecMatch;
+          resolvedKorcamName = cleanText(kecMatch.nama);
+        }
+      }
+
+      if (!resolvedKorcamName && userKota) {
+        const kotaMatch = korcamCandidates.find((c) => {
+          const cKota = resolveUserKotaScope(c);
+          return Boolean(cKota && isAreaMatch(userKota, cKota));
+        });
+        if (kotaMatch) {
+          resolvedKorcamAccount = kotaMatch;
+          resolvedKorcamName = cleanText(kotaMatch.nama);
+        }
+      }
+    }
+  }
+
+  // --- 2. RESOLVE KORWIL (relevant for Korcam & Relawan) ---
+  let resolvedKorwilName = '';
+
+  if (isKorcamRole(user.role) || isRelawanRole(user.role)) {
+    const directKorwilIds = [
+      legacy.korwilId,
+      user.timSuksesId,
+      legacy.uplineId,
+      legacy.parentId,
+      legacy.createdBy,
+      legacy.createdById,
+    ];
+    for (const candidateId of directKorwilIds) {
+      const found = findById(candidateId);
+      if (found && isKorwilRole(found.role)) {
+        resolvedKorwilName = cleanText(found.nama);
+        break;
+      }
+    }
+
+    if (!resolvedKorwilName) {
+      resolvedKorwilName =
+        cleanText(legacy.korwilNama) ||
+        cleanText(user.timSuksesNama) ||
+        cleanText(user.didaftarkanOlehTimSukses);
+    }
+
+    // Inherit Korwil from parent Korcam (for Relawan)
+    if (!resolvedKorwilName && resolvedKorcamAccount) {
+      const parentLegacy = resolvedKorcamAccount as UserAccount & {
+        korwilId?: string;
+        uplineId?: string;
+        parentId?: string;
+        createdBy?: string;
+        createdById?: string;
+        korwilNama?: string;
+      };
+      const parentKorwilIds = [
+        parentLegacy.korwilId,
+        resolvedKorcamAccount.timSuksesId,
+        parentLegacy.uplineId,
+        parentLegacy.parentId,
+        parentLegacy.createdBy,
+        parentLegacy.createdById,
+      ];
+      for (const pid of parentKorwilIds) {
+        const found = findById(pid);
+        if (found && isKorwilRole(found.role)) {
+          resolvedKorwilName = cleanText(found.nama);
+          break;
+        }
+      }
+      if (!resolvedKorwilName) {
+        resolvedKorwilName =
+          cleanText(parentLegacy.korwilNama) ||
+          cleanText(resolvedKorcamAccount.timSuksesNama) ||
+          cleanText(resolvedKorcamAccount.didaftarkanOlehTimSukses);
+      }
+    }
+
+    // Check reverse link (Korwil's kaderIds / kaderList)
+    if (!resolvedKorwilName) {
+      const targetIds = new Set<string>([user.id]);
+      if (resolvedKorcamAccount) targetIds.add(resolvedKorcamAccount.id);
+
+      const reverseKorwil = korwilCandidates.find(
+        (w) =>
+          (Array.isArray(w.kaderIds) && w.kaderIds.some((id) => targetIds.has(id))) ||
+          (Array.isArray(w.kaderList) &&
+            w.kaderList.some(
+              (name) =>
+                isExactNameMatch(name, user.nama) ||
+                (resolvedKorcamAccount ? isExactNameMatch(name, resolvedKorcamAccount.nama) : false)
+            ))
+      );
+      if (reverseKorwil) {
+        resolvedKorwilName = cleanText(reverseKorwil.nama);
+      }
+    }
+
+    // Fallback by Wilayah Penugasan (Kota -> Provinsi)
+    if (!resolvedKorwilName) {
+      const userKota =
+        resolveUserKotaScope(user) ||
+        (resolvedKorcamAccount ? resolveUserKotaScope(resolvedKorcamAccount) : '');
+      const userKec =
+        normalizeAreaText(user.kecamatan) ||
+        (resolvedKorcamAccount ? normalizeAreaText(resolvedKorcamAccount.kecamatan) : '');
+
+      if (userKota) {
+        const kotaKorwil = korwilCandidates.find((w) => {
+          const wKota = resolveUserKotaScope(w);
+          return Boolean(wKota && isAreaMatch(userKota, wKota));
+        });
+        if (kotaKorwil) {
+          resolvedKorwilName = cleanText(kotaKorwil.nama);
+        }
+      }
+
+      if (!resolvedKorwilName && userKec) {
+        const kecKorwil = korwilCandidates.find((w) => {
+          const wKec = normalizeAreaText(w.kecamatan || w.wilayah);
+          return Boolean(wKec && isAreaMatch(userKec, wKec));
+        });
+        if (kecKorwil) {
+          resolvedKorwilName = cleanText(kecKorwil.nama);
+        }
+      }
+
+      if (!resolvedKorwilName) {
+        const userProv =
+          resolveUserProvinsi(user) ||
+          (resolvedKorcamAccount ? resolveUserProvinsi(resolvedKorcamAccount) : '');
+        if (userProv) {
+          const provKorwil = korwilCandidates.find((w) => {
+            const wProv = resolveUserProvinsi(w);
+            return Boolean(wProv && isAreaMatch(userProv, wProv));
+          });
+          if (provKorwil) {
+            resolvedKorwilName = cleanText(provKorwil.nama);
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    korcamName: resolvedKorcamName || '-',
+    korwilName: resolvedKorwilName || '-',
+  };
+}
+
+/**
+ * Format Wilayah Penugasan sequentially as "Kota / Kecamatan / Kelurahan" with safe "-" fallback.
+ */
+export function formatWilayahPenugasan(user: UserAccount | null | undefined): {
+  kota: string;
+  kecamatan: string;
+  kelurahan: string;
+  sequence: string;
+} {
+  if (!user) {
+    return { kota: '-', kecamatan: '-', kelurahan: '-', sequence: '-' };
+  }
+  const clean = (v?: string | null) => {
+    const s = String(v || '').trim();
+    return s && s !== '-' ? s : '';
+  };
+
+  const kotaRaw = clean(user.kota);
+  const kecRaw = clean(user.kecamatan);
+  const kelRaw = clean(user.kelurahan);
+
+  if (!kotaRaw && !kecRaw && !kelRaw) {
+    const fallbackWilayah = clean(user.wilayah);
+    return {
+      kota: fallbackWilayah || '-',
+      kecamatan: '-',
+      kelurahan: '-',
+      sequence: fallbackWilayah || '-',
+    };
+  }
+
+  const kota = kotaRaw || '-';
+  const kecamatan = kecRaw || '-';
+  const kelurahan = kelRaw || '-';
+
+  return {
+    kota,
+    kecamatan,
+    kelurahan,
+    sequence: `${kota} / ${kecamatan} / ${kelurahan}`,
+  };
+}
+
+/**
+ * Format Jabatan / Divisi cleanly with safe "-" fallback.
+ */
+export function formatJabatanDivisi(user: UserAccount | null | undefined): string {
+  if (!user) return '-';
+  const clean = (v?: string | null) => {
+    const s = String(v || '').trim();
+    return s && s !== '-' ? s : '';
+  };
+  const jabatan = clean(user.jabatan);
+  const divisi = clean(user.divisi);
+  if (jabatan && divisi && jabatan.toLowerCase() !== divisi.toLowerCase()) {
+    return `${jabatan} / ${divisi}`;
+  }
+  return jabatan || divisi || '-';
+}
+

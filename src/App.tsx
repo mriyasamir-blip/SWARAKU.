@@ -681,6 +681,11 @@ export default function App() {
       notify(`Data akun ${user.nama} berhasil diperbarui.`);
       const fresh = await fetchUsersFromCloud();
       setUserAccounts(fresh);
+      if (staffUser && staffUser.id === user.id) {
+        const updatedSelf = fresh.find((u) => u.id === user.id) || user;
+        setStaffUser(updatedSelf);
+        localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(updatedSelf));
+      }
     } else {
       notify('Gagal memperbarui data akun di Cloud.');
     }

@@ -15,6 +15,9 @@ import {
   isRelawanRole,
   resolvePenginputName,
   isExactNameMatch,
+  resolveUserSupervisors,
+  formatWilayahPenugasan,
+  formatJabatanDivisi,
 } from '../../utils/hierarchyAccess';
 import { CAMPAIGN_METRICS, INITIAL_B1_RECORDS } from '../../data/mockData';
 import { INITIAL_ELECTABILITY_SURVEYS, INITIAL_DPT_RECORDS, INITIAL_BLAZT_ITEMS } from '../../data/dptData';
@@ -31,6 +34,8 @@ import {
   Phone,
   Mail,
   UserCheck,
+  Briefcase,
+  Shield,
   Award,
   MessageSquare,
   TrendingUp,
@@ -123,10 +128,11 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     'quick_count' | 'peta_suara' | 'data_tim' | 'dpt' | 'blazt' | 'aspirasi' | 'demografi' | 'survei'
   >('quick_count');
 
-  // Filter state for Data Korcam, Korwil & Relawan
+  // Filter & detail modal state for Data Korcam, Korwil & Relawan
   const [teamRoleFilter, setTeamRoleFilter] = useState<'all' | 'korwil' | 'korcam' | 'relawan'>('all');
   const [teamStatusFilter, setTeamStatusFilter] = useState<'all' | 'Aktif' | 'Pending' | 'Nonaktif' | 'Ditolak'>('all');
   const [teamSearchQuery, setTeamSearchQuery] = useState('');
+  const [selectedTeamMember, setSelectedTeamMember] = useState<UserAccount | null>(null);
 
   // Quick Count sub filter
   const [quickCountSubFilter, setQuickCountSubFilter] = useState<'all' | 'c1' | 'b1'>('all');
@@ -173,6 +179,14 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     [teamMembers]
   );
 
+  const supervisorsByMemberId = useMemo(() => {
+    const map: Record<string, { korcamName: string; korwilName: string }> = {};
+    for (const member of teamMembers) {
+      map[member.id] = resolveUserSupervisors(member, userAccounts);
+    }
+    return map;
+  }, [teamMembers, userAccounts]);
+
   const voterCountByMemberId = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const member of teamMembers) {
@@ -196,6 +210,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
       if (teamStatusFilter !== 'all' && memberStatus !== teamStatusFilter) return false;
 
       if (!q) return true;
+      const sup = supervisorsByMemberId[member.id];
       const haystack = [
         member.nama,
         member.username,
@@ -203,6 +218,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         member.nik,
         member.noHp,
         member.jabatan,
+        member.divisi,
         member.wilayah,
         member.provinsi,
         member.kota,
@@ -211,13 +227,15 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         member.tps,
         member.timSuksesNama,
         member.korcamNama,
+        sup?.korwilName,
+        sup?.korcamName,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [teamMembers, teamRoleFilter, teamStatusFilter, teamSearchQuery]);
+  }, [teamMembers, teamRoleFilter, teamStatusFilter, teamSearchQuery, supervisorsByMemberId]);
 
   // Quick Count calculation directly from uploaded Form C1 (TPS) and Form B1 (Kecamatan / PPK)
   const c1P1 = c1Records.reduce((acc, c) => acc + c.suaraPaslon1, 0);
@@ -1723,9 +1741,9 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                 {(
                   [
                     { id: 'all', label: `Semua (${teamMembers.length})` },
-                    { id: 'korwil', label: `Korwil (${korwilCount})` },
-                    { id: 'korcam', label: `Korcam (${korcamCount})` },
-                    { id: 'relawan', label: `Relawan (${relawanCount})` },
+                    { id: 'korwil', label: `Data Korwil (${korwilCount})` },
+                    { id: 'korcam', label: `Data Korcam (${korcamCount})` },
+                    { id: 'relawan', label: `Data Relawan (${relawanCount})` },
                   ] as const
                 ).map((item) => (
                   <button
@@ -1766,7 +1784,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                     type="text"
                     value={teamSearchQuery}
                     onChange={(e) => setTeamSearchQuery(e.target.value)}
-                    placeholder="Cari nama, wilayah, kecamatan, HP..."
+                    placeholder="Cari nama, NIK, wilayah, korwil/korcam..."
                     className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
                   />
                   {teamSearchQuery && (
@@ -1803,34 +1821,38 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
-                        <th className="py-3 px-4">Nama &amp; Akun</th>
-                        <th className="py-3 px-3">Peran</th>
-                        <th className="py-3 px-3">Wilayah Penugasan</th>
-                        <th className="py-3 px-3">Koordinator</th>
-                        <th className="py-3 px-3">Kontak</th>
-                        <th className="py-3 px-3 text-center">Input Voter</th>
-                        <th className="py-3 px-4 text-right">Status</th>
+                        <th className="py-3 px-4">Nama Lengkap &amp; NIK</th>
+                        <th className="py-3 px-3">Role &amp; Jabatan / Divisi</th>
+                        <th className="py-3 px-3">Wilayah (Kota / Kec / Kel)</th>
+                        <th className="py-3 px-3">
+                          {teamRoleFilter === 'korcam'
+                            ? 'Nama Korwil'
+                            : teamRoleFilter === 'relawan'
+                              ? 'Nama Korcam & Korwil'
+                              : 'Hirarki Penanggung Jawab'}
+                        </th>
+                        <th className="py-3 px-3">Email &amp; Telepon</th>
+                        <th className="py-3 px-3 text-center">Voter</th>
+                        <th className="py-3 px-4 text-right">Status &amp; Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredTeamMembers.map((member) => {
                         const isKorwil = isKorwilRole(member.role);
                         const isKorcam = isKorcamRole(member.role);
+                        const isRelawan = isRelawanRole(member.role);
                         const roleLabel = isKorwil ? 'Korwil' : isKorcam ? 'Korcam' : 'Relawan';
                         const roleBadgeClass = isKorwil
                           ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
                           : isKorcam
                             ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
                             : 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                        const wilayahParts = [
-                          member.kota,
-                          member.kecamatan,
-                          member.kelurahan,
-                        ].filter((p) => p && p !== '-');
-                        const wilayahText =
-                          wilayahParts.length > 0
-                            ? wilayahParts.join(' · ')
-                            : member.wilayah || 'Belum diatur';
+                        const wilayahInfo = formatWilayahPenugasan(member);
+                        const jabatanDivisi = formatJabatanDivisi(member);
+                        const supervisors = supervisorsByMemberId[member.id] || {
+                          korcamName: '-',
+                          korwilName: '-',
+                        };
                         const status = member.status || 'Aktif';
                         const statusClass =
                           status === 'Aktif'
@@ -1845,10 +1867,12 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                         return (
                           <tr key={member.id} className="hover:bg-slate-50/80 transition-colors">
                             <td className="py-3 px-4">
-                              <div className="font-bold text-slate-900">{member.nama}</div>
-                              <div className="text-[11px] text-slate-500 font-mono">
-                                @{member.username}
-                                {member.nik ? ` · NIK ${member.nik}` : ''}
+                              <div className="font-bold text-slate-900">{member.nama || '-'}</div>
+                              <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                NIK: {member.nik && member.nik.trim() ? member.nik : '-'}
+                              </div>
+                              <div className="text-[10px] text-slate-400 font-mono">
+                                @{member.username || '-'}
                               </div>
                             </td>
                             <td className="py-3 px-3">
@@ -1858,16 +1882,14 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                                 <UserCheck className="w-3 h-3" />
                                 {roleLabel}
                               </span>
-                              {member.jabatan && (
-                                <div className="text-[10px] text-slate-500 mt-1 truncate max-w-[160px]">
-                                  {member.jabatan}
-                                </div>
-                              )}
+                              <div className="text-[11px] text-slate-600 mt-1 truncate max-w-[170px]" title={jabatanDivisi}>
+                                {jabatanDivisi}
+                              </div>
                             </td>
                             <td className="py-3 px-3">
-                              <div className="font-semibold text-slate-800 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
-                                <span>{wilayahText}</span>
+                              <div className="font-semibold text-slate-800 flex items-start gap-1 max-w-[210px]">
+                                <MapPin className="w-3 h-3 text-teal-600 shrink-0 mt-0.5" />
+                                <span className="leading-snug">{wilayahInfo.sequence}</span>
                               </div>
                               {member.tps && (
                                 <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
@@ -1875,36 +1897,38 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-3 text-[11px] text-slate-600 space-y-0.5">
-                              {member.timSuksesNama && (
+                            <td className="py-3 px-3 text-[11px] text-slate-600 space-y-1">
+                              {isKorcam && (
                                 <div>
-                                  <span className="text-slate-400">Korwil:</span>{' '}
-                                  <span className="font-semibold text-slate-800">{member.timSuksesNama}</span>
+                                  <span className="text-slate-400 font-medium">Nama Korwil:</span>{' '}
+                                  <span className="font-bold text-slate-900">{supervisors.korwilName}</span>
                                 </div>
                               )}
-                              {member.korcamNama && (
-                                <div>
-                                  <span className="text-slate-400">Korcam:</span>{' '}
-                                  <span className="font-semibold text-slate-800">{member.korcamNama}</span>
-                                </div>
+                              {isRelawan && (
+                                <>
+                                  <div>
+                                    <span className="text-slate-400 font-medium">Nama Korcam:</span>{' '}
+                                    <span className="font-bold text-slate-900">{supervisors.korcamName}</span>
+                                  </div>
+                                  <div>
+                                    <span className="text-slate-400 font-medium">Nama Korwil:</span>{' '}
+                                    <span className="font-bold text-slate-800">{supervisors.korwilName}</span>
+                                  </div>
+                                </>
                               )}
-                              {!member.timSuksesNama && !member.korcamNama && (
-                                <span className="text-slate-400">—</span>
+                              {isKorwil && (
+                                <span className="text-slate-400 italic">Koordinator Wilayah</span>
                               )}
                             </td>
                             <td className="py-3 px-3 text-[11px] text-slate-600 space-y-0.5">
-                              {member.noHp && (
-                                <div className="flex items-center gap-1 font-mono font-semibold text-slate-800">
-                                  <Phone className="w-3 h-3 text-teal-600 shrink-0" />
-                                  <span>{member.noHp}</span>
-                                </div>
-                              )}
-                              {member.email && (
-                                <div className="flex items-center gap-1 text-slate-500 truncate max-w-[180px]">
-                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
-                                  <span className="truncate">{member.email}</span>
-                                </div>
-                              )}
+                              <div className="flex items-center gap-1 font-mono font-semibold text-slate-800">
+                                <Phone className="w-3 h-3 text-teal-600 shrink-0" />
+                                <span>{member.noHp || '-'}</span>
+                              </div>
+                              <div className="flex items-center gap-1 text-slate-500 truncate max-w-[175px]" title={member.email || '-'}>
+                                <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span className="truncate">{member.email || '-'}</span>
+                              </div>
                             </td>
                             <td className="py-3 px-3 text-center">
                               <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-cyan-50 text-cyan-800 font-mono font-black text-xs border border-cyan-100">
@@ -1912,9 +1936,19 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                               </span>
                             </td>
                             <td className="py-3 px-4 text-right">
-                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusClass}`}>
-                                {status}
-                              </span>
+                              <div className="flex flex-col items-end gap-1.5">
+                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusClass}`}>
+                                  {status}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedTeamMember(member)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-teal-700 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>Detail Profil</span>
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1928,21 +1962,19 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                   {filteredTeamMembers.map((member) => {
                     const isKorwil = isKorwilRole(member.role);
                     const isKorcam = isKorcamRole(member.role);
+                    const isRelawan = isRelawanRole(member.role);
                     const roleLabel = isKorwil ? 'Korwil' : isKorcam ? 'Korcam' : 'Relawan';
                     const roleBadgeClass = isKorwil
                       ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
                       : isKorcam
                         ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
                         : 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                    const wilayahParts = [
-                      member.kota,
-                      member.kecamatan,
-                      member.kelurahan,
-                    ].filter((p) => p && p !== '-');
-                    const wilayahText =
-                      wilayahParts.length > 0
-                        ? wilayahParts.join(' · ')
-                        : member.wilayah || 'Belum diatur';
+                    const wilayahInfo = formatWilayahPenugasan(member);
+                    const jabatanDivisi = formatJabatanDivisi(member);
+                    const supervisors = supervisorsByMemberId[member.id] || {
+                      korcamName: '-',
+                      korwilName: '-',
+                    };
                     const status = member.status || 'Aktif';
                     const statusClass =
                       status === 'Aktif'
@@ -1962,7 +1994,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-black text-sm text-slate-900">{member.nama}</span>
+                              <span className="font-black text-sm text-slate-900">{member.nama || '-'}</span>
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${roleBadgeClass}`}
                               >
@@ -1970,7 +2002,7 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                               </span>
                             </div>
                             <p className="text-[11px] font-mono text-slate-500 mt-0.5">
-                              @{member.username}
+                              NIK: {member.nik && member.nik.trim() ? member.nik : '-'}
                             </p>
                           </div>
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${statusClass}`}>
@@ -1978,36 +2010,52 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
                           </span>
                         </div>
 
-                        <div className="text-xs text-slate-700 space-y-1 pt-2 border-t border-slate-200/70">
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                            <span className="font-semibold">{wilayahText}</span>
-                            {member.tps && (
-                              <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] font-bold">
-                                {member.tps}
-                              </span>
-                            )}
+                        <div className="text-xs text-slate-700 space-y-1.5 pt-2 border-t border-slate-200/70">
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0 mt-0.5" />
+                            <span className="font-semibold">{wilayahInfo.sequence}</span>
                           </div>
-                          {member.noHp && (
-                            <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600">
-                              <Phone className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                              <span>{member.noHp}</span>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                            <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{jabatanDivisi}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600">
+                            <Phone className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                            <span>{member.noHp || '-'}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-600 truncate">
+                            <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="truncate">{member.email || '-'}</span>
+                          </div>
+                          {isKorcam && (
+                            <div className="text-[11px] text-slate-700 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/80">
+                              Nama Korwil: <strong className="text-slate-900">{supervisors.korwilName}</strong>
                             </div>
                           )}
-                          {(member.timSuksesNama || member.korcamNama) && (
-                            <div className="text-[11px] text-slate-600">
-                              {member.timSuksesNama && <span>Korwil: <strong>{member.timSuksesNama}</strong></span>}
-                              {member.timSuksesNama && member.korcamNama && ' · '}
-                              {member.korcamNama && <span>Korcam: <strong>{member.korcamNama}</strong></span>}
+                          {isRelawan && (
+                            <div className="text-[11px] text-slate-700 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/80 space-y-0.5">
+                              <div>
+                                Nama Korcam: <strong className="text-slate-900">{supervisors.korcamName}</strong>
+                              </div>
+                              <div>
+                                Nama Korwil: <strong className="text-slate-900">{supervisors.korwilName}</strong>
+                              </div>
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[11px]">
-                          <span className="text-slate-500 font-medium">Total Input Pemilih</span>
-                          <span className="px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 font-mono font-black border border-cyan-100">
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[11px] gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 font-mono font-black border border-cyan-100">
                             {inputCount.toLocaleString('id-ID')} Voter
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTeamMember(member)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-teal-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Detail Profil</span>
+                          </button>
                         </div>
                       </div>
                     );
@@ -2018,6 +2066,199 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal Detail Profil Lengkap (Data Korwil / Korcam / Relawan) */}
+      {selectedTeamMember && (() => {
+        const m = selectedTeamMember;
+        const isKorwil = isKorwilRole(m.role);
+        const isKorcam = isKorcamRole(m.role);
+        const isRelawan = isRelawanRole(m.role);
+        const roleLabel = isKorwil ? 'Korwil' : isKorcam ? 'Korcam' : 'Relawan';
+        const roleBadgeClass = isKorwil
+          ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+          : isKorcam
+            ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        const wilayahInfo = formatWilayahPenugasan(m);
+        const jabatanDivisi = formatJabatanDivisi(m);
+        const supervisors = supervisorsByMemberId[m.id] || resolveUserSupervisors(m, userAccounts);
+        const inputCount = voterCountByMemberId[m.id] || 0;
+        const status = m.status || 'Aktif';
+        const statusClass =
+          status === 'Aktif'
+            ? 'bg-emerald-100 text-emerald-800'
+            : status === 'Pending'
+              ? 'bg-amber-100 text-amber-800'
+              : status === 'Ditolak'
+                ? 'bg-rose-100 text-rose-800'
+                : 'bg-slate-200 text-slate-700';
+        const initials = (m.nama || 'SW')
+          .trim()
+          .split(/\s+/)
+          .map((p) => p[0] || '')
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div className="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto text-slate-800 space-y-5 max-h-[92vh] overflow-y-auto">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {m.fotoUrl ? (
+                    <img
+                      src={m.fotoUrl}
+                      alt={m.nama || 'Profil'}
+                      className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-700 to-cyan-800 text-white font-black text-lg flex items-center justify-center shrink-0">
+                      {initials}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${roleBadgeClass}`}>
+                        <Shield className="w-3 h-3" />
+                        {roleLabel}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass}`}>
+                        {status}
+                      </span>
+                    </div>
+                    <h4 className="text-base sm:text-lg font-black text-slate-900 mt-1 truncate">
+                      {m.nama || '-'}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-mono">@{m.username || '-'}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTeamMember(null)}
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+                  aria-label="Tutup Detail Profil"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Detail Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">Nama Lengkap</span>
+                  <span className="text-sm font-extrabold text-slate-900 block">{m.nama || '-'}</span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">NIK</span>
+                  <span className="text-sm font-extrabold font-mono text-slate-900 block">
+                    {m.nik && m.nik.trim() ? m.nik : '-'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">Email</span>
+                  <span className="text-sm font-bold text-slate-900 block break-all">
+                    {m.email || '-'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Nomor Telepon / WhatsApp
+                  </span>
+                  <span className="text-sm font-bold font-mono text-slate-900 block">
+                    {m.noHp || '-'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 sm:col-span-2">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Wilayah Penugasan (Kota / Kecamatan / Kelurahan)
+                  </span>
+                  <span className="text-sm font-bold text-slate-900 block">
+                    {wilayahInfo.sequence}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 pt-0.5">
+                    <span>Kota: <strong className="text-slate-700">{wilayahInfo.kota}</strong></span>
+                    <span>Kecamatan: <strong className="text-slate-700">{wilayahInfo.kecamatan}</strong></span>
+                    <span>Kelurahan: <strong className="text-slate-700">{wilayahInfo.kelurahan}</strong></span>
+                    {m.tps && <span>TPS: <strong className="text-cyan-800 font-mono">{m.tps}</strong></span>}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">Jabatan / Divisi</span>
+                  <span className="text-sm font-bold text-slate-900 block">{jabatanDivisi}</span>
+                  <span className="text-[11px] text-slate-500 block">
+                    Jabatan: {m.jabatan || '-'} · Divisi: {m.divisi || '-'}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 block">
+                    Role Akses &amp; Capaian
+                  </span>
+                  <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${roleBadgeClass}`}>
+                      {roleLabel}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 font-mono font-bold text-[11px] border border-cyan-100">
+                      {inputCount.toLocaleString('id-ID')} Voter
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Hirarki Penanggung Jawab */}
+              {isKorcam && (
+                <div className="p-4 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-cyan-800 block">
+                    Hirarki Penanggung Jawab (Korcam)
+                  </span>
+                  <div className="flex items-center justify-between text-xs pt-1">
+                    <span className="text-slate-600 font-medium">Nama Korwil</span>
+                    <span className="text-sm font-black text-slate-900">{supervisors.korwilName}</span>
+                  </div>
+                </div>
+              )}
+
+              {isRelawan && (
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-800 block">
+                    Hirarki Penanggung Jawab (Relawan)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-xl bg-white border border-emerald-200/80">
+                      <span className="text-[11px] font-semibold text-slate-500 block">Nama Korcam</span>
+                      <span className="text-sm font-black text-slate-900 block mt-0.5">
+                        {supervisors.korcamName}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-white border border-emerald-200/80">
+                      <span className="text-[11px] font-semibold text-slate-500 block">Nama Korwil</span>
+                      <span className="text-sm font-black text-slate-900 block mt-0.5">
+                        {supervisors.korwilName}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTeamMember(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Tutup Detail
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Document/Photo Preview Modal */}
       {previewDoc && (

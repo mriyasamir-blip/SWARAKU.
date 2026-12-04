@@ -32,6 +32,10 @@ import {
   UserPlus,
   QrCode,
   Gift,
+  CreditCard,
+  Pencil,
+  Lock,
+  Save,
 } from 'lucide-react';
 import type {
   AccountStatus,
@@ -82,6 +86,9 @@ import {
   filterScopedVotersForUser,
   resolveAreaProvinsi,
   resolveVoterCreatorHierarchy,
+  resolveUserSupervisors,
+  formatWilayahPenugasan,
+  formatJabatanDivisi,
 } from '../../utils/hierarchyAccess';
 
 export type StaffTab =
@@ -286,6 +293,13 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSyncingProfile, setIsSyncingProfile] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileEditError, setProfileEditError] = useState<string | null>(null);
+  const [editNama, setEditNama] = useState(staffUser.nama || '');
+  const [editNik, setEditNik] = useState(staffUser.nik || '');
+  const [editEmail, setEditEmail] = useState(staffUser.email || '');
+  const [editNoHp, setEditNoHp] = useState(staffUser.noHp || '');
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
@@ -317,8 +331,92 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const canAccessCampaignPanel = isAdminOrSuper || isKorwil || isKorcam;
   const canAccessFieldOps = isAdminOrSuper || isKorwil || isKorcam;
   const hasGoogleSuperAdmin = Boolean(authUser && isSuperAdminEmail(authUser.email));
+  const resolvedSupervisors = useMemo(
+    () => resolveUserSupervisors(staffUser, userAccounts),
+    [staffUser, userAccounts]
+  );
   const korwilSupervisor =
-    staffUser.timSuksesNama || staffUser.didaftarkanOlehTimSukses || '';
+    staffUser.timSuksesNama ||
+    staffUser.didaftarkanOlehTimSukses ||
+    (resolvedSupervisors.korwilName !== '-' ? resolvedSupervisors.korwilName : '');
+  const staffWilayahDetail = useMemo(
+    () => formatWilayahPenugasan(staffUser),
+    [staffUser]
+  );
+  const staffJabatanDivisi = useMemo(
+    () => formatJabatanDivisi(staffUser),
+    [staffUser]
+  );
+
+  const handleOpenEditProfile = () => {
+    setEditNama(staffUser.nama || '');
+    setEditNik(staffUser.nik || '');
+    setEditEmail(staffUser.email || '');
+    setEditNoHp(staffUser.noHp || '');
+    setProfileEditError(null);
+    setIsEditingProfile(true);
+  };
+
+  const handleCancelEditProfile = () => {
+    setIsEditingProfile(false);
+    setProfileEditError(null);
+  };
+
+  const handleSaveEditProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanNama = editNama.trim();
+    const cleanNik = editNik.trim();
+    const cleanEmail = editEmail.trim();
+    const cleanNoHp = editNoHp.trim();
+
+    if (cleanNama.length < 2 || cleanNama.length > 120) {
+      setProfileEditError('Nama Lengkap wajib diisi (2–120 karakter).');
+      return;
+    }
+    if (cleanNik.length > 32) {
+      setProfileEditError('NIK maksimal 32 karakter.');
+      return;
+    }
+    if (cleanEmail && (!cleanEmail.includes('@') || cleanEmail.length > 150)) {
+      setProfileEditError('Format email tidak valid (maksimal 150 karakter).');
+      return;
+    }
+    if (cleanNoHp.length > 30) {
+      setProfileEditError('Nomor Telepon / WhatsApp maksimal 30 karakter.');
+      return;
+    }
+
+    setProfileEditError(null);
+    setIsSavingProfile(true);
+    try {
+      // Strictly preserve role, jabatan, divisi, and wilayah fields (immutable by user)
+      const updatedAccount: UserAccount = {
+        ...staffUser,
+        nama: cleanNama,
+        nik: cleanNik,
+        email: cleanEmail,
+        noHp: cleanNoHp,
+        role: staffUser.role,
+        jabatan: staffUser.jabatan,
+        divisi: staffUser.divisi,
+        wilayah: staffUser.wilayah,
+        provinsi: staffUser.provinsi,
+        kota: staffUser.kota,
+        kecamatan: staffUser.kecamatan,
+        kelurahan: staffUser.kelurahan,
+      };
+      const result = await onUpdateUser(updatedAccount);
+      if (result === false) {
+        setProfileEditError('Gagal menyimpan perubahan profil. Silakan coba lagi.');
+        return;
+      }
+      setIsEditingProfile(false);
+    } catch {
+      setProfileEditError('Terjadi kesalahan saat menyimpan perubahan profil.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   // Proteksi rute: Relawan dilarang mengakses Monitoring Relawan
   useEffect(() => {
@@ -1627,73 +1725,295 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                   </div>
                 </div>
 
-                {/* Identity Details */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
-                      <Shield className="w-3.5 h-3.5" /> Role Akses
-                    </span>
-                    <p className="text-sm font-extrabold text-slate-900">{roleMeta.label}</p>
-                    <p className="text-[11px] font-mono font-bold text-amber-700">
-                      Total Poin: {kaderPoints.toLocaleString('id-ID')} Poin
-                    </p>
+                {/* Identity Details — Informasi Data Pribadi Lengkap */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                      Informasi Data Pribadi &amp; Penugasan
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${roleMeta.badgeClass}`}
+                      >
+                        {roleMeta.icon}
+                        <span>{roleMeta.label}</span>
+                      </span>
+                      {!isEditingProfile && (
+                        <button
+                          type="button"
+                          onClick={handleOpenEditProfile}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit Profil</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
-                      <Briefcase className="w-3.5 h-3.5" /> Jabatan / Divisi
-                    </span>
-                    <p className="text-sm font-bold text-slate-900">
-                      {staffUser.jabatan || '-'}
-                    </p>
-                    {staffUser.divisi && (
-                      <p className="text-[11px] text-slate-500">{staffUser.divisi}</p>
-                    )}
-                  </div>
+                  {isEditingProfile ? (
+                    <form
+                      onSubmit={handleSaveEditProfile}
+                      className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-teal-200 space-y-4 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                        <div>
+                          <p className="text-sm font-extrabold text-slate-900">Edit Data Profil</p>
+                          <p className="text-[11px] text-slate-500">
+                            Anda dapat memperbarui data pribadi. Role Akses, Jabatan/Divisi, dan Wilayah Penugasan bersifat terkunci.
+                          </p>
+                        </div>
+                      </div>
 
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
-                      <MapPin className="w-3.5 h-3.5" /> Wilayah Penugasan (Kota / Kec / Kel)
-                    </span>
-                    <p className="text-sm font-bold text-slate-900">{wilayahDisplay}</p>
-                    {staffUser.kelurahan && (
-                      <p className="text-[11px] text-emerald-700 font-bold">
-                        Kelurahan: {staffUser.kelurahan}
-                      </p>
-                    )}
-                  </div>
+                      {profileEditError && (
+                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 shrink-0" />
+                          <span>{profileEditError}</span>
+                        </div>
+                      )}
 
-                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
-                      <Mail className="w-3.5 h-3.5" /> Email &amp; Telepon
-                    </span>
-                    <p className="text-sm font-bold text-slate-900 truncate">
-                      {staffUser.email || '-'}
-                    </p>
-                    <p className="text-[11px] text-slate-600 flex items-center gap-1">
-                      <Phone className="w-3 h-3" /> {staffUser.noHp || '-'}
-                    </p>
-                  </div>
+                      {/* Editable Fields */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1">
+                          <label className="text-slate-700 font-bold flex items-center gap-1.5">
+                            <UserIcon className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Nama Lengkap *</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={editNama}
+                            onChange={(e) => setEditNama(e.target.value)}
+                            maxLength={120}
+                            required
+                            placeholder="Masukkan nama lengkap"
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-slate-700 font-bold flex items-center gap-1.5">
+                            <CreditCard className="w-3.5 h-3.5 text-teal-700" />
+                            <span>NIK</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={editNik}
+                            onChange={(e) => setEditNik(e.target.value)}
+                            maxLength={32}
+                            placeholder="Masukkan 16 digit NIK"
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-slate-700 font-bold flex items-center gap-1.5">
+                            <Mail className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Email</span>
+                          </label>
+                          <input
+                            type="email"
+                            value={editEmail}
+                            onChange={(e) => setEditEmail(e.target.value)}
+                            maxLength={150}
+                            placeholder="nama@email.com"
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-slate-700 font-bold flex items-center gap-1.5">
+                            <Phone className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Nomor Telepon / WhatsApp</span>
+                          </label>
+                          <input
+                            type="tel"
+                            value={editNoHp}
+                            onChange={(e) => setEditNoHp(e.target.value)}
+                            maxLength={30}
+                            placeholder="08xxxxxxxxxx"
+                            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-mono font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Locked / Read-Only Fields: Role, Jabatan/Divisi, Wilayah */}
+                      <div className="pt-2 border-t border-slate-200 space-y-2.5">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                          <Lock className="w-3.5 h-3.5 text-slate-400" />
+                          <span>Data Terkunci (Hanya dapat diubah oleh Admin / Koordinator)</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 space-y-0.5 opacity-90">
+                            <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                              <Lock className="w-3 h-3" /> Role Akses
+                            </span>
+                            <p className="text-xs font-extrabold text-slate-700">{roleMeta.label}</p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 space-y-0.5 opacity-90">
+                            <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                              <Lock className="w-3 h-3" /> Jabatan / Divisi
+                            </span>
+                            <p className="text-xs font-bold text-slate-700 truncate" title={staffJabatanDivisi}>
+                              {staffJabatanDivisi}
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 space-y-0.5 opacity-90">
+                            <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                              <Lock className="w-3 h-3" /> Wilayah Penugasan
+                            </span>
+                            <p className="text-xs font-bold text-slate-700 truncate" title={staffWilayahDetail.sequence}>
+                              {staffWilayahDetail.sequence}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={handleCancelEditProfile}
+                          disabled={isSavingProfile}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isSavingProfile}
+                          className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-400 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          <span>{isSavingProfile ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <UserIcon className="w-3.5 h-3.5" /> Nama Lengkap
+                        </span>
+                        <p className="text-sm font-extrabold text-slate-900">
+                          {staffUser.nama || '-'}
+                        </p>
+                        <p className="text-[11px] font-mono text-slate-500">
+                          @{staffUser.username || '-'}
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <CreditCard className="w-3.5 h-3.5" /> NIK
+                        </span>
+                        <p className="text-sm font-extrabold font-mono text-slate-900 tracking-wide">
+                          {staffUser.nik && staffUser.nik.trim() ? staffUser.nik : '-'}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Nomor Induk Kependudukan
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <Mail className="w-3.5 h-3.5" /> Email &amp; Nomor Telepon / WhatsApp
+                        </span>
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {staffUser.email || '-'}
+                        </p>
+                        <p className="text-[11px] font-mono font-semibold text-slate-700 flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-teal-600 shrink-0" />
+                          <span>{staffUser.noHp || '-'}</span>
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <MapPin className="w-3.5 h-3.5" /> Wilayah Penugasan (Kota / Kec / Kel)
+                        </span>
+                        <p className="text-sm font-bold text-slate-900">
+                          {staffWilayahDetail.sequence}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Kota: <span className="font-semibold text-slate-700">{staffWilayahDetail.kota}</span> · Kec:{' '}
+                          <span className="font-semibold text-slate-700">{staffWilayahDetail.kecamatan}</span> · Kel:{' '}
+                          <span className="font-semibold text-slate-700">{staffWilayahDetail.kelurahan}</span>
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <Briefcase className="w-3.5 h-3.5" /> Jabatan / Divisi
+                        </span>
+                        <p className="text-sm font-bold text-slate-900">
+                          {staffJabatanDivisi}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Jabatan: {staffUser.jabatan || '-'} · Divisi: {staffUser.divisi || '-'}
+                        </p>
+                      </div>
+
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                        <span className="text-slate-500 flex items-center gap-1.5 font-semibold">
+                          <Shield className="w-3.5 h-3.5" /> Role Akses
+                        </span>
+                        <div className="pt-0.5 flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${roleMeta.badgeClass}`}
+                          >
+                            {roleMeta.label}
+                          </span>
+                          <span className="text-[11px] font-mono font-bold text-amber-700">
+                            {kaderPoints.toLocaleString('id-ID')} Poin
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {isKorcam && korwilSupervisor && (
+                {/* Hirarki Penanggung Jawab: Khusus Korcam */}
+                {isKorcam && (
                   <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-                    <div>
-                      <p className="text-xs font-bold text-emerald-900">Korwil Pembina</p>
-                      <p className="text-sm font-extrabold text-slate-900">{korwilSupervisor}</p>
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Building2 className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800">
+                        Nama Korwil (Atasan Wilayah)
+                      </p>
+                      <p className="text-sm font-extrabold text-slate-900 truncate">
+                        {resolvedSupervisors.korwilName}
+                      </p>
                     </div>
                   </div>
                 )}
 
-                {isRelawan && (staffUser.korcamNama || korwilSupervisor) && (
-                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-amber-700 shrink-0" />
-                    <div>
-                      <p className="text-xs font-bold text-amber-900">Koordinator Pembina</p>
-                      <p className="text-sm font-extrabold text-slate-900">
-                        {staffUser.korcamNama || korwilSupervisor}
-                      </p>
+                {/* Hirarki Penanggung Jawab: Khusus Relawan */}
+                {isRelawan && (
+                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                    <div className="flex items-center gap-2 text-amber-900">
+                      <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                      <span className="text-[11px] font-extrabold uppercase tracking-wide">
+                        Hirarki Koordinator Pembina
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-xl bg-white/80 border border-amber-200/80 space-y-0.5">
+                        <span className="text-[11px] font-bold text-slate-500 block">
+                          Nama Korcam
+                        </span>
+                        <span className="text-sm font-extrabold text-slate-900 block truncate">
+                          {resolvedSupervisors.korcamName}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-xl bg-white/80 border border-amber-200/80 space-y-0.5">
+                        <span className="text-[11px] font-bold text-slate-500 block">
+                          Nama Korwil
+                        </span>
+                        <span className="text-sm font-extrabold text-slate-900 block truncate">
+                          {resolvedSupervisors.korwilName}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}
