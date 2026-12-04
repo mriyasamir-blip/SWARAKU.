@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   AspirasiItem,
   FormC1Upload,
@@ -7,7 +7,15 @@ import {
   VoterOcrRecord,
   ElectabilitySurveySubmission,
   WhatsAppBlaztItem,
+  UserAccount,
 } from '../../types/vore';
+import {
+  isKorwilRole,
+  isKorcamRole,
+  isRelawanRole,
+  resolvePenginputName,
+  isExactNameMatch,
+} from '../../utils/hierarchyAccess';
 import { CAMPAIGN_METRICS, INITIAL_B1_RECORDS } from '../../data/mockData';
 import { INITIAL_ELECTABILITY_SURVEYS, INITIAL_DPT_RECORDS, INITIAL_BLAZT_ITEMS } from '../../data/dptData';
 import { TimSuksesWilayahRecord } from '../../data/petaSuaraData';
@@ -20,6 +28,9 @@ import { MonitoringPendukungModal } from '../common/MonitoringPendukungModal';
 import { MonitoringPetaSuaraScreen } from '../mobile/screens/MonitoringPetaSuaraScreen';
 import {
   Users,
+  Phone,
+  Mail,
+  UserCheck,
   Award,
   MessageSquare,
   TrendingUp,
@@ -82,6 +93,7 @@ interface CommandCenterViewProps {
   onClearAllData?: () => void;
   onLoadSampleData?: () => void;
   timSuksesList?: TimSuksesWilayahRecord[];
+  userAccounts?: UserAccount[];
   onSaveTimSukses?: (ts: TimSuksesWilayahRecord) => void;
   onSaveVoter?: (voter: VoterOcrRecord) => void;
   onResetDataToZero?: () => void;
@@ -102,13 +114,19 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
   onSubmitB1,
   onSubmitSurvey,
   timSuksesList = [],
+  userAccounts = [],
   onSaveTimSukses,
   onSaveVoter,
   onResetDataToZero,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'quick_count' | 'peta_suara' | 'dpt' | 'blazt' | 'aspirasi' | 'demografi' | 'survei'
+    'quick_count' | 'peta_suara' | 'data_tim' | 'dpt' | 'blazt' | 'aspirasi' | 'demografi' | 'survei'
   >('quick_count');
+
+  // Filter state for Data Korcam, Korwil & Relawan
+  const [teamRoleFilter, setTeamRoleFilter] = useState<'all' | 'korwil' | 'korcam' | 'relawan'>('all');
+  const [teamStatusFilter, setTeamStatusFilter] = useState<'all' | 'Aktif' | 'Pending' | 'Nonaktif' | 'Ditolak'>('all');
+  const [teamSearchQuery, setTeamSearchQuery] = useState('');
 
   // Quick Count sub filter
   const [quickCountSubFilter, setQuickCountSubFilter] = useState<'all' | 'c1' | 'b1'>('all');
@@ -133,8 +151,73 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
     fileName?: string;
     info?: string;
   } | null>(null);
-  const [selectedVoterPreview, setSelectedVoterPreview] = useState<VoterOcrRecord | null>(null);
-  const [focusedVoterForMap, setFocusedVoterForMap] = useState<VoterOcrRecord | null>(null);
+  const [focusedVoterForMap] = useState<VoterOcrRecord | null>(null);
+
+  // Data Korcam, Korwil & Relawan derived list
+  const teamMembers = useMemo(() => {
+    return userAccounts.filter(
+      (u) => isKorwilRole(u.role) || isKorcamRole(u.role) || isRelawanRole(u.role)
+    );
+  }, [userAccounts]);
+
+  const korwilCount = useMemo(
+    () => teamMembers.filter((u) => isKorwilRole(u.role)).length,
+    [teamMembers]
+  );
+  const korcamCount = useMemo(
+    () => teamMembers.filter((u) => isKorcamRole(u.role)).length,
+    [teamMembers]
+  );
+  const relawanCount = useMemo(
+    () => teamMembers.filter((u) => isRelawanRole(u.role)).length,
+    [teamMembers]
+  );
+
+  const voterCountByMemberId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const member of teamMembers) {
+      counts[member.id] = voterList.filter(
+        (v) =>
+          v.createdById === member.id ||
+          isExactNameMatch(resolvePenginputName(v), member.nama)
+      ).length;
+    }
+    return counts;
+  }, [teamMembers, voterList]);
+
+  const filteredTeamMembers = useMemo(() => {
+    const q = teamSearchQuery.trim().toLowerCase();
+    return teamMembers.filter((member) => {
+      if (teamRoleFilter === 'korwil' && !isKorwilRole(member.role)) return false;
+      if (teamRoleFilter === 'korcam' && !isKorcamRole(member.role)) return false;
+      if (teamRoleFilter === 'relawan' && !isRelawanRole(member.role)) return false;
+
+      const memberStatus = member.status || 'Aktif';
+      if (teamStatusFilter !== 'all' && memberStatus !== teamStatusFilter) return false;
+
+      if (!q) return true;
+      const haystack = [
+        member.nama,
+        member.username,
+        member.email,
+        member.nik,
+        member.noHp,
+        member.jabatan,
+        member.wilayah,
+        member.provinsi,
+        member.kota,
+        member.kecamatan,
+        member.kelurahan,
+        member.tps,
+        member.timSuksesNama,
+        member.korcamNama,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [teamMembers, teamRoleFilter, teamStatusFilter, teamSearchQuery]);
 
   // Quick Count calculation directly from uploaded Form C1 (TPS) and Form B1 (Kecamatan / PPK)
   const c1P1 = c1Records.reduce((acc, c) => acc + c.suaraPaslon1, 0);
@@ -258,130 +341,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         </div>
       </div>
 
-      {/* LIVE INPUT FEED / AKTIVITAS TERBARU (Real-Time Scanned Voters) */}
-      <div className="p-5 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-white rounded-3xl border border-slate-800 shadow-xl space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold text-teal-300 bg-teal-500/20 border border-teal-400/30 px-2 py-0.5 rounded-full uppercase">
-                LIVE INPUT FEED
-              </span>
-              <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                <span className="text-emerald-400">Sinkronisasi Real-Time Aktif</span>
-              </span>
-            </div>
-            <h3 className="text-base font-black tracking-tight text-white mt-1">
-              Aktivitas Pendaftaran e-KTP &amp; Pemilih Terbaru
-            </h3>
-            <p className="text-xs text-slate-400">
-              Setiap foto e-KTP dan data yang di-scan kader langsung masuk ke database master dan dipetakan ke koordinat wilayah.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 bg-white/10 rounded-xl text-xs font-mono text-cyan-300 font-bold border border-white/10">
-              {voterList.length} Data Tersinkron
-            </span>
-            <button
-              type="button"
-              onClick={() => setActiveTab('peta_suara')}
-              className="px-3.5 py-1.5 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>Buka Peta Suara</span>
-            </button>
-          </div>
-        </div>
-
-        {voterList.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-white/5 border border-white/10 text-slate-400 text-xs space-y-1.5">
-            <div className="w-10 h-10 rounded-full bg-white/10 text-teal-300 flex items-center justify-center mx-auto mb-2">
-              <Camera className="w-5 h-5" />
-            </div>
-            <p className="font-bold text-slate-200 text-sm">Belum Ada Aktivitas Input Voter</p>
-            <p className="text-slate-400 text-[11px] max-w-md mx-auto">
-              Data awal bersih dari nol. Buka modul <strong>Pendaftaran Voter</strong> untuk melakukan Auto Scan e-KTP pemilih. Data akan langsung muncul di panel feed ini secara real-time.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {voterList.slice(0, 6).map((voter) => (
-              <div
-                key={voter.id}
-                className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-teal-400/50 rounded-2xl transition-all space-y-2 group"
-              >
-                <div className="flex items-start gap-2.5">
-                  {/* Foto KTP Thumbnail */}
-                  {voter.fotoKtpUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedVoterPreview(voter)}
-                      className="relative rounded-lg overflow-hidden border border-white/20 shrink-0 group-hover:scale-105 transition-transform cursor-pointer"
-                      title="Klik untuk perbesar foto e-KTP fisik"
-                    >
-                      <img
-                        src={voter.fotoKtpUrl}
-                        alt="KTP"
-                        className="w-14 h-10 object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[9px] transition-opacity">
-                        <Eye className="w-3.5 h-3.5" />
-                      </div>
-                    </button>
-                  ) : (
-                    <div className="w-14 h-10 rounded-lg bg-white/10 border border-dashed border-white/20 flex items-center justify-center text-[9px] text-slate-400 shrink-0 font-mono">
-                      KTP
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-black text-xs text-white truncate block">
-                        {voter.nama}
-                      </span>
-                      <span className="text-[9px] font-mono text-cyan-300 font-bold px-1.5 py-0.2 rounded bg-cyan-950/80 border border-cyan-500/30 shrink-0">
-                        {voter.tps}
-                      </span>
-                    </div>
-
-                    <p className="text-[10px] font-mono text-slate-300 mt-0.5 truncate">
-                      NIK: {voter.nikMasked || voter.nik}
-                    </p>
-
-                    <div className="flex items-center gap-1 text-[9px] text-slate-400 truncate mt-0.5">
-                      <MapPin className="w-2.5 h-2.5 text-teal-400 shrink-0" />
-                      <span className="truncate">
-                        {voter.kelurahan}, {voter.kecamatan}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between pt-1.5 border-t border-white/10 text-[9px]">
-                  <span className="text-emerald-400 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>Terverifikasi (Scan AI)</span>
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFocusedVoterForMap(voter);
-                      setActiveTab('peta_suara');
-                    }}
-                    className="text-cyan-300 hover:text-white font-bold flex items-center gap-0.5 cursor-pointer underline transition-colors"
-                  >
-                    <span>Fokus Peta</span>
-                    <ChevronRight className="w-2.5 h-2.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Tabs Selection */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto no-scrollbar">
         <button
@@ -406,6 +365,18 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         >
           <Compass className="w-3.5 h-3.5" />
           <span>Monitoring Peta Suara</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('data_tim')}
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+            activeTab === 'data_tim'
+              ? 'bg-teal-700 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Data Korcam, Korwil &amp; Relawan ({teamMembers.length})</span>
         </button>
 
         <button
@@ -1647,6 +1618,407 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         </div>
       )}
 
+      {/* Tab: DATA KORCAM, KORWIL & RELAWAN */}
+      {activeTab === 'data_tim' && (
+        <div className="space-y-5">
+          {/* Header & Ringkasan Tim */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <span className="text-[11px] font-bold text-teal-700 uppercase tracking-wider block">
+                  Struktur Tim Pemenangan Lapangan
+                </span>
+                <h3 className="text-lg font-black text-slate-900 mt-0.5">
+                  Data Korcam, Korwil &amp; Relawan
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Daftar akun tim operasional lapangan beserta wilayah penugasan, struktur koordinator, kontak, dan capaian input pemilih.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+                  {filteredTeamMembers.length} dari {teamMembers.length} Personel
+                </span>
+              </div>
+            </div>
+
+            {/* 4 KPI Cards clickable for quick role filter */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <button
+                type="button"
+                onClick={() => setTeamRoleFilter('all')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  teamRoleFilter === 'all'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                    : 'bg-slate-50 text-slate-900 border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <span className={`text-[10px] font-bold uppercase block ${teamRoleFilter === 'all' ? 'text-slate-300' : 'text-slate-500'}`}>
+                  Total Tim Lapangan
+                </span>
+                <span className="text-2xl font-black font-mono mt-1 block">{teamMembers.length}</span>
+                <span className={`text-[10px] font-semibold mt-0.5 block ${teamRoleFilter === 'all' ? 'text-teal-300' : 'text-teal-700'}`}>
+                  {teamMembers.filter((m) => (m.status || 'Aktif') === 'Aktif').length} Akun Aktif
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTeamRoleFilter('korwil')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  teamRoleFilter === 'korwil'
+                    ? 'bg-indigo-700 text-white border-indigo-700 shadow-xs'
+                    : 'bg-indigo-50/60 text-slate-900 border-indigo-200 hover:border-indigo-300'
+                }`}
+              >
+                <span className={`text-[10px] font-bold uppercase block ${teamRoleFilter === 'korwil' ? 'text-indigo-200' : 'text-indigo-700'}`}>
+                  Korwil (Koordinator Wilayah)
+                </span>
+                <span className="text-2xl font-black font-mono mt-1 block">{korwilCount}</span>
+                <span className={`text-[10px] font-semibold mt-0.5 block ${teamRoleFilter === 'korwil' ? 'text-indigo-100' : 'text-slate-500'}`}>
+                  Koordinator Zona / Kota
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTeamRoleFilter('korcam')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  teamRoleFilter === 'korcam'
+                    ? 'bg-cyan-700 text-white border-cyan-700 shadow-xs'
+                    : 'bg-cyan-50/60 text-slate-900 border-cyan-200 hover:border-cyan-300'
+                }`}
+              >
+                <span className={`text-[10px] font-bold uppercase block ${teamRoleFilter === 'korcam' ? 'text-cyan-200' : 'text-cyan-700'}`}>
+                  Korcam (Koordinator Kecamatan)
+                </span>
+                <span className="text-2xl font-black font-mono mt-1 block">{korcamCount}</span>
+                <span className={`text-[10px] font-semibold mt-0.5 block ${teamRoleFilter === 'korcam' ? 'text-cyan-100' : 'text-slate-500'}`}>
+                  Koordinator Kecamatan
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTeamRoleFilter('relawan')}
+                className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                  teamRoleFilter === 'relawan'
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                    : 'bg-emerald-50/60 text-slate-900 border-emerald-200 hover:border-emerald-300'
+                }`}
+              >
+                <span className={`text-[10px] font-bold uppercase block ${teamRoleFilter === 'relawan' ? 'text-emerald-200' : 'text-emerald-700'}`}>
+                  Relawan &amp; Saksi TPS
+                </span>
+                <span className="text-2xl font-black font-mono mt-1 block">{relawanCount}</span>
+                <span className={`text-[10px] font-semibold mt-0.5 block ${teamRoleFilter === 'relawan' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                  Petugas Pendataan &amp; TPS
+                </span>
+              </button>
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { id: 'all', label: `Semua (${teamMembers.length})` },
+                    { id: 'korwil', label: `Korwil (${korwilCount})` },
+                    { id: 'korcam', label: `Korcam (${korcamCount})` },
+                    { id: 'relawan', label: `Relawan (${relawanCount})` },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTeamRoleFilter(item.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      teamRoleFilter === item.id
+                        ? 'bg-teal-700 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <select
+                  value={teamStatusFilter}
+                  onChange={(e) =>
+                    setTeamStatusFilter(
+                      e.target.value as 'all' | 'Aktif' | 'Pending' | 'Nonaktif' | 'Ditolak'
+                    )
+                  }
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="Aktif">Status: Aktif</option>
+                  <option value="Pending">Status: Pending</option>
+                  <option value="Nonaktif">Status: Nonaktif</option>
+                  <option value="Ditolak">Status: Ditolak</option>
+                </select>
+
+                <div className="relative flex-1 sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={teamSearchQuery}
+                    onChange={(e) => setTeamSearchQuery(e.target.value)}
+                    placeholder="Cari nama, wilayah, kecamatan, HP..."
+                    className="w-full pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+                  />
+                  {teamSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setTeamSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label="Hapus pencarian"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Table (Desktop) & Cards (Mobile) */}
+            {filteredTeamMembers.length === 0 ? (
+              <div className="p-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 space-y-2">
+                <div className="w-10 h-10 rounded-full bg-slate-200/70 text-slate-500 flex items-center justify-center mx-auto">
+                  <Users className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-bold text-slate-700">
+                  Belum Ada Data Korcam, Korwil, atau Relawan yang Sesuai
+                </p>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Ubah filter peran/status atau kata kunci pencarian, atau tambahkan akun tim baru melalui menu Manajemen User.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                        <th className="py-3 px-4">Nama &amp; Akun</th>
+                        <th className="py-3 px-3">Peran</th>
+                        <th className="py-3 px-3">Wilayah Penugasan</th>
+                        <th className="py-3 px-3">Koordinator</th>
+                        <th className="py-3 px-3">Kontak</th>
+                        <th className="py-3 px-3 text-center">Input Voter</th>
+                        <th className="py-3 px-4 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredTeamMembers.map((member) => {
+                        const isKorwil = isKorwilRole(member.role);
+                        const isKorcam = isKorcamRole(member.role);
+                        const roleLabel = isKorwil ? 'Korwil' : isKorcam ? 'Korcam' : 'Relawan';
+                        const roleBadgeClass = isKorwil
+                          ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                          : isKorcam
+                            ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+                            : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                        const wilayahParts = [
+                          member.kota,
+                          member.kecamatan,
+                          member.kelurahan,
+                        ].filter((p) => p && p !== '-');
+                        const wilayahText =
+                          wilayahParts.length > 0
+                            ? wilayahParts.join(' · ')
+                            : member.wilayah || 'Belum diatur';
+                        const status = member.status || 'Aktif';
+                        const statusClass =
+                          status === 'Aktif'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : status === 'Pending'
+                              ? 'bg-amber-100 text-amber-800'
+                              : status === 'Ditolak'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-slate-200 text-slate-700';
+                        const inputCount = voterCountByMemberId[member.id] || 0;
+
+                        return (
+                          <tr key={member.id} className="hover:bg-slate-50/80 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="font-bold text-slate-900">{member.nama}</div>
+                              <div className="text-[11px] text-slate-500 font-mono">
+                                @{member.username}
+                                {member.nik ? ` · NIK ${member.nik}` : ''}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${roleBadgeClass}`}
+                              >
+                                <UserCheck className="w-3 h-3" />
+                                {roleLabel}
+                              </span>
+                              {member.jabatan && (
+                                <div className="text-[10px] text-slate-500 mt-1 truncate max-w-[160px]">
+                                  {member.jabatan}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="font-semibold text-slate-800 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
+                                <span>{wilayahText}</span>
+                              </div>
+                              {member.tps && (
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                                  {member.tps}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-[11px] text-slate-600 space-y-0.5">
+                              {member.timSuksesNama && (
+                                <div>
+                                  <span className="text-slate-400">Korwil:</span>{' '}
+                                  <span className="font-semibold text-slate-800">{member.timSuksesNama}</span>
+                                </div>
+                              )}
+                              {member.korcamNama && (
+                                <div>
+                                  <span className="text-slate-400">Korcam:</span>{' '}
+                                  <span className="font-semibold text-slate-800">{member.korcamNama}</span>
+                                </div>
+                              )}
+                              {!member.timSuksesNama && !member.korcamNama && (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-[11px] text-slate-600 space-y-0.5">
+                              {member.noHp && (
+                                <div className="flex items-center gap-1 font-mono font-semibold text-slate-800">
+                                  <Phone className="w-3 h-3 text-teal-600 shrink-0" />
+                                  <span>{member.noHp}</span>
+                                </div>
+                              )}
+                              {member.email && (
+                                <div className="flex items-center gap-1 text-slate-500 truncate max-w-[180px]">
+                                  <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span className="truncate">{member.email}</span>
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-center">
+                              <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-xl bg-cyan-50 text-cyan-800 font-mono font-black text-xs border border-cyan-100">
+                                {inputCount.toLocaleString('id-ID')}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusClass}`}>
+                                {status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="grid grid-cols-1 gap-3 md:hidden">
+                  {filteredTeamMembers.map((member) => {
+                    const isKorwil = isKorwilRole(member.role);
+                    const isKorcam = isKorcamRole(member.role);
+                    const roleLabel = isKorwil ? 'Korwil' : isKorcam ? 'Korcam' : 'Relawan';
+                    const roleBadgeClass = isKorwil
+                      ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                      : isKorcam
+                        ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                    const wilayahParts = [
+                      member.kota,
+                      member.kecamatan,
+                      member.kelurahan,
+                    ].filter((p) => p && p !== '-');
+                    const wilayahText =
+                      wilayahParts.length > 0
+                        ? wilayahParts.join(' · ')
+                        : member.wilayah || 'Belum diatur';
+                    const status = member.status || 'Aktif';
+                    const statusClass =
+                      status === 'Aktif'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : status === 'Pending'
+                          ? 'bg-amber-100 text-amber-800'
+                          : status === 'Ditolak'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-slate-200 text-slate-700';
+                    const inputCount = voterCountByMemberId[member.id] || 0;
+
+                    return (
+                      <div
+                        key={member.id}
+                        className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-black text-sm text-slate-900">{member.nama}</span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${roleBadgeClass}`}
+                              >
+                                {roleLabel}
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                              @{member.username}
+                            </p>
+                          </div>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${statusClass}`}>
+                            {status}
+                          </span>
+                        </div>
+
+                        <div className="text-xs text-slate-700 space-y-1 pt-2 border-t border-slate-200/70">
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                            <span className="font-semibold">{wilayahText}</span>
+                            {member.tps && (
+                              <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] font-bold">
+                                {member.tps}
+                              </span>
+                            )}
+                          </div>
+                          {member.noHp && (
+                            <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600">
+                              <Phone className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                              <span>{member.noHp}</span>
+                            </div>
+                          )}
+                          {(member.timSuksesNama || member.korcamNama) && (
+                            <div className="text-[11px] text-slate-600">
+                              {member.timSuksesNama && <span>Korwil: <strong>{member.timSuksesNama}</strong></span>}
+                              {member.timSuksesNama && member.korcamNama && ' · '}
+                              {member.korcamNama && <span>Korcam: <strong>{member.korcamNama}</strong></span>}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[11px]">
+                          <span className="text-slate-500 font-medium">Total Input Pemilih</span>
+                          <span className="px-2.5 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 font-mono font-black border border-cyan-100">
+                            {inputCount.toLocaleString('id-ID')} Voter
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Document/Photo Preview Modal */}
       {previewDoc && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1754,130 +2126,6 @@ export const CommandCenterView: React.FC<CommandCenterViewProps> = ({
         }}
       />
 
-      {/* MODAL FULL PREVIEW e-KTP & DETAIL VOTER DARI LIVE FEED */}
-      {selectedVoterPreview && (
-        <div className="fixed inset-0 z-60 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto text-slate-800 animate-in fade-in zoom-in-95 duration-200 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded-full font-mono">
-                  LIVE FEED ARSIP e-KTP
-                </span>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 mt-1">
-                  Detail Pemilih &amp; Hasil Scan AI KTP
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Foto dan data identitas pemilih telah diverifikasi dan tersinkron ke Peta Suara.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedVoterPreview(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-sm cursor-pointer transition-colors"
-              >
-                ✕
-              </button>
-            </div>
-
-            {selectedVoterPreview.fotoKtpUrl ? (
-              <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-md">
-                <img
-                  src={selectedVoterPreview.fotoKtpUrl}
-                  alt={selectedVoterPreview.nama}
-                  className="w-full max-h-64 object-contain mx-auto"
-                />
-                <div className="absolute bottom-2 left-2 px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-lg text-white text-[10px] font-bold border border-white/20 flex items-center gap-1.5">
-                  <Camera className="w-3 h-3 text-teal-300" />
-                  <span>Foto Fisik e-KTP Asli Terverifikasi</span>
-                </div>
-              </div>
-            ) : (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-slate-400 text-xs">
-                Tidak ada lampiran foto untuk pemilih ini
-              </div>
-            )}
-
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-2">
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">NIK:</span>
-                <span className="font-mono font-black text-slate-900 text-sm tracking-wide">
-                  {selectedVoterPreview.nik}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Nama Lengkap:</span>
-                <span className="font-black text-slate-900 text-sm">{selectedVoterPreview.nama}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Tempat / Tgl Lahir:</span>
-                <span className="font-semibold text-slate-800">{selectedVoterPreview.tempatTglLahir || '-'}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Jenis Kelamin:</span>
-                <span className="font-semibold text-slate-800">{selectedVoterPreview.jenisKelamin}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Alamat Lengkap:</span>
-                <span className="font-semibold text-slate-800">
-                  {selectedVoterPreview.alamat} (RT {selectedVoterPreview.rtRw || '-'})
-                </span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Kelurahan &amp; Kecamatan:</span>
-                <span className="font-bold text-teal-800">
-                  {selectedVoterPreview.kelurahan}, {selectedVoterPreview.kecamatan}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Kota / Kabupaten:</span>
-                <span className="font-bold text-slate-800">{selectedVoterPreview.kabupatenKota || 'DKI Jakarta'}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">TPS Penugasan:</span>
-                <span className="font-black text-cyan-800 font-mono text-sm">{selectedVoterPreview.tps}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">No. WhatsApp / HP:</span>
-                <span className="font-mono font-bold text-slate-800">{selectedVoterPreview.noHp || '-'}</span>
-              </div>
-              <div className="flex items-center justify-between pb-1.5 border-b border-slate-200">
-                <span className="text-slate-500 font-medium">Koordinat Google Maps:</span>
-                <span className="font-mono text-xs text-teal-700 font-bold">
-                  {selectedVoterPreview.lat ? `${selectedVoterPreview.lat.toFixed(4)}, ${selectedVoterPreview.lng?.toFixed(4)}` : 'Tersinkron'}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium">Diinput Oleh:</span>
-                <span className="font-medium text-slate-700">{selectedVoterPreview.terdaftarOleh || 'Kader'} ({selectedVoterPreview.waktuDaftar})</span>
-              </div>
-            </div>
-
-            <div className="pt-1 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setFocusedVoterForMap(selectedVoterPreview);
-                  setSelectedVoterPreview(null);
-                  setActiveTab('peta_suara');
-                }}
-                className="px-4 py-2.5 bg-gradient-to-r from-cyan-700 to-teal-700 hover:from-cyan-800 hover:to-teal-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Buka di Peta Suara</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedVoterPreview(null)}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

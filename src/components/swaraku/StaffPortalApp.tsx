@@ -1514,6 +1514,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 onSubmitB1={onSubmitB1}
                 onSubmitSurvey={onSubmitSurvey}
                 timSuksesList={timSuksesList}
+                userAccounts={userAccounts}
                 onSaveTimSukses={onSaveTimSukses}
                 onSaveVoter={onSaveVoter}
                 onResetDataToZero={onResetDataToZero}

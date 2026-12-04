@@ -712,6 +712,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               onSubmitB1={onSubmitB1}
               onSubmitSurvey={onSubmitSurvey}
               timSuksesList={timSuksesList}
+              userAccounts={userAccounts}
               onSaveTimSukses={onSaveTimSukses}
               onSaveVoter={onSaveVoter}
               onResetDataToZero={onResetDataToZero}
