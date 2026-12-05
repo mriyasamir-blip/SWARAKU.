@@ -6,6 +6,15 @@ import {
 import { updateAgentPresenceAndSettings } from '../helpdesk/helpdeskService';
 import { AgentLoginScreen } from './AgentLoginScreen';
 import { AgentWorkspace } from './AgentWorkspace';
+import { HelpdeskManagementPortal } from './HelpdeskManagementPortal';
+
+const VALID_PORTAL_ROLES = new Set([
+  'agent',
+  'helpdesk_spv',
+  'helpdesk_admin',
+  'admin',
+  'super_admin',
+]);
 
 function readSavedAgentSession(): AgentPortalSession | null {
   if (typeof window === 'undefined') return null;
@@ -13,11 +22,7 @@ function readSavedAgentSession(): AgentPortalSession | null {
     const raw = localStorage.getItem(AGENT_SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AgentPortalSession;
-    if (
-      parsed &&
-      parsed.id &&
-      (parsed.role === 'agent' || parsed.role === 'admin' || parsed.role === 'super_admin')
-    ) {
+    if (parsed && parsed.id && VALID_PORTAL_ROLES.has(parsed.role)) {
       return parsed;
     }
     return null;
@@ -58,9 +63,17 @@ export const AgentPortalApp: React.FC = () => {
     const current = session;
     saveAgentSession(null);
     setSession(null);
-    if (current && current.role === 'agent') {
+    if (
+      current &&
+      (current.role === 'agent' ||
+        current.role === 'helpdesk_spv' ||
+        current.role === 'helpdesk_admin')
+    ) {
       try {
-        await updateAgentPresenceAndSettings(current.id, { presenceStatus: 'Offline' });
+        await updateAgentPresenceAndSettings(current.id, {
+          presenceStatus: 'Offline',
+          presenceUpdatedAtMs: Date.now(),
+        });
       } catch {
         // Non-blocking
       }
@@ -71,8 +84,20 @@ export const AgentPortalApp: React.FC = () => {
     return <AgentLoginScreen onLoginSuccess={handleLoginSuccess} />;
   }
 
+  // Role 'agent' tetap masuk ke Workspace Agent Live Chat eksisting tanpa perubahan
+  if (session.role === 'agent') {
+    return (
+      <AgentWorkspace
+        session={session}
+        onUpdateSession={handleUpdateSession}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  // Role 'helpdesk_spv', 'helpdesk_admin', serta 'admin' / 'super_admin' (supervisi)
   return (
-    <AgentWorkspace
+    <HelpdeskManagementPortal
       session={session}
       onUpdateSession={handleUpdateSession}
       onLogout={handleLogout}

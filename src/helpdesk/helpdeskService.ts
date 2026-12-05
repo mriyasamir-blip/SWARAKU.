@@ -110,8 +110,10 @@ function clampStr(val: string | null | undefined, maxLen: number): string {
   return String(val || '').trim().slice(0, maxLen);
 }
 
+let hasVerifiedPresetHelpdeskAccounts = false;
+
 /**
- * Ensure demo fallback agents exist in Firestore helpdesk_agents so ?mode=agent works out of the box.
+ * Ensure demo fallback accounts (Agent Regional, Agent Global, SPV, Admin Helpdesk) exist in Firestore helpdesk_agents.
  */
 export async function ensureDemoHelpdeskAgentsSeeded(): Promise<HelpdeskAgent[]> {
   const path = HELPDESK_COLLECTIONS.AGENTS;
@@ -123,10 +125,17 @@ export async function ensureDemoHelpdeskAgentsSeeded(): Promise<HelpdeskAgent[]>
       if (data?.id) map.set(data.id, data);
     });
 
-    if (map.size === 0) {
+    if (!hasVerifiedPresetHelpdeskAccounts) {
+      hasVerifiedPresetHelpdeskAccounts = true;
       for (const preset of PRESET_HELPDESK_AGENTS) {
-        await setDoc(doc(db, path, preset.id), preset, { merge: true });
-        map.set(preset.id, preset);
+        if (!map.has(preset.id)) {
+          const seededPreset: HelpdeskAgent = {
+            ...preset,
+            presenceUpdatedAtMs: preset.presenceUpdatedAtMs || Date.now(),
+          };
+          await setDoc(doc(db, path, seededPreset.id), seededPreset, { merge: true });
+          map.set(seededPreset.id, seededPreset);
+        }
       }
     }
     return Array.from(map.values());
@@ -140,6 +149,9 @@ export function subscribeHelpdeskAgents(
   onUpdate: (agents: HelpdeskAgent[]) => void
 ): Unsubscribe {
   const path = HELPDESK_COLLECTIONS.AGENTS;
+  if (!hasVerifiedPresetHelpdeskAccounts) {
+    ensureDemoHelpdeskAgentsSeeded().catch(() => {});
+  }
   return onSnapshot(
     collection(db, path),
     (snap) => {
@@ -149,9 +161,7 @@ export function subscribeHelpdeskAgents(
         if (data?.id) list.push(data);
       });
       if (list.length === 0) {
-        ensureDemoHelpdeskAgentsSeeded()
-          .then((seeded) => onUpdate(seeded))
-          .catch(() => onUpdate(PRESET_HELPDESK_AGENTS));
+        onUpdate(PRESET_HELPDESK_AGENTS);
       } else {
         list.sort((a, b) => a.nama.localeCompare(b.nama));
         onUpdate(list);
@@ -165,9 +175,12 @@ export function subscribeHelpdeskAgents(
 }
 
 export async function saveHelpdeskAgent(agent: HelpdeskAgent): Promise<HelpdeskAgent> {
+  const validRole =
+    agent.role === 'helpdesk_spv' || agent.role === 'helpdesk_admin' ? agent.role : 'agent';
+  const nowMs = Date.now();
   const cleanAgent: HelpdeskAgent = {
-    id: clampStr(agent.id || makeDocId('agent'), 128),
-    role: 'agent',
+    id: clampStr(agent.id || makeDocId(validRole === 'agent' ? 'agent' : validRole), 128),
+    role: validRole,
     nama: clampStr(agent.nama, 120),
     username: clampStr(agent.username, 80).toLowerCase(),
     email: clampStr(agent.email, 150).toLowerCase(),
@@ -177,13 +190,20 @@ export async function saveHelpdeskAgent(agent: HelpdeskAgent): Promise<HelpdeskA
     assignedProvinces: (agent.assignedProvinces || []).slice(0, 50),
     assignedCities: (agent.assignedCities || []).slice(0, 100),
     assignedDistricts: (agent.assignedDistricts || []).slice(0, 200),
-    maxConcurrentTickets: Math.min(50, Math.max(1, Number(agent.maxConcurrentTickets) || 5)),
+    maxConcurrentTickets:
+      validRole === 'agent'
+        ? Math.min(50, Math.max(1, Number(agent.maxConcurrentTickets) || 5))
+        : 1,
     presenceStatus: agent.presenceStatus || 'Offline',
-    autoAssignEnabled: agent.autoAssignEnabled ?? true,
+    presenceUpdatedAtMs:
+      typeof agent.presenceUpdatedAtMs === 'number' && agent.presenceUpdatedAtMs > 0
+        ? agent.presenceUpdatedAtMs
+        : nowMs,
+    autoAssignEnabled: validRole === 'agent' ? (agent.autoAssignEnabled ?? true) : false,
     activeTicketCount: Math.max(0, Number(agent.activeTicketCount) || 0),
     lastAssignedAtMs: Math.max(0, Number(agent.lastAssignedAtMs) || 0),
-    createdAt: agent.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: agent.createdAt || new Date(nowMs).toISOString(),
+    updatedAt: new Date(nowMs).toISOString(),
   };
 
   const path = `${HELPDESK_COLLECTIONS.AGENTS}/${cleanAgent.id}`;
@@ -195,18 +215,41 @@ export async function saveHelpdeskAgent(agent: HelpdeskAgent): Promise<HelpdeskA
   }
 }
 
+export async function resetHelpdeskAccountPassword(
+  agentId: string,
+  newPassword: string
+): Promise<void> {
+  const cleanPass = clampStr(newPassword, 120);
+  if (cleanPass.length < 4) {
+    throw new Error('Kata sandi baru minimal 4 karakter.');
+  }
+  const path = `${HELPDESK_COLLECTIONS.AGENTS}/${agentId}`;
+  try {
+    await updateDoc(doc(db, HELPDESK_COLLECTIONS.AGENTS, agentId), {
+      password: cleanPass,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function updateAgentPresenceAndSettings(
   agentId: string,
-  patch: Partial<Pick<HelpdeskAgent, 'presenceStatus' | 'autoAssignEnabled' | 'activeTicketCount'>>
+  patch: Partial<
+    Pick<HelpdeskAgent, 'presenceStatus' | 'presenceUpdatedAtMs' | 'autoAssignEnabled' | 'activeTicketCount'>
+  >
 ): Promise<void> {
   const path = `${HELPDESK_COLLECTIONS.AGENTS}/${agentId}`;
   try {
     const ref = doc(db, HELPDESK_COLLECTIONS.AGENTS, agentId);
     const snap = await getDoc(ref);
     if (!snap.exists()) return;
+    const nowMs = Date.now();
     await updateDoc(ref, {
       ...patch,
-      updatedAt: new Date().toISOString(),
+      ...(patch.presenceStatus ? { presenceUpdatedAtMs: patch.presenceUpdatedAtMs || nowMs } : {}),
+      updatedAt: new Date(nowMs).toISOString(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -219,11 +262,14 @@ export async function toggleHelpdeskAgentStatus(
 ): Promise<void> {
   const path = `${HELPDESK_COLLECTIONS.AGENTS}/${agentId}`;
   try {
+    const nowMs = Date.now();
     const ref = doc(db, HELPDESK_COLLECTIONS.AGENTS, agentId);
     await updateDoc(ref, {
       status: nextStatus,
-      ...(nextStatus === 'Nonaktif' ? { presenceStatus: 'Offline' } : {}),
-      updatedAt: new Date().toISOString(),
+      ...(nextStatus === 'Nonaktif'
+        ? { presenceStatus: 'Offline', presenceUpdatedAtMs: nowMs }
+        : {}),
+      updatedAt: new Date(nowMs).toISOString(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -299,7 +345,7 @@ export async function loginAgentPortal(
     if (foundAgent.status !== 'Aktif') {
       return {
         success: false,
-        message: 'Akun Agent sedang dinonaktifkan. Hubungi Admin Helpdesk.',
+        message: 'Akun Helpdesk ini sedang dinonaktifkan. Hubungi Admin Helpdesk.',
       };
     }
     if ((foundAgent.password || '').trim() !== cleanPassword) {
@@ -309,9 +355,17 @@ export async function loginAgentPortal(
       };
     }
 
-    // Mark Online on login
+    const accountRole =
+      foundAgent.role === 'helpdesk_spv' || foundAgent.role === 'helpdesk_admin'
+        ? foundAgent.role
+        : 'agent';
+
+    // Mark Online on login + update presenceUpdatedAtMs
     try {
-      await updateAgentPresenceAndSettings(foundAgent.id, { presenceStatus: 'Online' });
+      await updateAgentPresenceAndSettings(foundAgent.id, {
+        presenceStatus: 'Online',
+        presenceUpdatedAtMs: Date.now(),
+      });
     } catch {
       // Non-blocking
     }
@@ -320,7 +374,7 @@ export async function loginAgentPortal(
       success: true,
       session: {
         id: foundAgent.id,
-        role: 'agent',
+        role: accountRole,
         nama: foundAgent.nama,
         username: foundAgent.username,
         email: foundAgent.email,
@@ -330,7 +384,7 @@ export async function loginAgentPortal(
         assignedDistricts: foundAgent.assignedDistricts || [],
         maxConcurrentTickets: foundAgent.maxConcurrentTickets || 5,
         presenceStatus: 'Online',
-        autoAssignEnabled: foundAgent.autoAssignEnabled ?? true,
+        autoAssignEnabled: accountRole === 'agent' ? (foundAgent.autoAssignEnabled ?? true) : false,
       },
     };
   }
@@ -365,7 +419,7 @@ export async function loginAgentPortal(
 
 /**
  * Regional Smart Routing Algorithm:
- * 1. Online active agents with autoAssignEnabled && activeTicketCount < maxConcurrentTickets matching Kecamatan -> Kota -> Provinsi
+ * 1. Online active agents (strictly role === 'agent') with autoAssignEnabled && activeTicketCount < maxConcurrentTickets matching Kecamatan -> Kota -> Provinsi
  * 2. Tie-break: Least Active (activeTicketCount asc), then Round-Robin (lastAssignedAtMs asc)
  * 3. Fallback: Global Online active agent with autoAssignEnabled && capacity (Least Active -> Round-Robin)
  * 4. Otherwise null (remains OPEN in queue for manual Claim)
@@ -376,6 +430,7 @@ async function selectSmartRoutedAgent(
   const agents = await ensureDemoHelpdeskAgentsSeeded();
   const eligible = agents.filter(
     (a) =>
+      (a.role === 'agent' || !a.role) &&
       a.status === 'Aktif' &&
       a.presenceStatus === 'Online' &&
       a.autoAssignEnabled !== false &&
@@ -854,12 +909,20 @@ export async function transferHelpdeskTicket(
     createdAtMs: nowMs + 5,
   });
 
+  const isSupervisorAction =
+    fromActor.role === 'helpdesk_spv' ||
+    fromActor.role === 'helpdesk_admin' ||
+    fromActor.role === 'admin' ||
+    fromActor.role === 'super_admin';
+
   await appendAuditLog(ticket.id, {
-    action: 'Transfer Tiket',
+    action: isSupervisorAction ? 'Reassign Tiket (Supervisor)' : 'Transfer Tiket',
     actorId: fromActor.id,
     actorName: fromActor.nama,
     actorRole: fromActor.role,
-    detail: `Tiket ditransfer dari ${ticket.assignedAgentName || fromActor.nama} ke Agent ${targetAgent.nama}.`,
+    detail: isSupervisorAction
+      ? `Supervisor ${fromActor.nama} memindahkan tiket dari ${ticket.assignedAgentName || 'Antrean'} ke Agent ${targetAgent.nama}.`
+      : `Tiket ditransfer dari ${ticket.assignedAgentName || fromActor.nama} ke Agent ${targetAgent.nama}.`,
     createdAtMs: nowMs + 5,
   });
 }

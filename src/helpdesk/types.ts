@@ -21,9 +21,11 @@ export type HelpdeskMessageVisibility = 'public' | 'internal_note' | 'system';
 
 export type HelpdeskSenderType = 'visitor' | 'agent' | 'system';
 
+export type HelpdeskAccountRole = 'agent' | 'helpdesk_spv' | 'helpdesk_admin';
+
 export interface HelpdeskAgent {
   id: string;
-  role: 'agent';
+  role: HelpdeskAccountRole;
   nama: string;
   username: string;
   email: string;
@@ -35,6 +37,7 @@ export interface HelpdeskAgent {
   assignedDistricts: string[];
   maxConcurrentTickets: number;
   presenceStatus: AgentPresenceStatus;
+  presenceUpdatedAtMs?: number;
   autoAssignEnabled: boolean;
   activeTicketCount: number;
   lastAssignedAtMs: number;
@@ -44,7 +47,7 @@ export interface HelpdeskAgent {
 
 export interface AgentPortalSession {
   id: string;
-  role: 'agent' | 'admin' | 'super_admin';
+  role: HelpdeskAccountRole | 'admin' | 'super_admin';
   nama: string;
   username: string;
   email: string;
@@ -172,6 +175,7 @@ export const PRESET_HELPDESK_AGENTS: HelpdeskAgent[] = [
     assignedDistricts: ['Cilandak', 'Kebayoran Baru', 'Tebet', 'Pasar Minggu'],
     maxConcurrentTickets: 5,
     presenceStatus: 'Online',
+    presenceUpdatedAtMs: Date.now() - 1000 * 60 * 18,
     autoAssignEnabled: true,
     activeTicketCount: 0,
     lastAssignedAtMs: 0,
@@ -192,13 +196,73 @@ export const PRESET_HELPDESK_AGENTS: HelpdeskAgent[] = [
     assignedDistricts: [],
     maxConcurrentTickets: 5,
     presenceStatus: 'Online',
+    presenceUpdatedAtMs: Date.now() - 1000 * 60 * 42,
     autoAssignEnabled: true,
     activeTicketCount: 0,
     lastAssignedAtMs: 0,
     createdAt: '2026-01-10T08:05:00.000Z',
     updatedAt: '2026-01-10T08:05:00.000Z',
   },
+  {
+    id: 'spv-helpdesk-01',
+    role: 'helpdesk_spv',
+    nama: 'Dimas Mahendra',
+    username: 'spv.helpdesk',
+    email: 'spv@swaraku.online',
+    password: 'spv123',
+    status: 'Aktif',
+    isGlobal: true,
+    assignedProvinces: [],
+    assignedCities: [],
+    assignedDistricts: [],
+    maxConcurrentTickets: 1,
+    presenceStatus: 'Online',
+    presenceUpdatedAtMs: Date.now() - 1000 * 60 * 15,
+    autoAssignEnabled: false,
+    activeTicketCount: 0,
+    lastAssignedAtMs: 0,
+    createdAt: '2026-01-10T08:10:00.000Z',
+    updatedAt: '2026-01-10T08:10:00.000Z',
+  },
+  {
+    id: 'admin-helpdesk-01',
+    role: 'helpdesk_admin',
+    nama: 'Sinta Wijaya',
+    username: 'admin.helpdesk',
+    email: 'admin.helpdesk@swaraku.online',
+    password: 'admin123',
+    status: 'Aktif',
+    isGlobal: true,
+    assignedProvinces: [],
+    assignedCities: [],
+    assignedDistricts: [],
+    maxConcurrentTickets: 1,
+    presenceStatus: 'Online',
+    presenceUpdatedAtMs: Date.now() - 1000 * 60 * 10,
+    autoAssignEnabled: false,
+    activeTicketCount: 0,
+    lastAssignedAtMs: 0,
+    createdAt: '2026-01-10T08:15:00.000Z',
+    updatedAt: '2026-01-10T08:15:00.000Z',
+  },
 ];
+
+export function formatHelpdeskRoleLabel(role: string): string {
+  switch (role) {
+    case 'agent':
+      return 'Agent';
+    case 'helpdesk_spv':
+      return 'Supervisor (SPV)';
+    case 'helpdesk_admin':
+      return 'Admin Helpdesk';
+    case 'super_admin':
+      return 'Super Admin';
+    case 'admin':
+      return 'Admin';
+    default:
+      return role || '-';
+  }
+}
 
 export const VISITOR_SESSION_STORAGE_KEY = 'swaraku_helpdesk_visitor_session_v1';
 export const AGENT_SESSION_STORAGE_KEY = 'swaraku_helpdesk_agent_session_v1';

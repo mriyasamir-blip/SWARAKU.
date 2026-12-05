@@ -685,6 +685,7 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
     () =>
       agents.filter(
         (a) =>
+          (a.role === 'agent' || !a.role) &&
           a.status === 'Aktif' &&
           a.presenceStatus === 'Online' &&
           a.id !== selectedTicket?.assignedAgentId

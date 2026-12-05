@@ -282,11 +282,12 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'role', 'nama', 'username', 'email', 'password', 'status',
           'isGlobal', 'assignedProvinces', 'assignedCities', 'assignedDistricts',
-          'maxConcurrentTickets', 'presenceStatus', 'autoAssignEnabled',
-          'activeTicketCount', 'lastAssignedAtMs', 'createdAt', 'updatedAt'
+          'maxConcurrentTickets', 'presenceStatus', 'presenceUpdatedAtMs',
+          'autoAssignEnabled', 'activeTicketCount', 'lastAssignedAtMs',
+          'createdAt', 'updatedAt'
         ])
         && data.id is string && isValidId(data.id) && data.id == agentId
-        && data.role == 'agent'
+        && data.role in ['agent', 'helpdesk_spv', 'helpdesk_admin']
         && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
         && data.username is string && data.username.size() >= 2 && data.username.size() <= 80
         && (!('email' in data) || (data.email is string && data.email.size() <= 150))
@@ -298,6 +299,7 @@ service cloud.firestore {
         && (!('assignedDistricts' in data) || isValidStringList(data.assignedDistricts, 200))
         && data.maxConcurrentTickets is number && data.maxConcurrentTickets >= 1 && data.maxConcurrentTickets <= 50
         && data.presenceStatus in ['Online', 'Busy', 'AUX', 'Offline']
+        && (!('presenceUpdatedAtMs' in data) || (data.presenceUpdatedAtMs is number && data.presenceUpdatedAtMs >= 0))
         && (!('autoAssignEnabled' in data) || data.autoAssignEnabled is bool)
         && (!('activeTicketCount' in data) || (data.activeTicketCount is number && data.activeTicketCount >= 0 && data.activeTicketCount <= 100))
         && (!('lastAssignedAtMs' in data) || (data.lastAssignedAtMs is number && data.lastAssignedAtMs >= 0))
@@ -666,15 +668,14 @@ service cloud.firestore {
       allow delete: if isValidId(infoId);
     }
 
-    // HELPDESK AGENTS (Terisolasi: Akun Agent Helpdesk, Cakupan Wilayah, Presence & Kapasitas)
+    // HELPDESK AGENTS (Terisolasi: Akun Internal Helpdesk — Agent, SPV, Admin Helpdesk)
     match /helpdesk_agents/{agentId} {
       allow get: if isValidId(agentId);
       allow list: if true;
       allow create: if isValidId(agentId) && isValidHelpdeskAgent(incoming(), agentId);
       allow update: if isValidId(agentId)
         && isValidHelpdeskAgent(incoming(), agentId)
-        && incoming().id == existing().id
-        && incoming().role == existing().role;
+        && incoming().id == existing().id;
       allow delete: if isValidId(agentId);
     }
 
