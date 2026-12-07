@@ -60,10 +60,21 @@ export interface AgentPortalSession {
   autoAssignEnabled: boolean;
 }
 
+export type HelpdeskChannel = 'live_chat' | 'email';
+
+export const HELPDESK_SUPPORT_EMAIL = 'swarakuonline@gmail.com';
+export const EMAIL_SLA_HOURS = 24;
+export const EMAIL_SLA_MS = EMAIL_SLA_HOURS * 60 * 60 * 1000;
+
 export interface HelpdeskTicket {
   id: string;
   ticketNumber: string;
   sessionToken: string;
+  channel?: HelpdeskChannel;
+  senderName?: string;
+  senderEmail?: string;
+  subject?: string;
+  gmailThreadId?: string;
   reporterName: string;
   reporterWhatsapp: string;
   provinsi: string;
@@ -320,23 +331,60 @@ export function getAgentRegionalMatchScore(
 
 export function doesTicketMatchAgentScope(
   session: Pick<AgentPortalSession, 'isGlobal' | 'assignedProvinces' | 'assignedCities' | 'assignedDistricts'>,
-  ticket: Pick<HelpdeskTicket, 'provinsi' | 'kota' | 'kecamatan'>
+  ticket: Pick<HelpdeskTicket, 'provinsi' | 'kota' | 'kecamatan' | 'channel'>
 ): boolean {
   if (session.isGlobal) return true;
+  if (ticket.channel === 'email') return true;
   return getAgentRegionalMatchScore(session, ticket) > 0;
 }
 
 export type SlaSeverity = 'normal' | 'warning' | 'breach';
 
+/**
+ * SLA Severity:
+ * - Email channel: 24-hour SLA (warning >= 18 hours, breach >= 24 hours).
+ * - Live Chat channel: 15-minute SLA (warning >= 5 minutes, breach >= 15 minutes).
+ */
 export function getTicketSlaSeverity(
-  ticket: Pick<HelpdeskTicket, 'status' | 'createdAtMs'>,
+  ticket: Pick<HelpdeskTicket, 'status' | 'createdAtMs' | 'channel'>,
   nowMs: number = Date.now()
 ): SlaSeverity {
   if (ticket.status !== 'OPEN') return 'normal';
-  const elapsedMin = (nowMs - ticket.createdAtMs) / 60000;
+  const elapsedMs = Math.max(0, nowMs - ticket.createdAtMs);
+  if (ticket.channel === 'email') {
+    const elapsedHours = elapsedMs / (60 * 60 * 1000);
+    if (elapsedHours >= 24) return 'breach';
+    if (elapsedHours >= 18) return 'warning';
+    return 'normal';
+  }
+  const elapsedMin = elapsedMs / 60000;
   if (elapsedMin >= 15) return 'breach';
   if (elapsedMin >= 5) return 'warning';
   return 'normal';
+}
+
+export function formatEmailSlaClock(
+  createdAtMs: number,
+  nowMs: number = Date.now()
+): { text: string; breached: boolean; warning: boolean } {
+  const elapsedMs = Math.max(0, nowMs - createdAtMs);
+  const remainingMs = EMAIL_SLA_MS - elapsedMs;
+  if (remainingMs <= 0) {
+    const overdueHrs = Math.floor(Math.abs(remainingMs) / 3600000);
+    const overdueMins = Math.floor((Math.abs(remainingMs) % 3600000) / 60000);
+    return {
+      text: overdueHrs > 0 ? `+${overdueHrs}j ${overdueMins}m SLA 24j` : `+${overdueMins}m SLA 24j`,
+      breached: true,
+      warning: false,
+    };
+  }
+  const remHrs = Math.floor(remainingMs / 3600000);
+  const remMins = Math.floor((remainingMs % 3600000) / 60000);
+  return {
+    text: `Sisa ${remHrs}j ${remMins}m / 24j`,
+    breached: false,
+    warning: remHrs < 6,
+  };
 }
 
 export function formatDurationShort(ms: number | null | undefined): string {

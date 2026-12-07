@@ -24,6 +24,7 @@ import {
   type HelpdeskAgent,
   type HelpdeskAuditLog,
   type HelpdeskCategory,
+  type HelpdeskChannel,
   type HelpdeskMessage,
   type HelpdeskMessageVisibility,
   type HelpdeskPriority,
@@ -36,6 +37,13 @@ export const HELPDESK_COLLECTIONS = {
   AGENTS: 'helpdesk_agents',
   TICKETS: 'helpdesk_tickets',
 } as const;
+
+const EMAIL_WEBHOOK_URL =
+  import.meta.env.VITE_HELPDESK_EMAIL_WEBHOOK_URL ||
+  'https://script.google.com/macros/s/AKfycbzkYfRlOqJEUC3LSg2cscGWyj9lbIZuT4kCA36kM3fBtng5tlLNcpOJtSdG1Zs6d8yX6g/exec';
+
+const EMAIL_WEBHOOK_TOKEN =
+  import.meta.env.VITE_HELPDESK_EMAIL_WEBHOOK_TOKEN || 'SWARAKU_RAHASIA_2026';
 
 enum OperationType {
   CREATE = 'create',
@@ -108,6 +116,193 @@ export function generateVisitorSessionToken(): string {
 
 function clampStr(val: string | null | undefined, maxLen: number): string {
   return String(val || '').trim().slice(0, maxLen);
+}
+
+function normalizeTimestampMs(val: unknown, fallbackMs: number): number {
+  if (typeof val === 'number' && Number.isFinite(val) && val > 0) return val;
+  if (val && typeof val === 'object') {
+    const maybeTs = val as { toMillis?: () => number; seconds?: number };
+    if (typeof maybeTs.toMillis === 'function') {
+      const ms = maybeTs.toMillis();
+      if (Number.isFinite(ms) && ms > 0) return ms;
+    }
+    if (typeof maybeTs.seconds === 'number' && Number.isFinite(maybeTs.seconds)) {
+      return maybeTs.seconds * 1000;
+    }
+  }
+  if (typeof val === 'string' && val.trim()) {
+    const parsed = Date.parse(val);
+    if (!Number.isNaN(parsed) && parsed > 0) return parsed;
+  }
+  return fallbackMs;
+}
+
+function normalizeTicketStatus(val: unknown): HelpdeskTicketStatus {
+  const upper = String(val || 'OPEN').trim().toUpperCase();
+  if (upper === 'IN_PROGRESS') return 'IN_PROGRESS';
+  if (upper === 'PENDING') return 'PENDING';
+  if (upper === 'ESCALATED') return 'ESCALATED';
+  if (upper === 'RESOLVED' || upper === 'CLOSED') return 'RESOLVED';
+  return 'OPEN';
+}
+
+function normalizeHelpdeskTicket(
+  docId: string,
+  raw: Record<string, unknown>
+): HelpdeskTicket {
+  const nowFallback = Date.now();
+  const createdAtMs = normalizeTimestampMs(
+    raw.createdAtMs ?? raw.createdAt ?? raw.timestamp,
+    nowFallback
+  );
+  const updatedAtMs = normalizeTimestampMs(
+    raw.updatedAtMs ?? raw.updatedAt ?? raw.lastMessageAt,
+    createdAtMs
+  );
+  const channel: HelpdeskChannel =
+    String(raw.channel || '').trim().toLowerCase() === 'email' ? 'email' : 'live_chat';
+  const senderName = raw.senderName ? String(raw.senderName).trim() : undefined;
+  const senderEmail = raw.senderEmail ? String(raw.senderEmail).trim() : undefined;
+  const subject = raw.subject ? String(raw.subject).trim() : undefined;
+  const reporterName =
+    String(raw.reporterName || senderName || senderEmail || 'Pelapor').trim() || 'Pelapor';
+  const initialMessage = String(
+    raw.initialMessage || raw.message || raw.body || subject || ''
+  ).trim();
+  const lastMessagePreview = String(
+    raw.lastMessagePreview || initialMessage || subject || ''
+  )
+    .trim()
+    .slice(0, 280);
+  const ticketNumber = String(
+    raw.ticketNumber || `EML-${docId.slice(-6).toUpperCase()}`
+  );
+  const rawCategory = String(raw.category || '').trim();
+  const category: HelpdeskCategory =
+    rawCategory === 'Teknis Aplikasi' ||
+    rawCategory === 'Akun & Approval' ||
+    rawCategory === 'Data/KTP' ||
+    rawCategory === 'Aspirasi/Umum'
+      ? rawCategory
+      : 'Aspirasi/Umum';
+  const rawPriority = String(raw.priority || '').trim();
+  const priority: HelpdeskPriority =
+    rawPriority === 'Low' ||
+    rawPriority === 'Normal' ||
+    rawPriority === 'High' ||
+    rawPriority === 'Urgent'
+      ? rawPriority
+      : 'Normal';
+  const rawLastSender = String(raw.lastMessageSender || '').trim();
+  const lastMessageSender: HelpdeskSenderType =
+    rawLastSender === 'agent' || rawLastSender === 'system' ? rawLastSender : 'visitor';
+
+  return {
+    id: String(raw.id || docId),
+    ticketNumber,
+    sessionToken: String(raw.sessionToken || `email_${docId}`),
+    channel,
+    senderName,
+    senderEmail,
+    subject,
+    gmailThreadId:
+      typeof raw.gmailThreadId === 'string'
+        ? raw.gmailThreadId
+        : channel === 'email'
+        ? ''
+        : undefined,
+    reporterName,
+    reporterWhatsapp: String(raw.reporterWhatsapp || '-'),
+    provinsi: String(raw.provinsi || ''),
+    kota: String(raw.kota || (channel === 'email' ? 'Email' : '-')),
+    kecamatan: String(raw.kecamatan || (channel === 'email' ? 'Kanal Email' : '-')),
+    category,
+    priority,
+    status: normalizeTicketStatus(raw.status),
+    tags: Array.isArray(raw.tags)
+      ? raw.tags.map((t) => String(t)).filter(Boolean)
+      : channel === 'email'
+      ? ['Email']
+      : [],
+    initialMessage,
+    lastMessagePreview,
+    lastMessageSender,
+    unreadByAgent:
+      typeof raw.unreadByAgent === 'number'
+        ? raw.unreadByAgent
+        : normalizeTicketStatus(raw.status) === 'OPEN'
+        ? 1
+        : 0,
+    unreadByVisitor: typeof raw.unreadByVisitor === 'number' ? raw.unreadByVisitor : 0,
+    assignedAgentId:
+      typeof raw.assignedAgentId === 'string' && raw.assignedAgentId.trim()
+        ? raw.assignedAgentId
+        : null,
+    assignedAgentName:
+      typeof raw.assignedAgentName === 'string' && raw.assignedAgentName.trim()
+        ? raw.assignedAgentName
+        : null,
+    escalatedReason:
+      typeof raw.escalatedReason === 'string' ? raw.escalatedReason : null,
+    escalatedBy: typeof raw.escalatedBy === 'string' ? raw.escalatedBy : null,
+    resolutionSummary:
+      typeof raw.resolutionSummary === 'string' ? raw.resolutionSummary : null,
+    csatRating: typeof raw.csatRating === 'number' ? raw.csatRating : null,
+    csatComment: typeof raw.csatComment === 'string' ? raw.csatComment : null,
+    createdAtMs,
+    firstResponseAtMs:
+      typeof raw.firstResponseAtMs === 'number' ? raw.firstResponseAtMs : null,
+    resolvedAtMs: typeof raw.resolvedAtMs === 'number' ? raw.resolvedAtMs : null,
+    updatedAtMs,
+    createdAt:
+      typeof raw.createdAt === 'string'
+        ? raw.createdAt
+        : new Date(createdAtMs).toISOString(),
+    updatedAt:
+      typeof raw.updatedAt === 'string'
+        ? raw.updatedAt
+        : new Date(updatedAtMs).toISOString(),
+  };
+}
+
+function normalizeHelpdeskMessage(
+  docId: string,
+  ticketId: string,
+  raw: Record<string, unknown>
+): HelpdeskMessage {
+  const createdAtMs = normalizeTimestampMs(
+    raw.createdAtMs ?? raw.createdAt ?? raw.timestamp,
+    Date.now()
+  );
+  const rawSender = String(raw.senderType || raw.sender || 'visitor')
+    .trim()
+    .toLowerCase();
+  const senderType: HelpdeskSenderType =
+    rawSender === 'agent'
+      ? 'agent'
+      : rawSender === 'system'
+      ? 'system'
+      : 'visitor';
+  const rawVis = String(raw.visibility || 'public').trim();
+  const visibility: HelpdeskMessageVisibility =
+    rawVis === 'internal_note' || rawVis === 'system' ? rawVis : 'public';
+
+  return {
+    id: String(raw.id || docId),
+    ticketId: String(raw.ticketId || ticketId),
+    senderType,
+    senderId: typeof raw.senderId === 'string' ? raw.senderId : null,
+    senderName: String(
+      raw.senderName || raw.from || (senderType === 'agent' ? 'Agent' : 'Pengirim')
+    ),
+    visibility,
+    text: String(raw.text ?? raw.message ?? raw.body ?? '').trim(),
+    createdAtMs,
+    createdAt:
+      typeof raw.createdAt === 'string'
+        ? raw.createdAt
+        : new Date(createdAtMs).toISOString(),
+  };
 }
 
 let hasVerifiedPresetHelpdeskAccounts = false;
@@ -577,6 +772,7 @@ export async function createHelpdeskTicket(input: {
     id: ticketId,
     ticketNumber,
     sessionToken,
+    channel: 'live_chat',
     reporterName: cleanName,
     reporterWhatsapp: cleanWa,
     provinsi: clampStr(provinsi, 120),
@@ -687,6 +883,94 @@ export async function createHelpdeskTicket(input: {
 }
 
 /**
+ * Visitor creates a new Email ticket from Website "Kirim Email" form.
+ * Stored in the same Firestore helpdesk_tickets collection with channel: "email"
+ * and status: "open" plus gmailThreadId: "".
+ */
+export async function createEmailHelpdeskTicket(input: {
+  senderName: string;
+  senderEmail: string;
+  subject: string;
+  message: string;
+}): Promise<HelpdeskTicket> {
+  const nowMs = Date.now();
+  const ticketId = makeDocId('tkt');
+  const ticketNumber = generateTicketNumber(new Date(nowMs));
+  const sessionToken = generateVisitorSessionToken();
+  const cleanName = clampStr(input.senderName, 120);
+  const cleanEmail = clampStr(input.senderEmail, 160).toLowerCase();
+  const cleanSubject = clampStr(input.subject, 200);
+  const cleanMsg = clampStr(input.message, 2000);
+
+  const ticketPayload: Record<string, unknown> = {
+    id: ticketId,
+    ticketNumber,
+    sessionToken,
+    channel: 'email',
+    senderName: cleanName,
+    senderEmail: cleanEmail,
+    subject: cleanSubject,
+    status: 'open',
+    gmailThreadId: '',
+    reporterName: cleanName,
+    reporterWhatsapp: '-',
+    provinsi: '',
+    kota: 'Email',
+    kecamatan: 'Web Form',
+    category: 'Aspirasi/Umum',
+    priority: 'Normal',
+    tags: ['Email'],
+    initialMessage: cleanMsg,
+    lastMessagePreview: cleanMsg.slice(0, 280),
+    lastMessageSender: 'visitor',
+    unreadByAgent: 1,
+    unreadByVisitor: 0,
+    assignedAgentId: null,
+    assignedAgentName: null,
+    escalatedReason: null,
+    escalatedBy: null,
+    resolutionSummary: null,
+    csatRating: null,
+    csatComment: null,
+    createdAtMs: nowMs,
+    firstResponseAtMs: null,
+    resolvedAtMs: null,
+    updatedAtMs: nowMs,
+    createdAt: new Date(nowMs).toISOString(),
+    updatedAt: new Date(nowMs).toISOString(),
+  };
+
+  const path = `${HELPDESK_COLLECTIONS.TICKETS}/${ticketId}`;
+  try {
+    await setDoc(doc(db, HELPDESK_COLLECTIONS.TICKETS, ticketId), ticketPayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+
+  // Initial message in sub-collection `messages`
+  await appendMessageInternal(ticketId, {
+    senderType: 'visitor',
+    senderId: cleanEmail,
+    senderName: cleanName,
+    visibility: 'public',
+    text: cleanMsg,
+    createdAtMs: nowMs,
+  });
+
+  // Audit Log
+  await appendAuditLog(ticketId, {
+    action: 'Tiket Email Dibuat',
+    actorId: cleanEmail,
+    actorName: cleanName,
+    actorRole: 'visitor',
+    detail: `Tiket Email ${ticketNumber} diterima dari ${cleanEmail} dengan subjek "${cleanSubject}".`,
+    createdAtMs: nowMs,
+  });
+
+  return normalizeHelpdeskTicket(ticketId, ticketPayload);
+}
+
+/**
  * Atomic Claim Lock: Prevents 2 agents from claiming the same OPEN ticket simultaneously.
  */
 export async function claimHelpdeskTicketAtomic(
@@ -705,7 +989,8 @@ export async function claimHelpdeskTicketAtomic(
         throw new Error('Tiket tidak ditemukan.');
       }
 
-      const current = ticketSnap.data() as HelpdeskTicket;
+      const rawCurrent = ticketSnap.data() as Record<string, unknown>;
+      const current = normalizeHelpdeskTicket(ticketId, rawCurrent);
       if (current.status !== 'OPEN' || current.assignedAgentId !== null) {
         throw new Error(
           current.assignedAgentName
@@ -838,6 +1123,109 @@ export async function sendHelpdeskMessage(input: {
   }
 
   return msg;
+}
+
+/**
+ * Send Agent email reply via Google Apps Script Web App webhook (CORS-safe text/plain header).
+ * If the response returns a gmailThreadId, persist it back to the Firestore ticket document
+ * so future replies stay in the same Gmail thread.
+ */
+export async function sendEmailReplyViaAppsScript(
+  ticket: HelpdeskTicket,
+  replyText: string
+): Promise<{ ok: boolean; gmailThreadId?: string; error?: string }> {
+  const recipient = clampStr(ticket.senderEmail, 160);
+  if (!recipient) {
+    return { ok: false, error: 'Alamat email pengirim tidak tersedia pada tiket ini.' };
+  }
+
+  const baseSubject = clampStr(
+    ticket.subject || ticket.ticketNumber || 'Bantuan SWARAKU',
+    200
+  );
+  const emailSubject = /^re:\s*/i.test(baseSubject)
+    ? baseSubject
+    : `Re: ${baseSubject}`;
+
+  try {
+    const response = await fetch(EMAIL_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
+      body: JSON.stringify({
+        token: EMAIL_WEBHOOK_TOKEN,
+        to: recipient,
+        subject: emailSubject,
+        message: replyText,
+        gmailThreadId: ticket.gmailThreadId || '',
+      }),
+    });
+
+    const rawText = await response.text();
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      parsed = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      parsed = null;
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: `HTTP ${response.status} dari gateway email.`,
+      };
+    }
+
+    if (
+      parsed &&
+      (parsed.ok === false ||
+        parsed.success === false ||
+        String(parsed.status || '').toLowerCase() === 'error')
+    ) {
+      return {
+        ok: false,
+        error: String(parsed.error || parsed.message || 'Gagal mengirim email.'),
+      };
+    }
+
+    const nestedData =
+      parsed && parsed.data && typeof parsed.data === 'object'
+        ? (parsed.data as Record<string, unknown>)
+        : null;
+    const returnedThreadId = String(
+      parsed?.gmailThreadId ||
+        parsed?.threadId ||
+        nestedData?.gmailThreadId ||
+        nestedData?.threadId ||
+        ''
+    ).trim();
+
+    if (returnedThreadId && returnedThreadId !== (ticket.gmailThreadId || '')) {
+      try {
+        await updateDoc(doc(db, HELPDESK_COLLECTIONS.TICKETS, ticket.id), {
+          gmailThreadId: returnedThreadId,
+          updatedAtMs: Date.now(),
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.warn('[Helpdesk] Failed saving returned gmailThreadId:', err);
+      }
+    }
+
+    return {
+      ok: true,
+      gmailThreadId: returnedThreadId || ticket.gmailThreadId || '',
+    };
+  } catch (err) {
+    console.error('[Helpdesk] Apps Script email webhook error:', err);
+    return {
+      ok: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Gagal terhubung ke layanan pengirim email.',
+    };
+  }
 }
 
 export async function markTicketRead(
@@ -1160,15 +1548,17 @@ export function subscribeAllHelpdeskTickets(
   onUpdate: (tickets: HelpdeskTicket[]) => void
 ): Unsubscribe {
   const path = HELPDESK_COLLECTIONS.TICKETS;
-  const q = query(collection(db, path), orderBy('updatedAtMs', 'desc'));
   return onSnapshot(
-    q,
+    collection(db, path),
     (snap) => {
       const list: HelpdeskTicket[] = [];
       snap.forEach((d) => {
-        const data = d.data() as HelpdeskTicket;
-        if (data?.id) list.push(data);
+        const raw = d.data() as Record<string, unknown>;
+        if (raw) {
+          list.push(normalizeHelpdeskTicket(d.id, raw));
+        }
       });
+      list.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
       onUpdate(list);
     },
     (error) => {
@@ -1189,7 +1579,7 @@ export function subscribeSingleHelpdeskTicket(
         onUpdate(null);
         return;
       }
-      onUpdate(snap.data() as HelpdeskTicket);
+      onUpdate(normalizeHelpdeskTicket(snap.id, snap.data() as Record<string, unknown>));
     },
     (error) => {
       console.warn('[Helpdesk] Single ticket listener error:', path, error);
@@ -1202,18 +1592,17 @@ export function subscribeTicketMessages(
   onUpdate: (messages: HelpdeskMessage[]) => void
 ): Unsubscribe {
   const path = `${HELPDESK_COLLECTIONS.TICKETS}/${ticketId}/messages`;
-  const q = query(
-    collection(db, HELPDESK_COLLECTIONS.TICKETS, ticketId, 'messages'),
-    orderBy('createdAtMs', 'asc')
-  );
   return onSnapshot(
-    q,
+    collection(db, HELPDESK_COLLECTIONS.TICKETS, ticketId, 'messages'),
     (snap) => {
       const list: HelpdeskMessage[] = [];
       snap.forEach((d) => {
-        const data = d.data() as HelpdeskMessage;
-        if (data?.id) list.push(data);
+        const raw = d.data() as Record<string, unknown>;
+        if (raw) {
+          list.push(normalizeHelpdeskMessage(d.id, ticketId, raw));
+        }
       });
+      list.sort((a, b) => a.createdAtMs - b.createdAtMs);
       onUpdate(list);
     },
     (error) => {

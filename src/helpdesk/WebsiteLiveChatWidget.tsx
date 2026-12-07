@@ -11,6 +11,10 @@ import {
   Minimize2,
   MapPin,
   AlertCircle,
+  Mail,
+  Copy,
+  Check,
+  ChevronLeft,
 } from 'lucide-react';
 import {
   getKotaNames,
@@ -18,6 +22,7 @@ import {
 } from '../data/wilayahIndonesia';
 import {
   HELPDESK_CATEGORIES,
+  HELPDESK_SUPPORT_EMAIL,
   VISITOR_SESSION_STORAGE_KEY,
   type HelpdeskCategory,
   type HelpdeskMessage,
@@ -25,6 +30,7 @@ import {
   type VisitorChatSession,
 } from './types';
 import {
+  createEmailHelpdeskTicket,
   createHelpdeskTicket,
   getVisitorStatusLabel,
   markTicketRead,
@@ -87,7 +93,9 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
 }) => {
   const kotaList = useMemo(() => getKotaNames(), []);
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState<'closed' | 'menu' | 'chat' | 'email'>('closed');
+  const isChatOpen = activePanel === 'chat';
+  const isAnyPanelOpen = activePanel !== 'closed';
   const [session, setSession] = useState<VisitorChatSession | null>(() =>
     readStoredVisitorSession()
   );
@@ -126,12 +134,26 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
   const [csatComment, setCsatComment] = useState('');
   const [isSubmittingCsat, setIsSubmittingCsat] = useState(false);
 
+  // Email form state
+  const [emailName, setEmailName] = useState(prefill?.nama || '');
+  const [emailAddress, setEmailAddress] = useState('');
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
+  const [emailSuccess, setEmailSuccess] = useState<{
+    ticketNumber: string;
+    senderEmail: string;
+  } | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   // Sync prefill if user profile becomes available and fields are still empty
   useEffect(() => {
     if (!prefill) return;
     if (prefill.nama && !reporterName) setReporterName(prefill.nama);
+    if (prefill.nama && !emailName) setEmailName(prefill.nama);
     if (prefill.whatsapp && !reporterWhatsapp) setReporterWhatsapp(prefill.whatsapp);
     if (prefill.kota && kotaList.includes(prefill.kota)) {
       setSelectedKota(prefill.kota);
@@ -140,7 +162,7 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
         setSelectedKecamatan(prefill.kecamatan);
       }
     }
-  }, [prefill, kotaList, reporterName, reporterWhatsapp]);
+  }, [prefill, kotaList, reporterName, reporterWhatsapp, emailName]);
 
   // Keep kecamatan synced when kota changes
   useEffect(() => {
@@ -178,15 +200,15 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
     };
   }, [session?.ticketId]);
 
-  // Auto-scroll on new messages & mark read when open
+  // Auto-scroll on new messages & mark read when Live Chat window is open
   useEffect(() => {
-    if (isOpen) {
+    if (isChatOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
       if (ticket && ticket.unreadByVisitor > 0) {
         markTicketRead(ticket.id, 'visitor');
       }
     }
-  }, [messages.length, isOpen, ticket]);
+  }, [messages.length, isChatOpen, ticket]);
 
   const handleStartTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,7 +316,84 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
     setFormError(null);
   };
 
-  const unreadCount = !isOpen && ticket ? ticket.unreadByVisitor || 0 : 0;
+  const handleCopySupportEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(HELPDESK_SUPPORT_EMAIL);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2500);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = HELPDESK_SUPPORT_EMAIL;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setCopiedEmail(true);
+        window.setTimeout(() => setCopiedEmail(false), 2500);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+  };
+
+  const handleSubmitEmailTicket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailError(null);
+
+    const cleanName = emailName.trim();
+    const cleanEmail = emailAddress.trim().toLowerCase();
+    const cleanSubject = emailSubject.trim();
+    const cleanMsg = emailMessage.trim();
+
+    if (cleanName.length < 2) {
+      setEmailError('Mohon masukkan Nama Lengkap minimal 2 karakter.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setEmailError('Mohon masukkan alamat Email yang valid.');
+      return;
+    }
+    if (cleanSubject.length < 3) {
+      setEmailError('Mohon masukkan Subjek pesan minimal 3 karakter.');
+      return;
+    }
+    if (cleanMsg.length < 5) {
+      setEmailError('Mohon tuliskan isi pesan Anda.');
+      return;
+    }
+
+    setIsSubmittingEmail(true);
+    try {
+      const created = await createEmailHelpdeskTicket({
+        senderName: cleanName,
+        senderEmail: cleanEmail,
+        subject: cleanSubject,
+        message: cleanMsg,
+      });
+      setEmailSuccess({
+        ticketNumber: created.ticketNumber,
+        senderEmail: cleanEmail,
+      });
+      setEmailSubject('');
+      setEmailMessage('');
+    } catch (err) {
+      console.error('[WebsiteEmailForm] Failed submitting email ticket:', err);
+      setEmailError('Gagal mengirim pesan email. Periksa koneksi internet lalu coba lagi.');
+    } finally {
+      setIsSubmittingEmail(false);
+    }
+  };
+
+  const handleResetEmailForm = () => {
+    setEmailSuccess(null);
+    setEmailError(null);
+    setEmailSubject('');
+    setEmailMessage('');
+  };
+
+  const unreadCount = !isChatOpen && ticket ? ticket.unreadByVisitor || 0 : 0;
   const statusInfo = ticket ? getVisitorStatusLabel(ticket) : null;
 
   const statusTextColor =
@@ -310,16 +409,296 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
 
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end font-sans">
+      {/* Multi-Channel Launcher Menu ("Hubungi Kami") */}
+      {activePanel === 'menu' && (
+        <div
+          role="menu"
+          aria-label="Pilihan kanal Hubungi Kami SWARAKU"
+          className="mb-3 w-[calc(100vw-2rem)] sm:w-[310px] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+        >
+          <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                Hubungi Kami
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Pilih kanal bantuan resmi SWARAKU
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePanel('closed')}
+              aria-label="Tutup menu Hubungi Kami"
+              className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-2.5 space-y-2">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => setActivePanel('chat')}
+              className="w-full p-3 rounded-xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/50 text-left flex items-center gap-3 transition-colors cursor-pointer group"
+            >
+              <span className="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                <MessageSquare className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900 group-hover:text-teal-800">
+                    Live Chat
+                  </span>
+                  {unreadCount > 0 && (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold font-mono tabular-nums flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  Chat langsung dengan Agent Helpdesk
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setEmailError(null);
+                setActivePanel('email');
+              }}
+              className="w-full p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-left flex items-center gap-3 transition-colors cursor-pointer group"
+            >
+              <span className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Mail className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="text-sm font-bold text-slate-900 group-hover:text-indigo-800 block">
+                  Kirim Email
+                </span>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  {HELPDESK_SUPPORT_EMAIL}
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Compact Kirim Email Modal Panel (Clean Light Mode) */}
+      {activePanel === 'email' && (
+        <div
+          role="dialog"
+          aria-label="Kirim Email ke Helpdesk SWARAKU"
+          className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[min(640px,calc(100vh-6rem))] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+        >
+          {/* Header */}
+          <div className="px-4 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActivePanel('menu')}
+                aria-label="Kembali ke pilihan kanal"
+                className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Mail className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 leading-tight truncate">
+                  Kirim Email Helpdesk
+                </h3>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  Balasan dikirim langsung ke email Anda
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActivePanel('closed')}
+              aria-label="Tutup form Kirim Email"
+              className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Direct Email Copy Strip */}
+          <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between gap-2 shrink-0">
+            <div className="min-w-0">
+              <span className="text-[11px] font-medium text-indigo-700 block leading-tight">
+                Alamat Email Langsung
+              </span>
+              <span className="text-xs font-mono font-semibold text-indigo-950 truncate block">
+                {HELPDESK_SUPPORT_EMAIL}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopySupportEmail}
+              className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-100/70 border border-indigo-200 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              {copiedEmail ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-700">Tersalin</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Salin</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Body: Success Notification OR Email Form */}
+          {emailSuccess ? (
+            <div className="p-5 bg-slate-50/50 space-y-4 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
+                <h4 className="text-base font-bold text-slate-900">
+                  Pesan Email Berhasil Dikirim
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Pesan Anda telah masuk ke tim Helpdesk SWARAKU dengan nomor tiket{' '}
+                  <span className="font-mono font-bold text-slate-900">
+                    {emailSuccess.ticketNumber}
+                  </span>
+                  . Balasan dari agen akan dikirim langsung ke email{' '}
+                  <span className="font-semibold text-indigo-700 break-all">
+                    {emailSuccess.senderEmail}
+                  </span>
+                  .
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleResetEmailForm}
+                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Kirim Email Lain
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel('closed')}
+                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Selesai
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleSubmitEmailTicket}
+              className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60"
+            >
+              {emailError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{emailError}</span>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Nama <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={emailName}
+                  onChange={(e) => setEmailName(e.target.value)}
+                  placeholder="Masukkan nama lengkap Anda"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Email Pengirim <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  maxLength={160}
+                  value={emailAddress}
+                  onChange={(e) => setEmailAddress(e.target.value)}
+                  placeholder="nama@email.com"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Subjek <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={200}
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                  placeholder="Judul singkat pertanyaan atau laporan Anda"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Pesan <span className="text-rose-600">*</span>
+                </label>
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  value={emailMessage}
+                  onChange={(e) => setEmailMessage(e.target.value)}
+                  placeholder="Tuliskan pesan atau kendala Anda secara lengkap..."
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmittingEmail}
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>{isSubmittingEmail ? 'Mengirim Email...' : 'Kirim Email'}</span>
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
       {/* Expanded Live Chat Window (Clean Light Mode) */}
-      {isOpen && (
+      {isChatOpen && (
         <div
           role="dialog"
           aria-label="Live Chat Helpdesk SWARAKU"
           className="mb-3 w-[calc(100vw-2rem)] sm:w-[390px] max-h-[min(620px,calc(100vh-6rem))] bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="px-4 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="px-4 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActivePanel('menu')}
+                aria-label="Kembali ke pilihan kanal"
+                className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
               <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
                 <Headphones className="w-4 h-4" />
               </div>
@@ -349,7 +728,7 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
 
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={() => setActivePanel('closed')}
               aria-label="Tutup jendela Live Chat"
               className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
@@ -674,18 +1053,18 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
         </div>
       )}
 
-      {/* Clean Light Mode Floating Action Button */}
+      {/* Clean Light Mode Multi-Channel Floating Action Button ("Hubungi Kami") */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={isOpen ? 'Tutup Live Chat Helpdesk' : 'Buka Live Chat Helpdesk'}
+        onClick={() => setActivePanel((prev) => (prev === 'closed' ? 'menu' : 'closed'))}
+        aria-label={isAnyPanelOpen ? 'Tutup Hubungi Kami' : 'Buka menu Hubungi Kami'}
         className="relative min-h-[52px] px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-lg hover:shadow-xl flex items-center gap-2.5 transition-all cursor-pointer"
       >
         <span className="w-8 h-8 rounded-full bg-teal-700 text-white flex items-center justify-center shrink-0">
-          {isOpen ? <X className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
+          {isAnyPanelOpen ? <X className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
         </span>
         <span className="text-sm font-semibold text-slate-900 whitespace-nowrap pr-1">
-          {isOpen ? 'Tutup Chat' : 'Live Chat'}
+          {isAnyPanelOpen ? 'Tutup' : 'Hubungi Kami'}
         </span>
         {unreadCount > 0 && (
           <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-bold font-mono tabular-nums flex items-center justify-center">

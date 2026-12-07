@@ -314,7 +314,9 @@ service cloud.firestore {
           'createdAtMs', 'updatedAtMs'
         ])
         && data.keys().hasOnly([
-          'id', 'ticketNumber', 'sessionToken', 'reporterName', 'reporterWhatsapp',
+          'id', 'ticketNumber', 'sessionToken',
+          'channel', 'senderName', 'senderEmail', 'subject', 'gmailThreadId',
+          'reporterName', 'reporterWhatsapp',
           'provinsi', 'kota', 'kecamatan', 'category', 'priority', 'status', 'tags',
           'initialMessage', 'lastMessagePreview', 'lastMessageSender',
           'unreadByAgent', 'unreadByVisitor',
@@ -327,14 +329,19 @@ service cloud.firestore {
         && data.id is string && isValidId(data.id) && data.id == ticketId
         && data.ticketNumber is string && data.ticketNumber.size() >= 8 && data.ticketNumber.size() <= 40
         && data.sessionToken is string && data.sessionToken.size() >= 8 && data.sessionToken.size() <= 128
+        && (!('channel' in data) || data.channel in ['live_chat', 'email'])
+        && (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 120))
+        && (!('senderEmail' in data) || (data.senderEmail is string && data.senderEmail.size() <= 180))
+        && (!('subject' in data) || (data.subject is string && data.subject.size() <= 300))
+        && (!('gmailThreadId' in data) || (data.gmailThreadId is string && data.gmailThreadId.size() <= 200))
         && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 120
-        && data.reporterWhatsapp is string && data.reporterWhatsapp.size() >= 6 && data.reporterWhatsapp.size() <= 30
+        && data.reporterWhatsapp is string && data.reporterWhatsapp.size() >= 1 && data.reporterWhatsapp.size() <= 30
         && (!('provinsi' in data) || (data.provinsi is string && data.provinsi.size() <= 120))
-        && data.kota is string && data.kota.size() >= 2 && data.kota.size() <= 120
-        && data.kecamatan is string && data.kecamatan.size() >= 2 && data.kecamatan.size() <= 120
+        && data.kota is string && data.kota.size() >= 1 && data.kota.size() <= 120
+        && data.kecamatan is string && data.kecamatan.size() >= 1 && data.kecamatan.size() <= 120
         && data.category in ['Teknis Aplikasi', 'Akun & Approval', 'Data/KTP', 'Aspirasi/Umum']
         && data.priority in ['Low', 'Normal', 'High', 'Urgent']
-        && data.status in ['OPEN', 'IN_PROGRESS', 'PENDING', 'ESCALATED', 'RESOLVED']
+        && data.status in ['OPEN', 'open', 'IN_PROGRESS', 'in_progress', 'PENDING', 'pending', 'ESCALATED', 'escalated', 'RESOLVED', 'resolved']
         && (!('tags' in data) || isValidStringList(data.tags, 20))
         && data.initialMessage is string && data.initialMessage.size() >= 1 && data.initialMessage.size() <= 2000
         && (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300))
@@ -679,13 +686,13 @@ service cloud.firestore {
       allow delete: if isValidId(agentId);
     }
 
-    // HELPDESK TICKETS (Terisolasi: Live Chat Website & Portal Agent ?mode=agent)
+    // HELPDESK TICKETS (Terisolasi: Live Chat Website, Email & Portal Agent ?mode=agent)
     match /helpdesk_tickets/{ticketId} {
       allow get: if isValidId(ticketId);
       allow list: if true;
       allow create: if isValidId(ticketId)
         && isValidHelpdeskTicket(incoming(), ticketId)
-        && incoming().status in ['OPEN', 'IN_PROGRESS'];
+        && incoming().status in ['OPEN', 'open', 'IN_PROGRESS'];
       allow update: if isValidId(ticketId)
         && isValidHelpdeskTicket(incoming(), ticketId)
         && incoming().id == existing().id
