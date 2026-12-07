@@ -40,7 +40,7 @@ export const HELPDESK_COLLECTIONS = {
 
 const EMAIL_WEBHOOK_URL =
   import.meta.env.VITE_HELPDESK_EMAIL_WEBHOOK_URL ||
-  'https://script.google.com/macros/s/AKfycbyPbfDX_Jy4blIw9qOBZdXAsWJYsZzW3ETidFengH1hLGF2_VEjP0jREP2151NCjCXW/exec';
+  'https://script.google.com/macros/s/AKfycbxLYjXNTCfx6ssVcItBlZRhsX3jEjJRFYGbOK_B6Mx62q10jRgxSpQhjA3UGblKiwU2/exec';
 
 const EMAIL_WEBHOOK_TOKEN =
   import.meta.env.VITE_HELPDESK_EMAIL_WEBHOOK_TOKEN || 'SWARAKU_RAHASIA_2026';
