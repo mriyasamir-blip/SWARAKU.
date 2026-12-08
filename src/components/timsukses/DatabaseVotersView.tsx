@@ -30,6 +30,7 @@ import {
   Compass,
   Phone,
   RefreshCw,
+  RotateCcw,
   UserPlus,
   Award,
   ShieldCheck,
@@ -87,6 +88,8 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
   const [selectedKota, setSelectedKota] = useState<string>('Semua');
   const [selectedKecamatan, setSelectedKecamatan] = useState<string>('Semua');
   const [selectedKelurahan, setSelectedKelurahan] = useState<string>('Semua');
+  const [selectedGender, setSelectedGender] = useState<string>('Semua');
+  const [selectedPekerjaan, setSelectedPekerjaan] = useState<string>('Semua');
   const [onlyOcrVerified, setOnlyOcrVerified] = useState(false);
   const [relawanSearch, setRelawanSearch] = useState('');
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -122,8 +125,39 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
     return Array.from(new Set(base.map((v) => v.kelurahan).filter(Boolean))).sort();
   }, [voterList, selectedKota, selectedKecamatan]);
 
+  // Dynamic unique pekerjaan list (case-insensitive deduplication, sorted A-Z) scoped strictly to voterList
+  const pekerjaanOptions = useMemo(() => {
+    const uniqueByKey = new Map<string, string>();
+    voterList.forEach((v) => {
+      const raw = String(v.pekerjaan || '').trim();
+      if (!raw || raw === '-') return;
+      const key = raw.toLowerCase();
+      if (!uniqueByKey.has(key)) {
+        uniqueByKey.set(key, raw);
+      }
+    });
+    return Array.from(uniqueByKey.values()).sort((a, b) =>
+      a.localeCompare(b, 'id-ID', { sensitivity: 'base' })
+    );
+  }, [voterList]);
+
+  const normalizeGenderValue = (raw?: string): 'laki-laki' | 'perempuan' | '' => {
+    const g = String(raw || '').trim().toLowerCase();
+    if (!g || g === '-') return '';
+    if (g.includes('perempuan') || g === 'p' || g === 'wanita' || g === 'female') return 'perempuan';
+    if (g.includes('laki') || g === 'l' || g === 'pria' || g === 'male') return 'laki-laki';
+    return '';
+  };
+
+  const hasGenderOrPekerjaanFilter =
+    selectedGender !== 'Semua' || selectedPekerjaan !== 'Semua';
+
   const filteredVoters = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
+    const targetGender = selectedGender !== 'Semua' ? selectedGender.toLowerCase() : '';
+    const targetPekerjaan =
+      selectedPekerjaan !== 'Semua' ? selectedPekerjaan.trim().toLowerCase() : '';
+
     return voterList.filter((voter) => {
       if (q) {
         const match =
@@ -139,15 +173,40 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
       if (selectedKota !== 'Semua' && voter.kabupatenKota !== selectedKota) return false;
       if (selectedKecamatan !== 'Semua' && voter.kecamatan !== selectedKecamatan) return false;
       if (selectedKelurahan !== 'Semua' && voter.kelurahan !== selectedKelurahan) return false;
+      if (targetGender && normalizeGenderValue(voter.jenisKelamin) !== targetGender) return false;
+      if (
+        targetPekerjaan &&
+        String(voter.pekerjaan || '').trim().toLowerCase() !== targetPekerjaan
+      ) {
+        return false;
+      }
       if (onlyOcrVerified && !isVoterOcrVerified(voter)) return false;
       return true;
     });
-  }, [voterList, searchQuery, selectedKota, selectedKecamatan, selectedKelurahan, onlyOcrVerified]);
+  }, [
+    voterList,
+    searchQuery,
+    selectedKota,
+    selectedKecamatan,
+    selectedKelurahan,
+    selectedGender,
+    selectedPekerjaan,
+    onlyOcrVerified,
+  ]);
 
   // Reset pagination to page 1 when filters or page size change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedKota, selectedKecamatan, selectedKelurahan, onlyOcrVerified, pageSize]);
+  }, [
+    searchQuery,
+    selectedKota,
+    selectedKecamatan,
+    selectedKelurahan,
+    selectedGender,
+    selectedPekerjaan,
+    onlyOcrVerified,
+    pageSize,
+  ]);
 
   const totalVoterPages = Math.max(1, Math.ceil(filteredVoters.length / pageSize));
   const safeVoterPage = Math.min(currentPage, totalVoterPages);
@@ -578,6 +637,52 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                 ))}
               </select>
             </div>
+
+            {/* Filter Demografi: Gender & Pekerjaan */}
+            <div className="pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+                <select
+                  aria-label="Filter Gender"
+                  value={selectedGender}
+                  onChange={(e) => setSelectedGender(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden"
+                >
+                  <option value="Semua">Semua Gender</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
+                </select>
+
+                <select
+                  aria-label="Filter Pekerjaan"
+                  value={selectedPekerjaan}
+                  onChange={(e) => setSelectedPekerjaan(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:bg-white focus:border-cyan-500 focus:outline-hidden"
+                >
+                  <option value="Semua">
+                    Semua Pekerjaan ({pekerjaanOptions.length})
+                  </option>
+                  {pekerjaanOptions.map((job) => (
+                    <option key={job} value={job}>
+                      {job}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {hasGenderOrPekerjaanFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedGender('Semua');
+                    setSelectedPekerjaan('Semua');
+                  }}
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Filter</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Voter Table */}
@@ -645,7 +750,12 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                         <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
                           <CreditCard className="w-8 h-8 text-slate-300" />
                           <p className="text-sm font-bold text-slate-800">
-                            {searchQuery || selectedKota !== 'Semua' || selectedKelurahan !== 'Semua'
+                            {searchQuery ||
+                            selectedKota !== 'Semua' ||
+                            selectedKecamatan !== 'Semua' ||
+                            selectedKelurahan !== 'Semua' ||
+                            hasGenderOrPekerjaanFilter ||
+                            onlyOcrVerified
                               ? 'Tidak ada data Voter yang cocok dengan filter.'
                               : 'Belum ada data Voter yang terdaftar.'}
                           </p>

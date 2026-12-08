@@ -356,12 +356,12 @@ function mapDocToVoterOcrRecord(
         : parsedTempat && parsedTanggal
         ? `${parsedTempat}, ${parsedTanggal}`
         : parsedTempat || parsedTanggal || '-',
-    jenisKelamin:
-      d.jenisKelamin === 'Perempuan'
-        ? 'Perempuan'
-        : d.jenisKelamin === '-'
-        ? '-'
-        : 'Laki-laki',
+    jenisKelamin: (() => {
+      const jk = String(d.jenisKelamin || '').trim().toLowerCase();
+      if (!jk || jk === '-') return '-';
+      if (jk.includes('perempuan') || jk === 'p' || jk === 'wanita') return 'Perempuan';
+      return 'Laki-laki';
+    })(),
     alamat: d.alamat || d.address || '-',
     rtRw: d.rtRw || (isOnlineRegistered ? '-' : '001/001'),
     kelurahan: d.kelurahan || parsedFallback?.kelurahan || '',
