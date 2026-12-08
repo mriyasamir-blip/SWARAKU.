@@ -382,6 +382,8 @@ function mapDocToVoterOcrRecord(
     korcamId: d.korcamId || undefined,
     korwilId: d.korwilId || undefined,
     registrationSource: d.registrationSource || (inferredOcrVerified ? 'ocr_ktp' : undefined),
+    pekerjaan: d.pekerjaan || undefined,
+    isDummy: d.isDummy === true ? true : undefined,
     lat: typeof d.lat === 'number' ? d.lat : parsedFallback?.lat,
     lng: typeof d.lng === 'number' ? d.lng : parsedFallback?.lng,
   };
@@ -723,6 +725,7 @@ export function subscribeToCloudUserAccounts(
             d.gpsState === 'online' || d.gpsState === 'background' || d.gpsState === 'offline'
               ? d.gpsState
               : undefined,
+          isDummy: d.isDummy === true ? true : undefined,
         });
       });
 
@@ -788,6 +791,7 @@ export async function authenticateCloudUser(
           d.gpsState === 'online' || d.gpsState === 'background' || d.gpsState === 'offline'
             ? d.gpsState
             : undefined,
+        isDummy: d.isDummy === true ? true : undefined,
       });
     });
 

@@ -187,7 +187,8 @@ export type AdminModuleTab =
   | 'database_voters'
   | 'command_center'
   | 'operasi_lapangan'
-  | 'manajemen_user';
+  | 'manajemen_user'
+  | 'simulasi_dummy';
 
 export type GpsTrackingState = 'online' | 'background' | 'offline';
 export type AccountStatus = 'Aktif' | 'Pending' | 'Ditolak' | 'Nonaktif';
@@ -229,6 +230,7 @@ export interface UserAccount {
   accuracy?: number | null;
   lastLocationUpdate?: unknown;
   gpsState?: GpsTrackingState;
+  isDummy?: boolean;
 }
 
 export interface VoterOcrRecord {
@@ -261,6 +263,8 @@ export interface VoterOcrRecord {
   korwilId?: string;
   registrationSource?: 'ocr_ktp' | 'lapangan' | 'google_sso' | 'manual_signup' | 'command_regist';
   voterUid?: string;
+  pekerjaan?: string;
+  isDummy?: boolean;
   lat?: number;
   lng?: number;
 }

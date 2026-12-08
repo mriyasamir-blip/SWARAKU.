@@ -77,7 +77,8 @@
         "longitude": { "type": "number" },
         "accuracy": { "type": "number" },
         "lastLocationUpdate": { "type": "string", "format": "date-time" },
-        "gpsState": { "type": "string", "enum": ["online", "background", "offline"] }
+        "gpsState": { "type": "string", "enum": ["online", "background", "offline"] },
+        "isDummy": { "type": "boolean" }
       },
       "required": ["id", "role", "nama", "username"]
     },

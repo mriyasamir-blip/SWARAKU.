@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { FormB1Upload, FormC1Upload, UserAccount, VoterOcrRecord } from '../../types/vore';
 import {
   Map as GoogleMap,
@@ -22,6 +22,7 @@ import {
   FileSpreadsheet,
   BarChart3,
   X,
+  ChevronLeft,
   ChevronRight,
   UserCheck,
   CreditCard,
@@ -89,6 +90,8 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
   const [onlyOcrVerified, setOnlyOcrVerified] = useState(false);
   const [relawanSearch, setRelawanSearch] = useState('');
   const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [pageSize, setPageSize] = useState<25 | 50>(25);
+  const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Modal Detail Voter & Peta Lokasi Cepat
   const [selectedVoterPreview, setSelectedVoterPreview] = useState<VoterOcrRecord | null>(null);
@@ -140,6 +143,18 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
       return true;
     });
   }, [voterList, searchQuery, selectedKota, selectedKecamatan, selectedKelurahan, onlyOcrVerified]);
+
+  // Reset pagination to page 1 when filters or page size change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedKota, selectedKecamatan, selectedKelurahan, onlyOcrVerified, pageSize]);
+
+  const totalVoterPages = Math.max(1, Math.ceil(filteredVoters.length / pageSize));
+  const safeVoterPage = Math.min(currentPage, totalVoterPages);
+  const paginatedVoters = useMemo(() => {
+    const start = (safeVoterPage - 1) * pageSize;
+    return filteredVoters.slice(start, start + pageSize);
+  }, [filteredVoters, safeVoterPage, pageSize]);
 
   // Relawan list from Cloud userAccounts
   const relawanList = useMemo(() => {
@@ -641,7 +656,7 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    filteredVoters.map((voter) => {
+                    paginatedVoters.map((voter) => {
                       const coords = resolveVoterCoords(voter);
                       const ocrBadge = isVoterOcrVerified(voter);
                       return (
@@ -667,6 +682,11 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                                   <span className="font-extrabold text-slate-900">
                                     {voter.nama}
                                   </span>
+                                  {voter.isDummy && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[9px] font-black uppercase tracking-wider">
+                                      DUMMY
+                                    </span>
+                                  )}
                                   {ocrBadge && (
                                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9px] font-extrabold">
                                       <ShieldCheck className="w-2.5 h-2.5" />
@@ -677,11 +697,18 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                                 <span className="text-[11px] font-mono text-slate-500 block">
                                   {voter.nikMasked || voter.nik || '-'}
                                 </span>
-                                {voter.noHp && voter.noHp !== '-' && (
-                                  <span className="text-[10px] font-mono text-slate-400 inline-flex items-center gap-1">
-                                    <Phone className="w-2.5 h-2.5" /> {voter.noHp}
-                                  </span>
-                                )}
+                                <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                                  {voter.noHp && voter.noHp !== '-' && (
+                                    <span className="text-[10px] font-mono text-slate-400 inline-flex items-center gap-1">
+                                      <Phone className="w-2.5 h-2.5" /> {voter.noHp}
+                                    </span>
+                                  )}
+                                  {voter.pekerjaan && (
+                                    <span className="text-[10px] text-slate-500 font-medium">
+                                      · {voter.pekerjaan}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </td>
@@ -741,6 +768,67 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                 </tbody>
               </table>
             </div>
+
+            {/* Pagination Footer (25 / 50 per halaman) */}
+            {filteredVoters.length > 0 && (
+              <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+                  <span>
+                    Menampilkan{' '}
+                    <strong className="text-slate-900 font-mono">
+                      {((safeVoterPage - 1) * pageSize + 1).toLocaleString('id-ID')}–
+                      {Math.min(safeVoterPage * pageSize, filteredVoters.length).toLocaleString('id-ID')}
+                    </strong>{' '}
+                    dari{' '}
+                    <strong className="text-slate-900 font-mono">
+                      {filteredVoters.length.toLocaleString('id-ID')}
+                    </strong>{' '}
+                    warga
+                  </span>
+                  <div className="inline-flex items-center gap-1.5">
+                    <span className="text-[11px] text-slate-500">Baris:</span>
+                    {([25, 50] as const).map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setPageSize(size)}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                          pageSize === size
+                            ? 'bg-cyan-700 text-white border-cyan-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                  <button
+                    type="button"
+                    disabled={safeVoterPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Sebelumnya</span>
+                  </button>
+                  <span className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] font-mono font-bold text-slate-800">
+                    Hal {safeVoterPage} / {totalVoterPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safeVoterPage >= totalVoterPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalVoterPages, p + 1))}
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[11px] inline-flex items-center gap-1 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <span>Berikutnya</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -804,7 +892,14 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                   relawanList.map((rel) => (
                     <tr key={rel.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4">
-                        <span className="font-extrabold text-slate-900 block">{rel.nama}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-extrabold text-slate-900">{rel.nama}</span>
+                          {rel.isDummy && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[9px] font-black uppercase tracking-wider">
+                              DUMMY
+                            </span>
+                          )}
+                        </div>
                         <span className="text-[11px] font-mono text-slate-500">{rel.noHp || '-'}</span>
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-700">

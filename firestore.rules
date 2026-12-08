@@ -88,7 +88,8 @@ service cloud.firestore {
           'timSuksesId', 'timSuksesNama', 'didaftarkanOlehTimSukses',
           'korcamId', 'korcamNama',
           'kaderList', 'kaderIds',
-          'latitude', 'longitude', 'accuracy', 'lastLocationUpdate', 'gpsState'
+          'latitude', 'longitude', 'accuracy', 'lastLocationUpdate', 'gpsState',
+          'isDummy'
         ])
         && data.id is string && isValidId(data.id)
         && data.role in ['super_admin', 'admin', 'tim_sukses', 'kader', 'relawan']
@@ -123,7 +124,8 @@ service cloud.firestore {
         && (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
         && (!('accuracy' in data) || data.accuracy == null || (data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000))
         && (!('lastLocationUpdate' in data) || data.lastLocationUpdate == null || data.lastLocationUpdate is timestamp || (data.lastLocationUpdate is string && data.lastLocationUpdate.size() <= 80))
-        && (!('gpsState' in data) || data.gpsState == null || data.gpsState in ['online', 'background', 'offline']);
+        && (!('gpsState' in data) || data.gpsState == null || data.gpsState in ['online', 'background', 'offline'])
+        && (!('isDummy' in data) || data.isDummy is bool);
     }
 
     function isValidReferralCode(data) {

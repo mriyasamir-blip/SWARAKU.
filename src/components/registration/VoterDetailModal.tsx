@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Briefcase,
   Calendar,
   CreditCard,
   Eye,
@@ -60,6 +61,11 @@ export const VoterDetailModal: React.FC<VoterDetailModalProps> = ({ voter, onClo
               ) : (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-bold">
                   <span>Input Manual / Online</span>
+                </span>
+              )}
+              {voter.isDummy && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black uppercase tracking-wider">
+                  DUMMY
                 </span>
               )}
             </div>
@@ -170,6 +176,16 @@ export const VoterDetailModal: React.FC<VoterDetailModalProps> = ({ voter, onClo
               {voter.rtRw && voter.rtRw !== '-' ? voter.rtRw : '-'}
             </span>
           </div>
+
+          {voter.pekerjaan && (
+            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                <Briefcase className="w-3 h-3" />
+                Pekerjaan
+              </span>
+              <span className="font-bold text-slate-900 mt-0.5 block">{voter.pekerjaan}</span>
+            </div>
+          )}
 
           <div className="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
             <span className="text-[11px] text-slate-500 flex items-center gap-1">

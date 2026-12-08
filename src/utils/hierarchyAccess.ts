@@ -9,15 +9,19 @@ export function normalizeRoleKey(role?: string | null): string {
   return String(role || '').trim().toLowerCase().replace(/\s+/g, '_');
 }
 
-export function isFullAccessRole(role?: string | null): boolean {
+export function isSuperAdminRole(role?: string | null): boolean {
   const r = normalizeRoleKey(role);
   return (
     r === 'zuper_admin' ||
     r === 'zuperadmin' ||
     r === 'super_admin' ||
-    r === 'superadmin' ||
-    r === 'admin'
+    r === 'superadmin'
   );
+}
+
+export function isFullAccessRole(role?: string | null): boolean {
+  const r = normalizeRoleKey(role);
+  return isSuperAdminRole(r) || r === 'admin';
 }
 
 export function isKorwilRole(role?: string | null): boolean {
@@ -61,6 +65,27 @@ export function isAreaMatch(a?: string | null, b?: string | null): boolean {
   const nb = normalizeAreaText(b);
   if (!na || !nb) return false;
   return na === nb || na.includes(nb) || nb.includes(na);
+}
+
+/**
+ * Match single or multi-province strings such as "Jawa Barat & Jawa Timur" against "Jawa Barat" or "Jawa Timur".
+ */
+export function isProvinceMatch(scopeProv?: string | null, targetProv?: string | null): boolean {
+  const rawScope = String(scopeProv || '').trim();
+  const rawTarget = String(targetProv || '').trim();
+  if (!rawScope || !rawTarget) return false;
+  const scopeParts = rawScope
+    .split(/[&,|/;]+/)
+    .map((p) => normalizeAreaText(p))
+    .filter(Boolean);
+  const targetParts = rawTarget
+    .split(/[&,|/;]+/)
+    .map((p) => normalizeAreaText(p))
+    .filter(Boolean);
+  if (scopeParts.length === 0 || targetParts.length === 0) return false;
+  return scopeParts.some((sp) =>
+    targetParts.some((tp) => sp === tp || sp.includes(tp) || tp.includes(sp))
+  );
 }
 
 export function normalizeExactName(value?: string | null): string {
@@ -173,7 +198,15 @@ export function resolveUserKotaScope(user?: UserAccount | null): string {
   // Extract first segment if wilayah is like "Jakarta Utara • Penjaringan" or "Kota Jakarta Utara"
   const rawWilayah = String(user.wilayah || '').trim();
   if (!rawWilayah) return '';
+  // If account is configured as a province-level Korwil (provinsi set, no kota), do NOT misread province text in wilayah as a city
+  const rawProv = String(user.provinsi || '').trim();
+  if (rawProv && isProvinceMatch(rawProv, rawWilayah)) {
+    return '';
+  }
   const firstSegment = rawWilayah.split(/[•,/|]/)[0]?.trim() || '';
+  if (rawProv && isProvinceMatch(rawProv, firstSegment)) {
+    return '';
+  }
   return normalizeAreaText(firstSegment) ? firstSegment : '';
 }
 
@@ -211,7 +244,9 @@ export function getKorcamIdsUnderKorwil(
       (u.didaftarkanOlehTimSukses && isExactNameMatch(u.didaftarkanOlehTimSukses, korwil.nama)) ||
       (Array.isArray(korwil.kaderIds) && korwil.kaderIds.includes(u.id));
 
-    const sameProv = Boolean(!korwilKota && korwilProv && uProv && isAreaMatch(korwilProv, uProv));
+    const sameProv = Boolean(
+      !korwilKota && korwilProv && uProv && isProvinceMatch(korwilProv, uProv)
+    );
 
     if (directLink || sameProv) {
       ids.add(u.id);
@@ -275,7 +310,7 @@ export function isAccountInViewerScope(
 
     const viewerProv = resolveUserProvinsi(viewer);
     const targetProv = resolveUserProvinsi(target);
-    if (!viewerKota && viewerProv && targetProv && isAreaMatch(viewerProv, targetProv)) {
+    if (!viewerKota && viewerProv && targetProv && isProvinceMatch(viewerProv, targetProv)) {
       return true;
     }
 
@@ -484,7 +519,7 @@ export function filterScopedVotersForUser(
       // Fallback if Korwil is Provinsi-level (no Kota set)
       if (!viewerKota && viewerProv) {
         const vProv = resolveAreaProvinsi(v.provinsi, v.kabupatenKota);
-        if (vProv && isAreaMatch(viewerProv, vProv)) return true;
+        if (vProv && isProvinceMatch(viewerProv, vProv)) return true;
       }
 
       return false;
@@ -782,7 +817,7 @@ export function resolveUserSupervisors(
         if (userProv) {
           const provKorwil = korwilCandidates.find((w) => {
             const wProv = resolveUserProvinsi(w);
-            return Boolean(wProv && isAreaMatch(userProv, wProv));
+            return Boolean(wProv && isProvinceMatch(wProv, userProv));
           });
           if (provKorwil) {
             resolvedKorwilName = cleanText(provKorwil.nama);

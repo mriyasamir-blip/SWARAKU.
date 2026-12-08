@@ -42,6 +42,7 @@ import {
   Target,
   UserPlus,
   RefreshCw,
+  FlaskConical,
 } from 'lucide-react';
 import { AspirasiScreen } from '../mobile/screens/AspirasiScreen';
 import { MonitoringPetaSuaraScreen } from '../mobile/screens/MonitoringPetaSuaraScreen';
@@ -50,6 +51,8 @@ import { DatabaseVotersView } from '../timsukses/DatabaseVotersView';
 import { CommandCenterView } from '../command/CommandCenterView';
 import { GroundOperationsView } from '../ground/GroundOperationsView';
 import { UserRoleManagementView } from './UserRoleManagementView';
+import { DummySimulationPanel } from './DummySimulationPanel';
+import { isSuperAdminRole } from '../../utils/hierarchyAccess';
 
 interface AdminDashboardViewProps {
   currentUser: UserAccount;
@@ -156,7 +159,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onTriggerCloudSync,
   isSyncingCloud,
 }) => {
-  const isSuperAdmin = currentUser.role === 'super_admin';
+  const isSuperAdmin = isSuperAdminRole(currentUser.role);
 
   // Base 7 Modules for Admin
   const baseNavItems: {
@@ -175,7 +178,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     { id: 'operasi_lapangan', label: 'Operasi Lapangan', number: '07', icon: Users },
   ];
 
-  // For Super Admin: exactly adds Modul 08 (Penambahan role atau user untuk akun Tim Sukses, dan Kader)
+  // For Super Admin: adds Modul 08 (Kelola Role & User) and Modul 09 (Simulasi Data Dummy)
   const adminNavItems = isSuperAdmin
     ? [
         ...baseNavItems,
@@ -185,6 +188,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           number: '08',
           icon: UserPlus,
           badge: `${userAccounts.length}`,
+        },
+        {
+          id: 'simulasi_dummy' as AdminModuleTab,
+          label: 'Simulasi Data Dummy',
+          number: '09',
+          icon: FlaskConical,
+          badge: '1.000',
         },
       ]
     : baseNavItems;
@@ -746,6 +756,16 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             onDeleteUser={onDeleteUser || (() => {})}
             onToggleUserStatus={onToggleUserStatus || (() => {})}
             onSaveTimSukses={onSaveTimSukses}
+            onRefreshUsers={onRefreshUsers}
+          />
+        )}
+
+        {/* 9. Simulasi & Uji Coba Data Dummy (Khusus Super Admin / Zuper Admin) */}
+        {activeTab === 'simulasi_dummy' && isSuperAdmin && (
+          <DummySimulationPanel
+            currentUser={currentUser}
+            voterOcrRecords={voterOcrRecords}
+            userAccounts={userAccounts}
             onRefreshUsers={onRefreshUsers}
           />
         )}

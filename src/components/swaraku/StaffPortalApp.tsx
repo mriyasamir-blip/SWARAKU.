@@ -37,6 +37,7 @@ import {
   Lock,
   Save,
   Headphones,
+  FlaskConical,
 } from 'lucide-react';
 import type {
   AccountStatus,
@@ -90,9 +91,11 @@ import {
   resolveUserSupervisors,
   formatWilayahPenugasan,
   formatJabatanDivisi,
+  isSuperAdminRole,
 } from '../../utils/hierarchyAccess';
 
 import { AdminHelpdeskManagerView } from '../../agent/AdminHelpdeskManagerView';
+import { DummySimulationPanel } from '../admin/DummySimulationPanel';
 
 export type StaffTab =
   | 'beranda'
@@ -109,6 +112,7 @@ export type StaffTab =
   | 'command_center'
   | 'kelola_akun'
   | 'kelola_helpdesk'
+  | 'simulasi_dummy'
   | 'profil';
 
 interface StaffPortalAppProps {
@@ -323,7 +327,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const roleMeta = ROLE_META[staffUser.role] || ROLE_META.relawan;
-  const isAdminOrSuper = staffUser.role === 'super_admin' || staffUser.role === 'admin';
+  const isSuperAdminOnly = isSuperAdminRole(staffUser.role);
+  const isAdminOrSuper = isSuperAdminOnly || staffUser.role === 'admin';
   const isKorwil = staffUser.role === 'tim_sukses';
   const isKorcam = staffUser.role === 'kader';
   const isRelawan = staffUser.role === 'relawan';
@@ -422,12 +427,15 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     }
   };
 
-  // Proteksi rute: Relawan dilarang mengakses Monitoring Relawan
+  // Proteksi rute: Relawan dilarang mengakses Monitoring Relawan; Non-SuperAdmin dilarang mengakses Simulasi Dummy
   useEffect(() => {
     if (activeTab === 'monitoring_kader' && !canAccessMonitoringMenu) {
       setActiveTab('beranda');
     }
-  }, [activeTab, canAccessMonitoringMenu]);
+    if (activeTab === 'simulasi_dummy' && !isSuperAdminOnly) {
+      setActiveTab('beranda');
+    }
+  }, [activeTab, canAccessMonitoringMenu, isSuperAdminOnly]);
 
   // Global Role & Territorial Data Scoping (Berlaku pada Dashboard, Database, & Peta Suara)
   const scopedVoters = useMemo(
@@ -658,6 +666,17 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       );
     }
 
+    if (isSuperAdminOnly) {
+      const dummyCount = voterOcrRecords.filter((v) => v.isDummy === true).length;
+      items.push({
+        id: 'simulasi_dummy',
+        label: 'Simulasi Data Dummy',
+        shortLabel: 'Simulasi',
+        icon: <FlaskConical className="w-5 h-5" />,
+        badge: dummyCount > 0 ? `${dummyCount} Dummy` : '1.000',
+      });
+    }
+
     items.push({
       id: 'profil',
       label: 'Profil Saya',
@@ -683,10 +702,17 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     myPendingTeamCount,
     aspirasiList.length,
     userAccounts.length,
+    isSuperAdminOnly,
+    voterOcrRecords,
   ]);
 
   const handleSelectTab = (tab: StaffTab) => {
     if (tab === 'monitoring_kader' && !canAccessMonitoringMenu) {
+      setActiveTab('beranda');
+      setMobileMenuOpen(false);
+      return;
+    }
+    if (tab === 'simulasi_dummy' && !isSuperAdminOnly) {
       setActiveTab('beranda');
       setMobileMenuOpen(false);
       return;
@@ -1378,6 +1404,32 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                         </div>
                         <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 shrink-0 mt-1" />
                       </button>
+
+                      {isSuperAdminOnly && (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectTab('simulasi_dummy')}
+                          className="p-4 bg-purple-50/70 hover:bg-purple-100/70 rounded-2xl border-2 border-purple-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-purple-700 text-white flex items-center justify-center shrink-0">
+                              <FlaskConical className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 block">
+                                Khusus Super Admin
+                              </span>
+                              <h4 className="text-sm font-black text-slate-900">
+                                Simulasi &amp; Uji Coba Data Dummy
+                              </h4>
+                              <p className="text-xs text-slate-600 mt-0.5">
+                                Buat 100–1.000 data warga dummy &amp; 19 akun uji coba lintas wilayah, atau hapus sekali klik.
+                              </p>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-purple-600 shrink-0 mt-1" />
+                        </button>
+                      )}
                     </div>
                   </section>
                 </>
@@ -1691,6 +1743,17 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 nama: staffUser.nama,
                 role: staffUser.role,
               }}
+              onNotify={onNotify}
+            />
+          )}
+
+          {/* 11c. SIMULASI & UJI COBA DATA DUMMY (STRICTLY SUPER ADMIN / ZUPER ADMIN ONLY) */}
+          {activeTab === 'simulasi_dummy' && isSuperAdminOnly && (
+            <DummySimulationPanel
+              currentUser={staffUser}
+              voterOcrRecords={voterOcrRecords}
+              userAccounts={userAccounts}
+              onRefreshUsers={onRefreshUsers}
               onNotify={onNotify}
             />
           )}
