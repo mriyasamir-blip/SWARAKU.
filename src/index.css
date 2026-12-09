@@ -92,6 +92,139 @@
   animation: swaraku-float-slow 12s ease-in-out infinite;
 }
 
+@keyframes swaraku-ambient-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, -20px, 0) scale(1.06);
+  }
+}
+
+@keyframes swaraku-ambient-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, 22px, 0) scale(1.05);
+  }
+}
+
+@keyframes swaraku-ambient-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, 18px, 0) scale(0.96);
+  }
+}
+
+.swaraku-ambient-drift-a {
+  animation: swaraku-ambient-drift-a 20s ease-in-out infinite;
+}
+
+.swaraku-ambient-drift-b {
+  animation: swaraku-ambient-drift-b 24s ease-in-out infinite;
+}
+
+.swaraku-ambient-drift-c {
+  animation: swaraku-ambient-drift-c 18s ease-in-out infinite;
+}
+
+@keyframes swaraku-batik-float-a {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(18px, 22px, 0) rotate(2.4deg);
+  }
+}
+
+@keyframes swaraku-batik-float-b {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-20px, -18px, 0) rotate(-2.2deg);
+  }
+}
+
+@keyframes swaraku-batik-float-c {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(14px, -16px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes swaraku-batik-breathe {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes swaraku-spark-rise {
+  0% {
+    transform: translate3d(0px, 24px, 0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  55% {
+    transform: translate3d(12px, -45vh, 0) scale(1);
+    opacity: 0.42;
+  }
+  88% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(-10px, -92vh, 0) scale(0.65);
+    opacity: 0;
+  }
+}
+
+.swaraku-batik-float-a {
+  animation: swaraku-batik-float-a 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.swaraku-batik-float-b {
+  animation: swaraku-batik-float-b 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+.swaraku-batik-float-c {
+  animation: swaraku-batik-float-c 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.swaraku-batik-breathe {
+  animation: swaraku-batik-breathe 7.5s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.swaraku-spark-particle {
+  animation-name: swaraku-spark-rise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swaraku-orbit-ring-1,
   .swaraku-orbit-ring-2,
@@ -100,7 +233,15 @@
   .swaraku-orb-halo,
   .swaraku-float-a,
   .swaraku-float-b,
-  .swaraku-float-c {
+  .swaraku-float-c,
+  .swaraku-ambient-drift-a,
+  .swaraku-ambient-drift-b,
+  .swaraku-ambient-drift-c,
+  .swaraku-batik-float-a,
+  .swaraku-batik-float-b,
+  .swaraku-batik-float-c,
+  .swaraku-batik-breathe,
+  .swaraku-spark-particle {
     animation: none;
   }
 }

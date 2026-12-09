@@ -32,6 +32,7 @@ import { APP_IMAGES } from '../../assets/images';
 import { SwarakuLogo } from '../common/SwarakuLogo';
 import { LandingVoiceMapPreview } from './LandingVoiceMapPreview';
 import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
+import { LandingAmbientBackground } from './LandingAmbientBackground';
 
 interface LandingWebsiteViewProps {
   onOpenApp: (preferredRole?: 'admin' | 'tim_sukses' | 'kader' | 'voter') => void;
@@ -194,9 +195,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-cyan-600 selection:text-white">
+      <div className="relative isolate min-h-screen bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white">
+        {/* Layered Nusantara Batik Ambient Background Canvas (-z-10, pointer-events-none) */}
+        <LandingAmbientBackground />
+
         {/* Primary Top Bar */}
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+        <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-sky-100/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
             {/* Zone 1: Brand Wordmark */}
             <div className="flex items-center shrink-0">
@@ -503,7 +507,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* 1. HERO SECTION */}
         <section
           id="hero"
-          className="relative pt-14 pb-20 md:pt-24 md:pb-28 overflow-hidden bg-gradient-to-b from-white via-cyan-50/25 to-slate-50 border-b border-slate-200"
+          className="relative z-10 pt-14 pb-20 md:pt-24 md:pb-28 overflow-hidden bg-gradient-to-b from-[#F9FBFF]/40 via-[#EDF4FF]/25 to-white/35 border-b border-sky-100/60"
         >
           <div id="beranda" className="absolute -top-24 pointer-events-none" />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -673,7 +677,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* Proof of Value Bar */}
-        <section className="bg-white py-12 border-b border-slate-200">
+        <section className="relative z-10 bg-white/50 backdrop-blur-[2px] py-12 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               {[
@@ -704,7 +708,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* Profil SWARAKU: Apa itu SWARAKU? */}
         <section
           id="profil-swaraku"
-          className="py-20 md:py-28 bg-gradient-to-b from-white via-cyan-50/20 to-slate-50 border-b border-slate-200"
+          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#EDF4FF]/28 to-[#F8FAFC]/40 border-b border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             {/* Section Header */}
@@ -1100,7 +1104,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* 2A. KOMPARASI STRATEGIS */}
-        <section id="komparasi" className="py-20 md:py-28 bg-slate-50">
+        <section id="komparasi" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#F8FAFC]/40 via-[#EDF4FF]/28 to-white/35">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -1257,7 +1261,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* 2B. 7 MODUL UTAMA (+ PREVIEW VISUAL & GOOGLE MAPS PETA SUARA) */}
         <section
           id="fitur"
-          className="py-20 md:py-28 bg-white border-t border-b border-slate-200"
+          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F8FBFF]/40 to-[#F8FBFF]/80 border-t border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
@@ -1608,12 +1612,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* 2C. EKOSISTEM & STRUKTUR HIERARKI SWARAKU (DIAGRAM RADIAL INTERAKTIF) */}
-        <SwarakuEcosystemHierarchySection />
+        <div className="relative z-10">
+          <SwarakuEcosystemHierarchySection />
+        </div>
 
         {/* 3. STRUKTUR KOMANDO & KEAMANAN AKSES BERTINGKAT */}
         <section
           id="struktur-komando"
-          className="py-20 md:py-28 bg-slate-50 border-b border-slate-200"
+          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#E6F2FF]/65 via-[#EDF4FF]/30 to-white/35 border-b border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <motion.div
@@ -1721,7 +1727,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* 4. KALKULATOR KEBUTUHAN SUARA & SAKSI TPS */}
-        <section id="kalkulator" className="py-20 md:py-28 bg-white border-b border-slate-200">
+        <section id="kalkulator" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F9FBFF]/30 to-[#EDF4FF]/28 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -2032,7 +2038,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* 5. PAKET LAYANAN (3 KARTU RINGKAS TANPA HARGA) */}
-        <section id="paket" className="py-20 md:py-28 bg-slate-50 border-b border-slate-200">
+        <section id="paket" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/30 via-[#F8FAFC]/35 to-white/40 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -2231,7 +2237,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* 6. INQUIRE PRODUCT & CONTACT FORM */}
-        <section id="inquire" className="py-20 md:py-28 bg-white">
+        <section id="inquire" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/40 via-[#F9FBFF]/35 to-[#EDF4FF]/28">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
               {/* Left Column: Inquiry Info */}
@@ -2531,7 +2537,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* Frequently Asked Questions (FAQ) */}
-        <section id="faq" className="py-20 md:py-28 bg-slate-50 border-t border-slate-200">
+        <section id="faq" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/32 via-[#F8FAFC]/40 to-white/45 border-t border-sky-100/60">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
@@ -2582,7 +2588,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* FOOTER */}
-        <footer className="bg-slate-900 text-slate-400 py-14 border-t border-slate-800 text-sm">
+        <footer className="relative z-10 bg-slate-900 text-slate-400 py-14 border-t border-slate-800 text-sm">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
               <div className="space-y-3.5">
