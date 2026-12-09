@@ -190,20 +190,20 @@ export const SwarakuOrbPreviewBox: React.FC = () => {
               }}
             />
 
-            {/* White Glowing Logo Medallion */}
-            <div className="relative mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/95 p-2 shadow-[0_0_20px_rgba(34,211,238,0.5)] ring-2 ring-cyan-300/70 sm:h-14 sm:w-14">
+            {/* White Glowing Logo Medallion — Logo Only */}
+            <div className="relative flex h-[112px] w-[112px] items-center justify-center rounded-full bg-white/98 p-4 shadow-[0_0_28px_rgba(34,211,238,0.58)] ring-2 ring-cyan-300/80 sm:h-[126px] sm:w-[126px]">
               {!imgFailed ? (
                 <img
                   src={APP_IMAGES.swarakuOfficialIcon || '/images/swaraku_icon.png'}
                   alt="Logo SWARAKU"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
-                  className="h-7 w-7 object-contain sm:h-9 sm:w-9"
+                  className="h-[74px] w-[74px] object-contain sm:h-[86px] sm:w-[86px]"
                 />
               ) : (
                 <svg
                   viewBox="0 0 280 230"
-                  className="h-7 w-7 sm:h-9 sm:w-9"
+                  className="h-[74px] w-[74px] sm:h-[86px] sm:w-[86px]"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   aria-hidden="true"
@@ -221,16 +221,6 @@ export const SwarakuOrbPreviewBox: React.FC = () => {
                 </svg>
               )}
             </div>
-
-            {/* Wordmark */}
-            <span className="relative text-base font-black uppercase tracking-[0.18em] text-white sm:text-lg">
-              SWARAKU
-            </span>
-
-            {/* Subtext */}
-            <span className="relative mt-1 max-w-[140px] text-[9.5px] font-medium leading-tight tracking-wide text-cyan-200/90 sm:text-[10px]">
-              Sistem Ekosistem Terintegrasi
-            </span>
           </div>
         </div>
       </div>
