@@ -299,7 +299,7 @@ export const SwarakuEcosystemHierarchySection: React.FC = () => {
             id="ekosistem-hierarki-heading"
             className="text-balance text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px]"
           >
-            Ekosistem &amp; Struktur Hierarki SWARAKU
+            Ekosistem SWARAKU
           </h2>
           <p className="text-base leading-relaxed text-slate-600 sm:text-lg">
             Enam jenjang peran terhubung langsung dalam satu pusat kendali terpadu untuk

@@ -33,6 +33,14 @@ import { SwarakuLogo } from '../common/SwarakuLogo';
 import { LandingVoiceMapPreview } from './LandingVoiceMapPreview';
 import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
 import { LandingAmbientBackground } from './LandingAmbientBackground';
+import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
+import {
+  NusantaraRibbonBar,
+  NusantaraSectionBadge,
+  NusantaraTitleDivider,
+  NusantaraSectionDivider,
+  NusantaraCardAccent,
+} from './NusantaraOrnamentKit';
 
 interface LandingWebsiteViewProps {
   onOpenApp: (preferredRole?: 'admin' | 'tim_sukses' | 'kader' | 'voter') => void;
@@ -201,6 +209,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
         {/* Primary Top Bar */}
         <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-sky-100/80">
+          <NusantaraRibbonBar />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
             {/* Zone 1: Brand Wordmark */}
             <div className="flex items-center shrink-0">
@@ -379,7 +388,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => onOpenApp()}
-                className="px-5 py-2.5 text-sm sm:text-[15px] font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap"
+                className="swaraku-btn-nusantara px-5 py-2.5 text-sm sm:text-[15px] font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-2 whitespace-nowrap"
               >
                 <span>Live Demo App</span>
                 <ArrowRight className="w-4 h-4" />
@@ -520,17 +529,18 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 className="lg:col-span-7 space-y-6"
               >
                 <p className="text-sm sm:text-base font-semibold text-teal-700 tracking-tight">
-                  Sistem Kerja Digital Tim Pemenangan Pemilu
+                  Platform Digital Tim Pemenangan
                 </p>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-slate-900 tracking-tight leading-[1.12] text-balance">
-                  Kelola Data Pemilih, Relawan, dan Rekap TPS dalam Satu Pintu
+                  Beralihlah ke Sistem Digital yang Lebih Akurat dan Terukur.
                 </h1>
 
                 <p className="text-base sm:text-lg lg:text-[19px] text-slate-600 leading-relaxed max-w-2xl">
-                  Tinggalkan pencatatan manual yang rentan kekeliruan. SWARAKU menyatukan cek DPT
-                  KPU otomatis, scan e-KTP lewat kamera HP, kirim WhatsApp massal dengan nama
-                  pemilih, peta kantong suara, hingga rekap cepat C1 Plano langsung dari TPS.
+                  SWARAKU mengintegrasikan seluruh kebutuhan pemenangan dalam satu platform:
+                  Verifikasi DPT KPU otomatis, Pemindaian e-KTP berbasis kamera smartphone,
+                  Distribusi pesan WhatsApp secara massal dan personal, pemetaan basis suara secara
+                  real-time, serta rekapitulasi cepat hasil C1 Plano langsung dari lokasi TPS.
                 </p>
 
                 {/* 2 Tombol Aksi */}
@@ -540,7 +550,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => onOpenApp()}
-                    className="px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-base rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="swaraku-btn-nusantara px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-base rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <span>Coba Live Demo App</span>
                     <ArrowRight className="w-5 h-5" />
@@ -550,7 +560,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => scrollToSection('inquire')}
-                    className="px-7 py-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-base rounded-xl shadow-2xs transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                    className="swaraku-btn-nusantara px-7 py-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 hover:border-cyan-400/70 font-bold text-base rounded-xl shadow-2xs cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <MessageSquare className="w-5 h-5 text-teal-700" />
                     <span>Jadwalkan Demo</span>
@@ -593,83 +603,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 transition={{ duration: 0.65, delay: 0.12, ease: EASE_SMOOTH }}
                 className="lg:col-span-5"
               >
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
-                  <div
-                    className="relative group cursor-pointer overflow-hidden"
-                    onClick={() =>
-                      setSelectedPreviewImage({
-                        url: APP_IMAGES.loginScreenMockup,
-                        title: 'Layar Masuk & Pembagian Hak Akses Akun',
-                        tag: 'Aplikasi Web & Mobile',
-                        desc: 'Tampilan halaman masuk SWARAKU dengan pemisahan akses untuk Tim Support (Admin, Korwil, Korcam) dan Relawan Lapangan.',
-                      })
-                    }
-                  >
-                    <img
-                      src={APP_IMAGES.loginScreenMockup}
-                      alt="Tampilan Aplikasi SWARAKU - Layar Masuk"
-                      className="w-full h-56 object-cover object-top border-b border-slate-100 group-hover:scale-105 transition-transform duration-300"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute bottom-3 right-3 bg-slate-900/75 text-white text-xs font-semibold px-3 py-1.5 rounded-lg backdrop-blur-xs">
-                      Klik untuk memperbesar
-                    </div>
-                  </div>
-
-                  <div className="p-6 space-y-4">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <span className="text-sm font-bold text-slate-900">
-                        Ringkasan Pusat Komando Lapangan
-                      </span>
-                      <span className="text-xs font-semibold text-teal-700">Data Real-Time</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className="text-xs text-slate-500 font-medium">
-                          Pemilih Tervalidasi
-                        </div>
-                        <div className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
-                          48.250 NIK
-                        </div>
-                        <div className="text-xs text-emerald-700 font-semibold mt-0.5">
-                          Cocok dengan DPT KPU
-                        </div>
-                      </div>
-                      <div className="p-3.5 bg-cyan-50/60 rounded-xl border border-cyan-100">
-                        <div className="text-xs text-cyan-900 font-medium">Capaian Target</div>
-                        <div className="text-xl font-extrabold text-cyan-950 font-mono tabular-nums mt-0.5">
-                          118,4%
-                        </div>
-                        <div className="text-xs text-cyan-700 font-semibold mt-0.5">
-                          Di atas batas suara aman
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="px-3.5 py-2.5 bg-slate-50 rounded-lg flex items-center justify-between text-sm">
-                        <span className="font-medium text-slate-800">
-                          Database DPT &amp; Cek NIK
-                        </span>
-                        <span className="text-emerald-700 font-semibold text-xs">Terhubung</span>
-                      </div>
-                      <div className="px-3.5 py-2.5 bg-slate-50 rounded-lg flex items-center justify-between text-sm">
-                        <span className="font-medium text-slate-800">
-                          WhatsApp Blast Personal
-                        </span>
-                        <span className="text-slate-600 text-xs font-mono tabular-nums">
-                          5.200 Terkirim
-                        </span>
-                      </div>
-                      <div className="px-3.5 py-2.5 bg-slate-50 rounded-lg flex items-center justify-between text-sm">
-                        <span className="font-medium text-slate-800">Rekap Foto C1 Plano</span>
-                        <span className="text-teal-700 font-semibold text-xs font-mono tabular-nums">
-                          89 TPS Masuk
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="rounded-2xl border border-sky-200/80 shadow-[0_20px_50px_-14px_rgba(11,30,74,0.16)] overflow-hidden">
+                  <SwarakuOrbPreviewBox />
                 </div>
               </motion.div>
             </div>
@@ -719,14 +654,16 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto space-y-4"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">Profil Platform</p>
+              <NusantaraSectionBadge>Profil Platform</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 Apa itu SWARAKU?
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                SWARAKU adalah sistem kerja digital untuk tim sukses. Semua data pemilih,
-                pergerakan relawan, dan pengawalan suara di TPS dikelola rapi dalam satu pintu agar
-                kerja lapangan benar-benar terukur.
+                SWARAKU adalah platform digital terpadu yang dirancang khusus untuk mengoptimalkan
+                kinerja tim pemenangan. Seluruh basis data pemilih, koordinasi relawan, hingga
+                pengawalan suara di TPS terintegrasi rapi dalam satu sistem—menjadikan setiap
+                langkah di lapangan lebih terarah dan terukur.
               </p>
 
               {/* Interactive Profile Tabs */}
@@ -1103,6 +1040,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
+        <NusantaraSectionDivider />
+
         {/* 2A. KOMPARASI STRATEGIS */}
         <section id="komparasi" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#F8FAFC]/40 via-[#EDF4FF]/28 to-white/35">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1113,12 +1052,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">
-                Komparasi Strategis
-              </p>
+              <NusantaraSectionBadge>Komparasi Strategis</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 Mengapa Tim Pemenangan Beralih ke SWARAKU?
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                 Mencegah data ganda, laporan fiktif di lapangan, dan rekap suara yang terlambat
                 lewat satu sistem terpusat.
@@ -1132,8 +1070,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={REVEAL_VIEWPORT}
                 transition={{ duration: 0.5, ease: EASE_SMOOTH }}
-                className="bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6"
+                className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6"
               >
+                <NusantaraCardAccent
+                  variant="kawung"
+                  accentClass="bg-gradient-to-r from-rose-500/80 via-rose-400/70 to-[#C89B3C]/70"
+                />
                 <div className="flex items-center gap-3.5 pb-4 border-b border-rose-100">
                   <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-lg">
                     &times;
@@ -1196,8 +1138,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={REVEAL_VIEWPORT}
                 transition={{ duration: 0.5, delay: 0.1, ease: EASE_SMOOTH }}
-                className="bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6"
+                className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6"
               >
+                <NusantaraCardAccent variant="sulur" />
                 <div className="flex items-center justify-between gap-3 pb-4 border-b border-cyan-100">
                   <div className="flex items-center gap-3.5">
                     <div className="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-800 flex items-center justify-center font-bold text-lg">
@@ -1258,6 +1201,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
+        <NusantaraSectionDivider />
+
         {/* 2B. 7 MODUL UTAMA (+ PREVIEW VISUAL & GOOGLE MAPS PETA SUARA) */}
         <section
           id="fitur"
@@ -1271,10 +1216,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">Fitur Unggulan</p>
+              <NusantaraSectionBadge>Fitur Unggulan</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 7 Modul Utama Pemenangan Terpadu SWARAKU
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                 Dirancang sesuai ritme kerja lapangan tim sukses untuk kontestasi legislatif maupun
                 Pilkada di seluruh Indonesia.
@@ -1339,8 +1285,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   viewport={REVEAL_VIEWPORT}
                   transition={{ duration: 0.45, delay: idx * 0.05, ease: EASE_SMOOTH }}
                   whileHover={{ y: -4 }}
-                  className="p-7 bg-slate-50 rounded-2xl border border-slate-200 space-y-3.5 hover:border-cyan-300 hover:shadow-sm transition-all"
+                  className="relative overflow-hidden p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
                 >
+                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
                   <div
                     className={`w-12 h-12 rounded-xl flex items-center justify-center ${modul.iconBg}`}
                   >
@@ -1629,12 +1576,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto space-y-3.5"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">
-                Hierarki &amp; Pengamanan Data
-              </p>
+              <NusantaraSectionBadge>Hierarki &amp; Pengamanan Data</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 Struktur Komando &amp; Keamanan Akses Bertingkat
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                 Setiap jenjang tim hanya melihat data sesuai wilayah tugasnya. Kerja lapangan rapi,
                 database pemilih tetap aman dari kebocoran.
@@ -1692,8 +1638,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   viewport={REVEAL_VIEWPORT}
                   transition={{ duration: 0.45, delay: idx * 0.07, ease: EASE_SMOOTH }}
                   whileHover={{ y: -4 }}
-                  className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-shadow"
+                  className="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-shadow"
                 >
+                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between">
                       <span className={`text-sm font-mono font-bold ${item.levelColor}`}>
@@ -1726,6 +1673,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
+        <NusantaraSectionDivider />
+
         {/* 4. KALKULATOR KEBUTUHAN SUARA & SAKSI TPS */}
         <section id="kalkulator" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F9FBFF]/30 to-[#EDF4FF]/28 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1736,12 +1685,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">
-                Simulator Pemenangan
-              </p>
+              <NusantaraSectionBadge>Simulator Pemenangan</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 Kalkulator Kebutuhan Suara &amp; Saksi TPS
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                 Hitung estimasi target suara aman, jumlah saksi TPS, kebutuhan relawan, dan sasaran
                 broadcast di Dapil Anda.
@@ -2025,7 +1973,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                         }));
                         scrollToSection('inquire');
                       }}
-                      className="w-full py-3.5 bg-cyan-700 hover:bg-cyan-800 text-white text-sm sm:text-base font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
+                      className="swaraku-btn-nusantara w-full py-3.5 bg-cyan-700 hover:bg-cyan-800 text-white text-sm sm:text-base font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
                     >
                       <span>Konsultasikan Sistem Sesuai Simulasi Ini</span>
                       <ArrowRight className="w-4 h-4" />
@@ -2037,6 +1985,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
+        <NusantaraSectionDivider />
+
         {/* 5. PAKET LAYANAN (3 KARTU RINGKAS TANPA HARGA) */}
         <section id="paket" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/30 via-[#F8FAFC]/35 to-white/40 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -2047,10 +1997,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">Paket Layanan</p>
+              <NusantaraSectionBadge>Paket Layanan</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
                 Pilihan Paket Layanan Sesuai Skala Kontestasi
               </h2>
+              <NusantaraTitleDivider />
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                 Cakupan jelas, pendampingan teknis penuh, dan sistem siap pakai hingga seluruh tahap
                 pencoblosan selesai.
@@ -2065,8 +2016,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 viewport={REVEAL_VIEWPORT}
                 transition={{ duration: 0.45, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
+                className="relative overflow-hidden bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
               >
+                <NusantaraCardAccent variant="sulur" />
                 <div className="space-y-6">
                   <div className="space-y-2 pb-5 border-b border-slate-100">
                     <div className="text-sm font-semibold text-slate-500">Tingkat Dasar</div>
@@ -2107,7 +2059,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     }));
                     scrollToSection('inquire');
                   }}
-                  className="w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
+                  className="swaraku-btn-nusantara w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
                 >
                   Pilih Paket Starter
                 </button>
@@ -2120,8 +2072,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 viewport={REVEAL_VIEWPORT}
                 transition={{ duration: 0.45, delay: 0.08, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="bg-white p-8 rounded-2xl border-2 border-cyan-600 shadow-lg flex flex-col justify-between gap-6 relative"
+                className="overflow-hidden bg-white p-8 rounded-2xl border-2 border-cyan-600 shadow-lg flex flex-col justify-between gap-6 relative"
               >
+                <NusantaraCardAccent
+                  variant="kawung"
+                  accentClass="bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#D97706]"
+                />
                 <div className="space-y-6">
                   <div className="space-y-2 pb-5 border-b border-cyan-100">
                     <div className="text-sm font-bold text-cyan-700">
@@ -2168,7 +2124,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     }));
                     scrollToSection('inquire');
                   }}
-                  className="w-full py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-all cursor-pointer active:scale-98"
+                  className="swaraku-btn-nusantara w-full py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-all cursor-pointer active:scale-98"
                 >
                   Pilih Paket Pro
                 </button>
@@ -2181,8 +2137,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 viewport={REVEAL_VIEWPORT}
                 transition={{ duration: 0.45, delay: 0.16, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
+                className="relative overflow-hidden bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
               >
+                <NusantaraCardAccent variant="sulur" />
                 <div className="space-y-6">
                   <div className="space-y-2 pb-5 border-b border-slate-100">
                     <div className="text-sm font-semibold text-slate-500">Skala Penuh</div>
@@ -2227,7 +2184,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     }));
                     scrollToSection('inquire');
                   }}
-                  className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
+                  className="swaraku-btn-nusantara w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
                 >
                   Pilih Paket Enterprise
                 </button>
@@ -2235,6 +2192,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             </div>
           </div>
         </section>
+
+        <NusantaraSectionDivider />
 
         {/* 6. INQUIRE PRODUCT & CONTACT FORM */}
         <section id="inquire" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/40 via-[#F9FBFF]/35 to-[#EDF4FF]/28">
@@ -2248,12 +2207,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 transition={{ duration: 0.5, ease: EASE_SMOOTH }}
                 className="lg:col-span-5 space-y-6"
               >
-                <p className="text-sm font-semibold text-teal-700 tracking-wide">
-                  Formulir Konsultasi Resmi SWARAKU
-                </p>
+                <NusantaraSectionBadge>Formulir Konsultasi Resmi SWARAKU</NusantaraSectionBadge>
                 <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight text-balance">
                   Konsultasikan Kebutuhan Pemenangan Anda Sekarang
                 </h2>
+                <NusantaraTitleDivider align="left" />
                 <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
                   Dapatkan proposal penawaran resmi, jadwal presentasi online maupun tatap muka
                   bersama tim konsultan, serta akses uji coba sistem tanpa komitmen.
@@ -2513,7 +2471,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                         type="submit"
                         whileHover={{ scale: 1.01 }}
                         whileTap={{ scale: 0.98 }}
-                        className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center gap-2"
+                        className="swaraku-btn-nusantara w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Send className="w-4 h-4" />
                         <span>Kirim Permintaan Inquire &amp; Penawaran</span>
@@ -2536,6 +2494,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
+        <NusantaraSectionDivider />
+
         {/* Frequently Asked Questions (FAQ) */}
         <section id="faq" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/32 via-[#F8FAFC]/40 to-white/45 border-t border-sky-100/60">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -2546,10 +2506,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               transition={{ duration: 0.5, ease: EASE_SMOOTH }}
               className="text-center space-y-3"
             >
-              <p className="text-sm font-semibold text-teal-700 tracking-wide">Pertanyaan Umum</p>
+              <NusantaraSectionBadge>Pertanyaan Umum</NusantaraSectionBadge>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                 Pertanyaan yang Sering Diajukan Seputar SWARAKU
               </h2>
+              <NusantaraTitleDivider />
             </motion.div>
 
             <div className="space-y-4">
@@ -2577,8 +2538,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={REVEAL_VIEWPORT}
                   transition={{ duration: 0.4, delay: idx * 0.05, ease: EASE_SMOOTH }}
-                  className="p-6 bg-white rounded-2xl border border-slate-200 space-y-2.5"
+                  className="relative overflow-hidden p-6 bg-white rounded-2xl border border-slate-200 space-y-2.5"
                 >
+                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'kawung' : 'sulur'} />
                   <h4 className="font-bold text-base sm:text-lg text-slate-900">{item.q}</h4>
                   <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{item.a}</p>
                 </motion.div>
@@ -2588,8 +2550,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         </section>
 
         {/* FOOTER */}
-        <footer className="relative z-10 bg-slate-900 text-slate-400 py-14 border-t border-slate-800 text-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <footer className="relative z-10 bg-slate-900 text-slate-400 border-t border-slate-800 text-sm">
+          <NusantaraRibbonBar />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
               <div className="space-y-3.5">
                 <div className="flex items-center gap-3">
@@ -2689,14 +2652,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenApp()}
-                    className="w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition-colors cursor-pointer text-center block text-sm"
+                    className="swaraku-btn-nusantara w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition-colors cursor-pointer text-center block text-sm"
                   >
                     Coba Live Demo App
                   </button>
                   <button
                     type="button"
                     onClick={() => scrollToSection('inquire')}
-                    className="w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-xl transition-colors cursor-pointer text-center block text-sm"
+                    className="swaraku-btn-nusantara w-full py-3 px-4 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-xl transition-colors cursor-pointer text-center block text-sm"
                   >
                     Jadwalkan Demo &amp; Penawaran
                   </button>
