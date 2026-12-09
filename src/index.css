@@ -5,3 +5,103 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   }
 }
+
+@keyframes swaraku-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes swaraku-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes swaraku-orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.09);
+    opacity: 0.94;
+  }
+}
+
+@keyframes swaraku-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(3deg);
+  }
+}
+
+@keyframes swaraku-float-reverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, 14px, 0) rotate(-3deg);
+  }
+}
+
+.swaraku-orbit-ring-1 {
+  animation: swaraku-orbit-cw 34s linear infinite;
+  transform-box: view-box;
+}
+
+.swaraku-orbit-ring-2 {
+  animation: swaraku-orbit-ccw 48s linear infinite;
+  transform-box: view-box;
+}
+
+.swaraku-orbit-ring-3 {
+  animation: swaraku-orbit-cw 64s linear infinite;
+  transform-box: view-box;
+}
+
+.swaraku-orbit-ring-4 {
+  animation: swaraku-orbit-ccw 82s linear infinite;
+  transform-box: view-box;
+}
+
+.swaraku-orb-halo {
+  animation: swaraku-orb-breathe 4.4s ease-in-out infinite;
+}
+
+.swaraku-float-a {
+  animation: swaraku-float-slow 8.5s ease-in-out infinite;
+}
+
+.swaraku-float-b {
+  animation: swaraku-float-reverse 10s ease-in-out infinite;
+}
+
+.swaraku-float-c {
+  animation: swaraku-float-slow 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swaraku-orbit-ring-1,
+  .swaraku-orbit-ring-2,
+  .swaraku-orbit-ring-3,
+  .swaraku-orbit-ring-4,
+  .swaraku-orb-halo,
+  .swaraku-float-a,
+  .swaraku-float-b,
+  .swaraku-float-c {
+    animation: none;
+  }
+}
+

@@ -31,6 +31,7 @@ import {
 import { APP_IMAGES } from '../../assets/images';
 import { SwarakuLogo } from '../common/SwarakuLogo';
 import { LandingVoiceMapPreview } from './LandingVoiceMapPreview';
+import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
 
 interface LandingWebsiteViewProps {
   onOpenApp: (preferredRole?: 'admin' | 'tim_sukses' | 'kader' | 'voter') => void;
@@ -1605,6 +1606,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             </motion.div>
           </div>
         </section>
+
+        {/* 2C. EKOSISTEM & STRUKTUR HIERARKI SWARAKU (DIAGRAM RADIAL INTERAKTIF) */}
+        <SwarakuEcosystemHierarchySection />
 
         {/* 3. STRUKTUR KOMANDO & KEAMANAN AKSES BERTINGKAT */}
         <section
