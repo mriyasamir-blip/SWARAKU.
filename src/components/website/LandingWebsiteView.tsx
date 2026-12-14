@@ -209,7 +209,6 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
         {/* Primary Top Bar */}
         <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-sky-100/80">
-          <NusantaraRibbonBar />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
             {/* Zone 1: Brand Wordmark */}
             <div className="flex items-center shrink-0">
