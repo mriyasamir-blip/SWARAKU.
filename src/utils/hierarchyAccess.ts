@@ -47,6 +47,18 @@ export function shouldAutoTrackGps(role?: string | null): boolean {
   return isKorcamRole(role) || isRelawanRole(role);
 }
 
+/**
+ * Normalisasi nama wilayah administratif (Provinsi, Kota/Kabupaten, Kecamatan, Kelurahan/Desa)
+ * sesuai standar penulisan KTP/Dukcapil/KPU:
+ * - Mengubah null/undefined/kosong menjadi ""
+ * - Menghapus spasi di awal/akhir dan merapikan spasi ganda menjadi satu spasi
+ * - Menyeragamkan seluruh teks menjadi HURUF KAPITAL agar tidak terjadi duplikasi casing
+ */
+export function normalizeWilayah(text?: string | null): string {
+  if (!text) return '';
+  return String(text).trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
 export function normalizeAreaText(value?: string | null): string {
   const raw = String(value || '')
     .trim()

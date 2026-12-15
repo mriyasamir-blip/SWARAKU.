@@ -20,7 +20,7 @@ import {
 import type { VoterOcrRecord } from '../../types/vore';
 import { lookupSmartCoordinates } from '../../utils/geocoding';
 import { isRealGpsCoordinate } from '../../services/geolocationTrackerService';
-import { resolveVoterProvinsi } from '../../utils/hierarchyAccess';
+import { normalizeWilayah, resolveVoterProvinsi } from '../../utils/hierarchyAccess';
 import {
   SwarakuMapsProvider,
   SwarakuMapsDiagnosticNotice,
@@ -79,6 +79,8 @@ interface PetaSuaraGoogleMapsViewProps {
   selectedKecamatan?: string;
   selectedKelurahan?: string;
   focusVoter?: VoterOcrRecord | null;
+  focusNonce?: number;
+  fullBleedMobile?: boolean;
   onSelectCluster?: (cluster: VoterMapCluster) => void;
 }
 
@@ -86,7 +88,11 @@ function resolveVoterDisplayCoords(v: VoterOcrRecord): { lat: number; lng: numbe
   if (isRealGpsCoordinate(v.lat, v.lng)) {
     return { lat: v.lat!, lng: v.lng! };
   }
-  const smart = lookupSmartCoordinates(v.kelurahan, v.kecamatan, v.kabupatenKota);
+  const smart = lookupSmartCoordinates(
+    normalizeWilayah(v.kelurahan),
+    normalizeWilayah(v.kecamatan),
+    normalizeWilayah(v.kabupatenKota)
+  );
   if (smart && isRealGpsCoordinate(smart.lat, smart.lng)) {
     return { lat: smart.lat, lng: smart.lng };
   }
@@ -96,10 +102,11 @@ function resolveVoterDisplayCoords(v: VoterOcrRecord): { lat: number; lng: numbe
 const MapViewportAndCameraSync: React.FC<{
   kelurahanAnchors: VoterMapCluster[];
   focusCoords: { lat: number; lng: number } | null;
+  focusNonce: number;
   zoomTarget: ZoomTarget | null;
   fitNonce: number;
   onCameraIdle: (zoom: number, bounds: ViewportBounds | null) => void;
-}> = ({ kelurahanAnchors, focusCoords, zoomTarget, fitNonce, onCameraIdle }) => {
+}> = ({ kelurahanAnchors, focusCoords, focusNonce, zoomTarget, fitNonce, onCameraIdle }) => {
   const map = useMap();
   const callbackRef = useRef(onCameraIdle);
   callbackRef.current = onCameraIdle;
@@ -176,7 +183,7 @@ const MapViewportAndCameraSync: React.FC<{
       kelurahanAnchors.forEach((c) => bounds.extend({ lat: c.lat, lng: c.lng }));
       map.fitBounds(bounds as Parameters<typeof map.fitBounds>[0], 60);
     }
-  }, [map, kelurahanAnchors, focusCoords, fitNonce]);
+  }, [map, kelurahanAnchors, focusCoords, focusNonce, fitNonce]);
 
   return null;
 };
@@ -186,6 +193,8 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
   selectedKecamatan,
   selectedKelurahan,
   focusVoter,
+  focusNonce = 0,
+  fullBleedMobile = false,
   onSelectCluster,
 }) => {
   const [activeCluster, setActiveCluster] = useState<VoterMapCluster | null>(null);
@@ -194,6 +203,9 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
   const [mapZoom, setMapZoom] = useState<number>(5);
   const [mapBounds, setMapBounds] = useState<ViewportBounds | null>(null);
   const [zoomTarget, setZoomTarget] = useState<ZoomTarget | null>(null);
+
+  const normalizedSelectedKec = normalizeWilayah(selectedKecamatan);
+  const normalizedSelectedKel = normalizeWilayah(selectedKelurahan);
 
   // Precompute all mapped voter coordinates once per voter list update
   const { mappedVoters, unmappedCount } = useMemo(() => {
@@ -206,10 +218,14 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
         unmapped += 1;
         return;
       }
-      const prov = resolveVoterProvinsi(v);
-      const kota = (v.kabupatenKota || '').trim() || 'Kota/Kab. Belum Diisi';
-      const kec = (v.kecamatan || '').trim() || 'Kecamatan Belum Diisi';
-      const kel = (v.kelurahan || '').trim() || kec;
+      const rawProv = resolveVoterProvinsi(v);
+      const prov =
+        rawProv === 'Lainnya / Belum Diisi'
+          ? 'BELUM DIISI'
+          : normalizeWilayah(rawProv) || 'BELUM DIISI';
+      const kota = normalizeWilayah(v.kabupatenKota) || 'KOTA/KAB. BELUM DIISI';
+      const kec = normalizeWilayah(v.kecamatan) || 'KECAMATAN BELUM DIISI';
+      const kel = normalizeWilayah(v.kelurahan) || kec;
       mapped.push({
         voter: v,
         provinsi: prov,
@@ -240,7 +256,7 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
     >();
 
     mappedVoters.forEach((pt) => {
-      const key = `kel|${pt.provinsi.toLowerCase()}|${pt.kota.toLowerCase()}|${pt.kecamatan.toLowerCase()}|${pt.kelurahan.toLowerCase()}`;
+      const key = `kel|${pt.provinsi}|${pt.kota}|${pt.kecamatan}|${pt.kelurahan}`;
       const existing = grouped.get(key);
       if (existing) {
         existing.voters.push(pt.voter);
@@ -332,7 +348,7 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
         }
       >();
       mappedVoters.forEach((pt) => {
-        const key = `kota|${pt.provinsi.toLowerCase()}|${pt.kota.toLowerCase()}`;
+        const key = `kota|${pt.provinsi}|${pt.kota}`;
         const cur = byKota.get(key);
         if (cur) {
           cur.voters.push(pt.voter);
@@ -436,24 +452,28 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
     return resolveVoterDisplayCoords(focusVoter);
   }, [focusVoter]);
 
-  // Auto-open InfoWindow untuk focusVoter saat diklik dari tabel
+  // Auto-open InfoWindow untuk focusVoter saat diklik dari tabel/kartu
   useEffect(() => {
     if (!focusVoter) return;
     const coords = resolveVoterDisplayCoords(focusVoter);
     if (!coords) return;
+    const rawProv = resolveVoterProvinsi(focusVoter);
     setActiveCluster({
       key: `pin|${focusVoter.id}`,
-      provinsi: resolveVoterProvinsi(focusVoter),
-      kota: (focusVoter.kabupatenKota || '').trim() || 'Kota/Kab. Belum Diisi',
-      kecamatan: (focusVoter.kecamatan || '').trim() || 'Kecamatan Belum Diisi',
-      kelurahan: (focusVoter.kelurahan || '').trim() || 'Belum Diisi',
+      provinsi:
+        rawProv === 'Lainnya / Belum Diisi'
+          ? 'BELUM DIISI'
+          : normalizeWilayah(rawProv) || 'BELUM DIISI',
+      kota: normalizeWilayah(focusVoter.kabupatenKota) || 'KOTA/KAB. BELUM DIISI',
+      kecamatan: normalizeWilayah(focusVoter.kecamatan) || 'KECAMATAN BELUM DIISI',
+      kelurahan: normalizeWilayah(focusVoter.kelurahan) || 'BELUM DIISI',
       lat: coords.lat,
       lng: coords.lng,
       voters: [focusVoter],
       isIndividualPin: true,
       clusterLabel: focusVoter.nama,
     });
-  }, [focusVoter]);
+  }, [focusVoter, focusNonce]);
 
   // Clear stale InfoWindow if voter list empties
   useEffect(() => {
@@ -474,17 +494,25 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+    <div
+      className={`bg-white overflow-hidden shadow-xs border-slate-200 ${
+        fullBleedMobile
+          ? '-mx-3 md:mx-0 rounded-none md:rounded-3xl border-y md:border'
+          : 'rounded-2xl md:rounded-3xl border'
+      }`}
+    >
       {/* Map Toolbar */}
-      <div className="px-4 sm:px-5 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-slate-900">
-          <Navigation className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>
-            Sebaran Suara Konstituen ({voters.length.toLocaleString('id-ID')} Voter di{' '}
-            {kelurahanAnchors.length} Kelurahan)
-          </span>
+      <div className="px-3.5 md:px-5 py-3 border-b border-slate-100 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 text-xs font-extrabold text-slate-900 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Navigation className="w-4 h-4 text-blue-600 shrink-0" />
+            <span className="leading-snug">
+              Sebaran Suara Konstituen ({voters.length.toLocaleString('id-ID')} Voter di{' '}
+              {kelurahanAnchors.length} Kelurahan)
+            </span>
+          </div>
           <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+            className={`self-start sm:self-auto px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap ${
               isIndividualMode
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 : 'bg-blue-50 text-blue-800 border-blue-200'
@@ -496,13 +524,13 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMapTypeId((prev) => (prev === 'roadmap' ? 'hybrid' : 'roadmap'))}
-            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="flex-1 md:flex-none justify-center min-h-[38px] md:min-h-0 px-3 md:px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Layers className="w-3.5 h-3.5 text-slate-500" />
+            <Layers className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <span>{mapTypeId === 'roadmap' ? 'Mode Satelit' : 'Mode Peta'}</span>
           </button>
 
@@ -513,16 +541,16 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
               setZoomTarget(null);
               setFitNonce((n) => n + 1);
             }}
-            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="flex-1 md:flex-none justify-center min-h-[38px] md:min-h-0 px-3 md:px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <LocateFixed className="w-3.5 h-3.5 text-blue-600" />
+            <LocateFixed className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <span>Reset Zoom</span>
           </button>
         </div>
       </div>
 
       {/* Google Map Canvas */}
-      <div className="relative w-full h-[380px] sm:h-[440px] bg-slate-100">
+      <div className="relative w-full min-h-[380px] h-[52vh] max-h-[520px] md:h-[440px] md:max-h-none bg-slate-100">
         <SwarakuMapsProvider
           fallback={
             <div className="h-full w-full p-4 sm:p-6 overflow-y-auto flex flex-col justify-center bg-slate-50">
@@ -548,6 +576,7 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
             <MapViewportAndCameraSync
               kelurahanAnchors={kelurahanAnchors}
               focusCoords={focusCoords}
+              focusNonce={focusNonce}
               zoomTarget={zoomTarget}
               fitNonce={fitNonce}
               onCameraIdle={(zoom, bounds) => {
@@ -563,12 +592,12 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
               const isSelected =
                 activeCluster?.key === cluster.key ||
                 (!isSingle &&
-                  Boolean(selectedKelurahan) &&
-                  cluster.kelurahan.toLowerCase() === selectedKelurahan!.toLowerCase()) ||
+                  Boolean(normalizedSelectedKel) &&
+                  cluster.kelurahan === normalizedSelectedKel) ||
                 (!isSingle &&
-                  Boolean(selectedKecamatan) &&
-                  !selectedKelurahan &&
-                  cluster.kecamatan.toLowerCase() === selectedKecamatan!.toLowerCase());
+                  Boolean(normalizedSelectedKec) &&
+                  !normalizedSelectedKel &&
+                  cluster.kecamatan === normalizedSelectedKec);
 
               if (isSingle && singleVoter) {
                 const isDummyPin = singleVoter.isDummy === true;
@@ -763,6 +792,7 @@ export const PetaSuaraGoogleMapsView: React.FC<PetaSuaraGoogleMapsViewProps> = (
                           <p className="text-[10px] text-cyan-800 truncate mt-0.5">
                             Wilayah:{' '}
                             {[v.kabupatenKota, v.kecamatan, v.kelurahan]
+                              .map((p) => normalizeWilayah(p))
                               .filter((p) => p && p !== '-')
                               .join(' / ') || '-'}
                           </p>

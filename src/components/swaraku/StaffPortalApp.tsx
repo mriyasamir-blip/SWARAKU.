@@ -1703,7 +1703,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
 
           {/* 3. PETA SUARA (MURNI KONSTITUEN / VOTERS SESUAI HAK AKSES HIERARKI WILAYAH) */}
           {activeTab === 'peta_suara' && canAccessPetaSuara && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+            <div className="-mx-1 md:mx-0 bg-white rounded-2xl md:rounded-3xl p-3 md:p-6 border border-slate-200 shadow-xs space-y-4 overflow-x-clip">
               <MonitoringPetaSuaraScreen
                 voterList={voterOcrRecords}
                 userAccounts={userAccounts}
