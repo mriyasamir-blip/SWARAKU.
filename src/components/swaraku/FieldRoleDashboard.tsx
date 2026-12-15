@@ -9,7 +9,6 @@ import {
   SearchCheck,
   UserPlus,
   Send,
-  Bot,
   ChevronRight,
   Users,
   Award,
@@ -49,7 +48,6 @@ interface FieldRoleDashboardProps {
   onOpenAutoCekNik: () => void;
   onOpenTambahNik: () => void;
   onOpenWhatsAppBlazt: () => void;
-  onOpenAiPilcaleg: () => void;
   onNavigateTab: (tab: StaffTab) => void;
 }
 
@@ -81,7 +79,6 @@ export const FieldRoleDashboard: React.FC<FieldRoleDashboardProps> = ({
   onOpenAutoCekNik,
   onOpenTambahNik,
   onOpenWhatsAppBlazt,
-  onOpenAiPilcaleg,
   onNavigateTab,
 }) => {
   const isKorwil = staffUser.role === 'tim_sukses';
@@ -676,32 +673,6 @@ export const FieldRoleDashboard: React.FC<FieldRoleDashboardProps> = ({
         <section className="lg:col-span-5 space-y-4">
           {isKorwil ? (
             <>
-              {/* AI PILCALEG — Khusus Korwil */}
-              <div className="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-300">
-                      Khusus Koordinator Wilayah (Korwil)
-                    </p>
-                    <h3 className="text-base font-extrabold mt-0.5">AI PILCALEG</h3>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      Susun strategi pemenangan Kelurahan &amp; Kecamatan, bahan kampanye WA Blazt, dan analisis isu wilayah bersama asisten AI.
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-300 flex items-center justify-center shrink-0">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenAiPilcaleg}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Bot className="w-4 h-4" />
-                  <span>Buka Asisten AI PILCALEG</span>
-                </button>
-              </div>
-
               {/* Daftar Korcam Binaan Korwil */}
               <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">

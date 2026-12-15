@@ -23,7 +23,6 @@ import {
   Radio,
   Database,
   MessageSquare,
-  Bot,
   Menu,
   X,
   ChevronRight,
@@ -72,7 +71,6 @@ import { FormB1UploadModal } from '../common/FormB1UploadModal';
 import { QuickCountModal } from '../common/QuickCountModal';
 import { WhatsAppBlaztModal } from '../common/WhatsAppBlaztModal';
 import { TambahNikUndangTemanModal } from '../common/TambahNikUndangTemanModal';
-import { AiPilcalegModal } from '../common/AiPilcalegModal';
 import { PendaftaranVoterOcrModal } from '../kader/PendaftaranVoterOcrModal';
 import { QuickCountOcrModal } from '../kader/QuickCountOcrModal';
 import { ElectabilitySurveyModal } from '../common/ElectabilitySurveyModal';
@@ -322,7 +320,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const [showBlaztModal, setShowBlaztModal] = useState(false);
   const [showTambahNikModal, setShowTambahNikModal] = useState(false);
   const [showVoterOcrModal, setShowVoterOcrModal] = useState(false);
-  const [showAiModal, setShowAiModal] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -336,7 +333,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   // Strict Role Access Matrix (Global Territorial Hierarchy)
   const canAccessPetaSuara = true; // Semua role dapat mengakses Peta Suara sesuai cakupan hierarki masing-masing
   const canAccessMonitoringMenu = canAccessMonitoringRelawan(staffUser.role);
-  const canUseAiPilcaleg = isAdminOrSuper || isKorwil;
   const canAccessCampaignPanel = isAdminOrSuper || isKorwil || isKorcam;
   const canAccessFieldOps = isAdminOrSuper || isKorwil || isKorcam;
   const hasGoogleSuperAdmin = Boolean(authUser && isSuperAdminEmail(authUser.email));
@@ -1052,25 +1048,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-              {canUseAiPilcaleg && (
-                <div className="px-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      setShowAiModal(true);
-                    }}
-                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Bot className="w-4 h-4 text-teal-700" />
-                      <span>Asisten AI PILCALEG</span>
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-teal-600" />
-                  </button>
-                </div>
-              )}
-
               {groupedNavSections.map((section) => (
                 <div key={section.group} className="space-y-1">
                   <p className="px-3 mb-1.5 text-[10px] font-semibold tracking-[0.08em] text-slate-400 uppercase">
@@ -1142,19 +1119,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
 
           <div className="flex items-center gap-3.5 shrink-0">
             <RealtimeClockBanner variant="topbar" />
-            {canUseAiPilcaleg && (
-              <>
-                <span aria-hidden="true" className="h-4 w-px bg-[#E2E8F0]" />
-                <button
-                  type="button"
-                  onClick={() => setShowAiModal(true)}
-                  className="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 border border-[#E2E8F0] hover:border-teal-300 text-slate-700 hover:text-teal-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  <Bot className="w-3.5 h-3.5 text-teal-600" />
-                  <span>AI PILCALEG</span>
-                </button>
-              </>
-            )}
           </div>
         </header>
 
@@ -1571,7 +1535,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                   onOpenAutoCekNik={() => setShowAutoCekNikModal(true)}
                   onOpenTambahNik={() => setShowTambahNikModal(true)}
                   onOpenWhatsAppBlazt={() => setShowBlaztModal(true)}
-                  onOpenAiPilcaleg={() => setShowAiModal(true)}
                   onNavigateTab={handleSelectTab}
                 />
               )}
@@ -2402,18 +2365,6 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         onClose={() => setShowAutoCekNikModal(false)}
         onSaveVoter={onSaveDptVoter}
       />
-
-      {canUseAiPilcaleg && (
-        <AiPilcalegModal
-          isOpen={showAiModal}
-          onClose={() => setShowAiModal(false)}
-          userRole={isAdminOrSuper ? 'admin' : 'tim_sukses'}
-          onNavigateToBlazt={() => {
-            setShowAiModal(false);
-            setShowBlaztModal(true);
-          }}
-        />
-      )}
     </div>
   );
 };

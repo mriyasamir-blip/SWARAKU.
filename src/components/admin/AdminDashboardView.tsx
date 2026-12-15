@@ -21,7 +21,6 @@ import {
   Database,
   ShieldCheck,
   Radio,
-  Bot,
   Users,
   ChevronRight,
   TrendingUp,
@@ -94,7 +93,6 @@ interface AdminDashboardViewProps {
   onOpenUploadB1Modal: () => void;
   onOpenWhatsAppBlaztModal: () => void;
   onOpenTambahNikModal: () => void;
-  onOpenAiPilcaleg: () => void;
   onOpenDaftarVoterOcrModal: () => void;
   onSwitchAccount: () => void;
   onLogout: () => void;
@@ -142,7 +140,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onOpenUploadB1Modal,
   onOpenWhatsAppBlaztModal,
   onOpenTambahNikModal,
-  onOpenAiPilcaleg,
   onOpenDaftarVoterOcrModal,
   onSwitchAccount,
   onLogout,
@@ -245,17 +242,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <span className="hidden sm:inline">{isSyncingCloud ? 'Sinkron Cloud...' : 'Sinkron Cloud'}</span>
               </button>
             )}
-
-            {/* AI PILCALEG Button (Fitur Khusus Admin & Tim Sukses) */}
-            <button
-              onClick={onOpenAiPilcaleg}
-              className="px-3.5 py-1.5 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-sm shadow-teal-500/20 cursor-pointer transition-all active:scale-95 group"
-              title="Buka AI Pilcaleg: Strategi & Narasi Politik Berdasarkan Geopolitik"
-            >
-              <Bot className="w-4 h-4 text-slate-950 group-hover:rotate-12 transition-transform" />
-              <span className="hidden sm:inline">AI PILCALEG</span>
-              <span className="sm:hidden font-mono text-[10px]">AI</span>
-            </button>
 
             {/* User Avatar & Name Pill */}
             <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-100/80 rounded-xl border border-slate-200">
@@ -371,55 +357,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                     Selamat Datang, {currentUser.nama}
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                    Akses kontrol utama sistem SWARAKU. Pantau pergerakan suara, verifikasi e-KTP DPT, analisis geospasial TPS, dan jalankan strategi kampanye berbasis AI.
+                    Akses kontrol utama sistem SWARAKU. Pantau pergerakan suara, verifikasi e-KTP DPT, analisis geospasial TPS, dan kelola strategi kampanye lapangan.
                   </p>
-                </div>
-
-                <div className="flex items-center gap-2 self-start md:self-auto">
-                  <button
-                    onClick={onOpenAiPilcaleg}
-                    className="px-4 py-2.5 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-black rounded-2xl text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-teal-500/20 cursor-pointer transition-all active:scale-95"
-                  >
-                    <Bot className="w-4 h-4 text-slate-950" />
-                    <span>Konsultasi AI PILCALEG</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Banner Khusus AI PILCALEG (Sesuai Permintaan User) */}
-            <div
-              onClick={onOpenAiPilcaleg}
-              className="p-4 sm:p-5 bg-gradient-to-r from-teal-950 via-slate-900 to-cyan-950 text-white rounded-3xl border border-teal-500/40 shadow-lg cursor-pointer hover:border-teal-400 transition-all group relative overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-48 h-48 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
-              <div className="flex items-center justify-between gap-4 relative z-10">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-500 to-cyan-400 text-slate-950 flex items-center justify-center font-black group-hover:scale-105 transition-transform shadow-md shrink-0">
-                    <Bot className="w-6 h-6 text-slate-950" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[10px] font-black text-teal-300 uppercase tracking-wider font-mono bg-teal-500/20 px-2 py-0.5 rounded-full border border-teal-500/40">
-                        AI PILCALEG
-                      </span>
-                      <span className="text-[9px] font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500/30">
-                        SIMCALEG INTELLIGENCE
-                      </span>
-                      <span className="text-[9px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full hidden sm:inline">
-                        Khusus Admin &amp; Tim Sukses
-                      </span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-white leading-tight">
-                      AI Pilcaleg: Formulasi Strategi &amp; Narasi Politik Berdasarkan Geopolitik Wilayah
-                    </h3>
-                    <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-snug">
-                      Fitur AI simcaleg memberikan informasi mulai dari strategi kampanye hingga narasi-narasi politik yang bisa digunakan oleh kandidat dalam proses kampanye berdasarkan geopolitik dalam suatu wilayah.
-                    </p>
-                  </div>
-                </div>
-                <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-teal-300 group-hover:bg-teal-500 group-hover:text-white transition-colors shrink-0">
-                  <ChevronRight className="w-5 h-5" />
                 </div>
               </div>
             </div>

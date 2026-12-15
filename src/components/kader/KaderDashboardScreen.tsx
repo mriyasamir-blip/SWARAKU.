@@ -20,7 +20,6 @@ import {
   RefreshCw,
   LogOut,
   SlidersHorizontal,
-  Bot,
   Target,
   Lightbulb,
   PhoneCall,
@@ -47,7 +46,6 @@ interface KaderDashboardScreenProps {
   onOpenWhatsAppBlazt?: () => void;
   onSwitchAccount?: () => void;
   onOpenCekTpsAi?: () => void;
-  onOpenAiPilcaleg?: () => void;
 }
 
 export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
@@ -66,7 +64,6 @@ export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
   onOpenWhatsAppBlazt,
   onSwitchAccount,
   onOpenCekTpsAi,
-  onOpenAiPilcaleg,
 }) => {
   // Aggregate live votes from scanned/uploaded Form C1 & B1
   const c1P1 = c1Records.reduce((acc, c) => acc + c.suaraPaslon1, 0);
@@ -241,40 +238,6 @@ export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
           <span className="text-teal-300 font-bold">{voterCount > 0 ? 'Tabulasi aktif' : 'Menunggu input C1'}</span>
         </div>
       </div>
-
-      {/* Banner AI PILCALEG: Hanya untuk Tim Sukses & Admin (Tidak ditampilkan untuk Kader Lapangan) */}
-      {userAccount.role === 'tim_sukses' && (
-        <div
-          onClick={onOpenAiPilcaleg || onOpenCekTpsAi}
-          className="p-3.5 bg-gradient-to-r from-teal-950 via-slate-900 to-cyan-950 text-white rounded-2xl shadow-sm border border-teal-500/40 flex items-center justify-between gap-3 cursor-pointer hover:border-teal-400 transition-all group relative overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />
-          <div className="flex items-center gap-3 relative z-10">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-500 to-cyan-400 text-slate-950 flex items-center justify-center font-black group-hover:scale-105 transition-transform shadow-xs shrink-0">
-              <Bot className="w-5 h-5 text-slate-950" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-black text-teal-300 uppercase tracking-wider font-mono">
-                  AI PILCALEG
-                </span>
-                <span className="text-[9px] font-bold text-amber-300 bg-amber-950/80 px-1.5 py-0.2 rounded border border-amber-500/40">
-                  SIMCALEG
-                </span>
-              </div>
-              <h3 className="text-xs sm:text-sm font-extrabold text-white leading-tight">
-                AI Intelligence Strategi &amp; Narasi Politik
-              </h3>
-              <p className="text-[10px] text-slate-300 line-clamp-2">
-                Fitur AI simcaleg memberikan informasi mulai dari strategi kampanye hingga narasi-narasi politik yang bisa digunakan oleh kandidat dalam proses kampanye berdasarkan geopolitik dalam suatu wilayah.
-              </p>
-            </div>
-          </div>
-          <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-teal-300 group-hover:bg-teal-500 group-hover:text-white transition-colors shrink-0 relative z-10">
-            <ChevronRight className="w-4 h-4" />
-          </div>
-        </div>
-      )}
 
       {/* Akses Menu Utama: 4 Tombol Sesuai Slide 8/9/15/18 */}
       <div className="space-y-2">
