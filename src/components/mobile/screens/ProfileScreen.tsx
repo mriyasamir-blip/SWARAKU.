@@ -183,7 +183,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       setIsPhotoModalOpen(false);
       setPreviewPhotoUrl(null);
     } catch (err: any) {
-      setPhotoError('Gagal menyimpan foto ke Cloud: ' + (err?.message || 'Koneksi bermasalah'));
+      setPhotoError('Gagal menyimpan foto: ' + (err?.message || 'Koneksi bermasalah'));
     } finally {
       setIsSavingPhoto(false);
     }
@@ -221,7 +221,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">Profil Pengguna</h1>
           <span className="text-[11px] text-slate-500">
-            {currentUser ? 'Akun Resmi Terverifikasi Cloud' : 'Data Pemilih Terverifikasi'}
+            {currentUser ? 'Akun Resmi Terverifikasi' : 'Data Pemilih Terverifikasi'}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -230,10 +230,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               onClick={handleManualRefresh}
               disabled={isRefreshing}
               className="px-2.5 py-1.5 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-xs font-bold rounded-xl border border-cyan-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-              title="Sinkronkan ulang data profil langsung dari Server Cloud"
+              title="Muat ulang data profil terbaru"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-cyan-600 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span className="text-[11px]">{isRefreshing ? 'Sinkron...' : 'Sync Server'}</span>
+              <span className="text-[11px]">{isRefreshing ? 'Memuat...' : 'Muat Ulang'}</span>
             </button>
           )}
           <button
@@ -664,7 +664,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <p className="text-[11px] text-slate-400 font-mono">@{currentUser?.username || 'user'}</p>
                 {previewPhotoUrl && (
                   <span className="inline-block mt-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    ✓ Gambar baru siap disimpan ke Cloud Database
+                    ✓ Foto baru siap disimpan
                   </span>
                 )}
               </div>
@@ -691,12 +691,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   {isSavingPhoto ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Menyimpan ke Cloud Firestore...</span>
+                      <span>Menyimpan foto...</span>
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Simpan Foto ke Cloud Database</span>
+                      <span>Simpan Foto Profil</span>
                     </>
                   )}
                 </button>

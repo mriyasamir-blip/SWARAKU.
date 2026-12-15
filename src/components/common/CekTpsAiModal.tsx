@@ -75,7 +75,7 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
     {
       id: 'init-1',
       sender: 'assistant',
-      text: 'Halo! Saya Asisten AI SWARAKU yang terintegrasi dengan fitur Gemini Function Calling.\n\nKetikkan atau sebutkan 16 digit NIK e-KTP Anda (atau nama pemilih), dan saya akan secara otomatis mengekstrak NIK tersebut serta memanggil fungsi `cari_lokasi_tps(nik)` untuk mencari lokasi TPS Anda di database DPT.',
+      text: 'Halo! Selamat datang di layanan Cek Lokasi TPS SWARAKU.\n\nKetikkan 16 digit NIK e-KTP Anda (atau nama pemilih), dan sistem akan otomatis mencocokkan NIK tersebut serta menampilkan lokasi TPS Anda berdasarkan data DPT.',
       timestamp: 'Baru saja',
     },
   ]);
@@ -136,7 +136,7 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Gagal memproses AI pengecekan TPS');
+        throw new Error(json.error || 'Gagal memproses pengecekan lokasi TPS');
       }
 
       const assistantMsg: ChatMessage = {
@@ -242,7 +242,7 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
       statusDpt: 'Terdaftar KPU',
       noHp: tps.noHp || '',
       statusPendukung: 'Pendukung Pasti',
-      waktuVerifikasi: 'Diverifikasi via AI Function Calling',
+      waktuVerifikasi: 'Terverifikasi DPT',
     };
     onSaveVoter(voterRecord);
     setSavedSuccess(true);
@@ -264,16 +264,15 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base sm:text-lg font-extrabold text-white leading-tight">
-                  AI Pengecekan Lokasi TPS
+                  Pengecekan Lokasi TPS &amp; DPT
                 </h2>
                 <span className="text-[10px] font-bold text-teal-200 bg-teal-950/80 px-2.5 py-0.5 rounded-full border border-teal-500/40 flex items-center gap-1 shadow-2xs">
-                  <Sparkles className="w-3 h-3 text-teal-300 animate-spin" style={{ animationDuration: '4s' }} />
-                  Gemini Function Calling
+                  <Sparkles className="w-3 h-3 text-teal-300" />
+                  Cek Otomatis
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-0.5 flex items-center gap-1.5 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Otomatis ekstraksi NIK &amp; panggil skema <code className="text-teal-300 font-mono text-[11px]">cari_lokasi_tps(nik)</code>
+                Pencarian cepat lokasi TPS dan status DPT KPU berdasarkan NIK
               </p>
             </div>
           </div>
@@ -286,27 +285,22 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
           </button>
         </div>
 
-        {/* Function Calling Workflow Banner */}
+        {/* Alur Pengecekan */}
         <div className="bg-teal-50 border-b border-teal-100 px-4 py-2 flex items-center justify-between text-xs text-teal-900">
           <div className="flex items-center gap-2 overflow-x-auto py-0.5 scrollbar-none font-medium">
             <span className="flex items-center gap-1 font-bold text-teal-800 shrink-0">
               <span className="w-4 h-4 rounded-full bg-teal-600 text-white text-[10px] flex items-center justify-center">1</span>
-              User input NIK
+              Masukkan NIK
             </span>
             <ArrowRight className="w-3 h-3 text-teal-400 shrink-0" />
             <span className="flex items-center gap-1 font-bold text-teal-800 shrink-0">
               <span className="w-4 h-4 rounded-full bg-teal-600 text-white text-[10px] flex items-center justify-center">2</span>
-              Gemini Tool Call
-            </span>
-            <ArrowRight className="w-3 h-3 text-teal-400 shrink-0" />
-            <span className="flex items-center gap-1 font-bold text-teal-800 shrink-0">
-              <span className="w-4 h-4 rounded-full bg-teal-600 text-white text-[10px] flex items-center justify-center">3</span>
-              Database DPT Lookup
+              Pencarian DPT
             </span>
             <ArrowRight className="w-3 h-3 text-teal-400 shrink-0" />
             <span className="flex items-center gap-1 font-bold text-teal-800 shrink-0">
               <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center">✓</span>
-              Respons TPS Ramah
+              Info Lokasi TPS
             </span>
           </div>
         </div>
@@ -330,26 +324,19 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
                   <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-100 text-[11px] font-semibold text-slate-500">
                     <span className="flex items-center gap-1 text-teal-700 font-bold">
                       <Bot className="w-3.5 h-3.5 text-teal-600" />
-                      Gemini TPS Agent
+                      Layanan Cek TPS SWARAKU
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">{msg.timestamp}</span>
                   </div>
                 )}
 
-                {/* Function Call Badge Notification */}
+                {/* Lookup Confirmation Notice */}
                 {msg.functionCalled && (
-                  <div className="mb-2 p-2 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5 font-bold text-teal-800">
-                      <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                      <span>Function Invoked:</span>
-                      <code className="bg-teal-100 px-1.5 py-0.5 rounded text-[11px] font-mono text-teal-900">
-                        {msg.functionName || 'cari_lokasi_tps'}({JSON.stringify(msg.functionArgs || {})})
-                      </code>
-                    </div>
-                    <div className="text-[11px] text-teal-700 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                      <span>Data berhasil diekstraksi dari database backend SWARAKU</span>
-                    </div>
+                  <div className="mb-2 p-2 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="font-semibold text-teal-800">
+                      Data berhasil dicocokkan dengan database DPT SWARAKU
+                    </span>
                   </div>
                 )}
 
@@ -460,10 +447,10 @@ export const CekTpsAiModal: React.FC<CekTpsAiModalProps> = ({
               <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs px-4 py-3 shadow-xs text-xs text-slate-600 space-y-1">
                 <div className="flex items-center gap-2 font-bold text-teal-800">
                   <RefreshCw className="w-3.5 h-3.5 text-teal-600 animate-spin" />
-                  <span>Gemini mengekstrak NIK &amp; memanggil cari_lokasi_tps()...</span>
+                  <span>Sedang mencari data NIK &amp; lokasi TPS...</span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Mengambil data TPS dari database DPT KPU &amp; menyusun respons ramah.
+                  Mencocokkan data pemilih dengan daftar DPT KPU...
                 </p>
               </div>
             </div>

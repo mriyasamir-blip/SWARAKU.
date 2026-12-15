@@ -366,7 +366,7 @@ export const KaderDashboardScreen: React.FC<KaderDashboardScreenProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-teal-500"></span>
               <span className="font-semibold text-slate-800">
-                Sistem AI OCR e-KTP &amp; Verifikasi DPT
+                Pemindai e-KTP Otomatis &amp; Verifikasi DPT
               </span>
             </div>
             <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">Siap Digunakan</span>

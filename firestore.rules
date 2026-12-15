@@ -44,6 +44,171 @@ service cloud.firestore {
       return uid is string && uid.matches('^vreg_[a-zA-Z0-9_]+$');
     }
 
+    // 2b. SWARAKU Staff & Territorial Hierarchy Helpers (Koleksi: user_accounts)
+    // Role resmi di codebase (src/types/vore.ts & src/utils/hierarchyAccess.ts):
+    //   Superadmin : 'super_admin' (alias: 'superadmin', 'zuper_admin', 'zuperadmin')
+    //   Admin      : 'admin'
+    //   Korwil     : 'tim_sukses'  (alias: 'korwil')
+    //   Korcam     : 'kader'       (alias: 'korcam')
+    //   Relawan    : 'relawan'
+    function hasUserAccount() {
+      return isSignedIn() && exists(/databases/$(database)/documents/user_accounts/$(request.auth.uid));
+    }
+
+    function currentUserAccount() {
+      return get(/databases/$(database)/documents/user_accounts/$(request.auth.uid)).data;
+    }
+
+    function isActiveUserAccount() {
+      return hasUserAccount() && (
+        !('status' in currentUserAccount()) || currentUserAccount().status == 'Aktif'
+      );
+    }
+
+    function isRoleSuperAdmin() {
+      return isSuperAdmin() || (
+        isActiveUserAccount()
+        && currentUserAccount().role in ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin']
+      );
+    }
+
+    function isRoleAdmin() {
+      return isActiveUserAccount() && currentUserAccount().role == 'admin';
+    }
+
+    function isAdminOrSuperAdmin() {
+      return isRoleSuperAdmin() || isRoleAdmin();
+    }
+
+    function isRoleKorwil() {
+      return isActiveUserAccount() && currentUserAccount().role in ['tim_sukses', 'korwil'];
+    }
+
+    function isRoleKorcam() {
+      return isActiveUserAccount() && currentUserAccount().role in ['kader', 'korcam'];
+    }
+
+    function hasUserAccountById(uid) {
+      return isValidId(uid) && exists(/databases/$(database)/documents/user_accounts/$(uid));
+    }
+
+    function userAccountById(uid) {
+      return get(/databases/$(database)/documents/user_accounts/$(uid)).data;
+    }
+
+    function isActiveAccountById(uid) {
+      return hasUserAccountById(uid) && (
+        !('status' in userAccountById(uid)) || userAccountById(uid).status == 'Aktif'
+      );
+    }
+
+    function accountHasRoleById(uid, allowedRoles) {
+      return isActiveAccountById(uid)
+        && 'role' in userAccountById(uid)
+        && userAccountById(uid).role in allowedRoles;
+    }
+
+    function isValidAspirasiEstafetTransition(prev, next) {
+      return 'currentStage' in prev
+        && 'currentStage' in next
+        && 'updatedByUid' in next
+        && next.updatedByUid is string
+        && isActiveAccountById(next.updatedByUid)
+        && next.wilayah == prev.wilayah
+        && next.diff(prev).affectedKeys().hasOnly([
+          'currentStage', 'status', 'escalationLog', 'tanggapan', 'tanggapanResmi',
+          'progresPersen', 'updatedByUid', 'updatedByName', 'updatedByRole', 'updatedAt'
+        ])
+        && (
+          (
+            prev.currentStage == 'KORWIL'
+            && next.currentStage == 'KORCAM'
+            && next.status == 'MENUNGGU_KORCAM'
+            && accountHasRoleById(next.updatedByUid, ['tim_sukses', 'korwil', 'admin', 'super_admin', 'superadmin', 'zuper_admin', 'zuperadmin'])
+          )
+          || (
+            prev.currentStage == 'KORCAM'
+            && next.currentStage == 'ADMIN'
+            && next.status == 'MENUNGGU_ADMIN'
+            && accountHasRoleById(next.updatedByUid, ['kader', 'korcam', 'admin', 'super_admin', 'superadmin', 'zuper_admin', 'zuperadmin'])
+          )
+          || (
+            prev.currentStage == 'ADMIN'
+            && next.currentStage == 'SUPERADMIN'
+            && next.status == 'MENUNGGU_SUPERADMIN'
+            && accountHasRoleById(next.updatedByUid, ['admin', 'super_admin', 'superadmin', 'zuper_admin', 'zuperadmin'])
+          )
+          || (
+            prev.currentStage == 'SUPERADMIN'
+            && next.currentStage == 'SELESAI'
+            && next.status == 'SELESAI'
+            && accountHasRoleById(next.updatedByUid, ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin'])
+          )
+          || (
+            accountHasRoleById(next.updatedByUid, ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin'])
+          )
+        );
+    }
+
+    function matchesKorcamWilayah(aspirasiData) {
+      return isRoleKorcam()
+        && 'wilayah' in aspirasiData
+        && aspirasiData.wilayah is map
+        && 'kecamatan' in aspirasiData.wilayah
+        && aspirasiData.wilayah.kecamatan is string
+        && aspirasiData.wilayah.kecamatan.size() > 0
+        && 'kecamatan' in currentUserAccount()
+        && currentUserAccount().kecamatan is string
+        && currentUserAccount().kecamatan.size() > 0
+        && aspirasiData.wilayah.kecamatan == currentUserAccount().kecamatan;
+    }
+
+    function matchesKorwilWilayah(aspirasiData) {
+      return isRoleKorwil()
+        && 'wilayah' in aspirasiData
+        && aspirasiData.wilayah is map
+        && (
+          (
+            'kota' in aspirasiData.wilayah
+            && aspirasiData.wilayah.kota is string
+            && aspirasiData.wilayah.kota.size() > 0
+            && (
+              (
+                'kota' in currentUserAccount()
+                && currentUserAccount().kota is string
+                && currentUserAccount().kota.size() > 0
+                && aspirasiData.wilayah.kota == currentUserAccount().kota
+              )
+              || (
+                'wilayah' in currentUserAccount()
+                && currentUserAccount().wilayah is string
+                && currentUserAccount().wilayah.size() > 0
+                && aspirasiData.wilayah.kota == currentUserAccount().wilayah
+              )
+            )
+          )
+          || (
+            'dapil' in aspirasiData.wilayah
+            && aspirasiData.wilayah.dapil is string
+            && aspirasiData.wilayah.dapil.size() > 0
+            && (
+              (
+                'dapil' in currentUserAccount()
+                && currentUserAccount().dapil is string
+                && currentUserAccount().dapil.size() > 0
+                && aspirasiData.wilayah.dapil == currentUserAccount().dapil
+              )
+              || (
+                'wilayah' in currentUserAccount()
+                && currentUserAccount().wilayah is string
+                && currentUserAccount().wilayah.size() > 0
+                && aspirasiData.wilayah.dapil == currentUserAccount().wilayah
+              )
+            )
+          )
+        );
+    }
+
     // 3. Entity Validation Blueprints
     function isValidVoter(data) {
       return data.keys().hasAll(['uid', 'fullName', 'address', 'region', 'phone', 'email', 'points', 'referralCode', 'createdAt'])
@@ -81,7 +246,7 @@ service cloud.firestore {
     function isValidUserAccount(data) {
       return data.keys().hasAll(['id', 'role', 'nama', 'username'])
         && data.keys().hasOnly([
-          'id', 'role', 'nama', 'username', 'email', 'nik', 'jabatan', 'wilayah',
+          'id', 'role', 'nama', 'username', 'email', 'nik', 'jabatan', 'wilayah', 'dapil',
           'provinsi', 'kota', 'kecamatan', 'kelurahan', 'points',
           'idPegawai', 'divisi', 'tps', 'noHp', 'fotoUrl', 'password',
           'status', 'dibuatPada', 'updatedAt',
@@ -99,6 +264,7 @@ service cloud.firestore {
         && (!('nik' in data) || (data.nik is string && data.nik.size() <= 32))
         && (!('jabatan' in data) || (data.jabatan is string && data.jabatan.size() <= 160))
         && (!('wilayah' in data) || (data.wilayah is string && data.wilayah.size() <= 160))
+        && (!('dapil' in data) || (data.dapil is string && data.dapil.size() <= 120))
         && (!('provinsi' in data) || (data.provinsi is string && data.provinsi.size() <= 120))
         && (!('kota' in data) || (data.kota is string && data.kota.size() <= 120))
         && (!('kecamatan' in data) || (data.kecamatan is string && data.kecamatan.size() <= 120))
@@ -216,6 +382,76 @@ service cloud.firestore {
         && data.region is string && data.region.size() >= 2 && data.region.size() <= 120
         && data.message is string && data.message.size() >= 4 && data.message.size() <= 1500
         && data.createdAt is timestamp;
+    }
+
+    function isValidAspirasiWilayah(w) {
+      return w is map
+        && w.keys().hasOnly(['provinsi', 'kota', 'kecamatan', 'kelurahan', 'dapil', 'alamat'])
+        && (!('provinsi' in w) || (w.provinsi is string && w.provinsi.size() <= 120))
+        && (!('kota' in w) || (w.kota is string && w.kota.size() <= 120))
+        && (!('kecamatan' in w) || (w.kecamatan is string && w.kecamatan.size() <= 120))
+        && (!('kelurahan' in w) || (w.kelurahan is string && w.kelurahan.size() <= 120))
+        && (!('dapil' in w) || (w.dapil is string && w.dapil.size() <= 120))
+        && (!('alamat' in w) || (w.alamat is string && w.alamat.size() <= 300));
+    }
+
+    function isValidTanggapanResmi(t) {
+      return t is map
+        && t.keys().hasOnly(['oleh', 'jabatan', 'waktu', 'pesan', 'progresPersen'])
+        && (!('oleh' in t) || (t.oleh is string && t.oleh.size() <= 120))
+        && (!('jabatan' in t) || (t.jabatan is string && t.jabatan.size() <= 120))
+        && (!('waktu' in t) || (t.waktu is string && t.waktu.size() <= 80))
+        && (!('pesan' in t) || (t.pesan is string && t.pesan.size() <= 1500))
+        && (!('progresPersen' in t) || (t.progresPersen is number && t.progresPersen >= 0 && t.progresPersen <= 100));
+    }
+
+    function isValidAspirasi(data) {
+      return data.keys().hasAll(['createdByUid', 'status', 'wilayah'])
+        && data.keys().hasOnly([
+          'id', 'createdByUid', 'createdByName', 'createdByRole',
+          'kategori', 'judul', 'isi', 'deskripsi', 'pesan', 'lokasi', 'wilayah',
+          'lampiranUrl', 'fotoUrl', 'tanggal', 'currentStage', 'status', 'upvotes',
+          'escalationLog', 'tanggapan', 'tanggapanResmi', 'progresPersen',
+          'updatedByUid', 'updatedByName', 'updatedByRole',
+          'createdAt', 'updatedAt'
+        ])
+        && (!('id' in data) || (data.id is string && isValidId(data.id)))
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 120))
+        && (!('createdByRole' in data) || (data.createdByRole is string && data.createdByRole.size() <= 40))
+        && (!('kategori' in data) || (data.kategori is string && data.kategori.size() <= 80))
+        && (!('judul' in data) || (data.judul is string && data.judul.size() <= 200))
+        && (!('isi' in data) || (data.isi is string && data.isi.size() <= 3000))
+        && (!('deskripsi' in data) || (data.deskripsi is string && data.deskripsi.size() <= 2000))
+        && (!('pesan' in data) || (data.pesan is string && data.pesan.size() <= 2000))
+        && (!('lokasi' in data) || (data.lokasi is string && data.lokasi.size() <= 300))
+        && isValidAspirasiWilayah(data.wilayah)
+        && (!('lampiranUrl' in data) || (data.lampiranUrl is string && data.lampiranUrl.size() <= 350000))
+        && (!('fotoUrl' in data) || (data.fotoUrl is string && data.fotoUrl.size() <= 350000))
+        && (!('tanggal' in data) || (data.tanggal is string && data.tanggal.size() <= 60))
+        && (!('currentStage' in data) || data.currentStage in ['KORWIL', 'KORCAM', 'ADMIN', 'SUPERADMIN', 'SELESAI'])
+        && data.status in [
+          'MENUNGGU_KORWIL', 'MENUNGGU_KORCAM', 'MENUNGGU_ADMIN', 'MENUNGGU_SUPERADMIN',
+          'BARU', 'DIPROSES', 'DITINDAKLANJUTI', 'SELESAI', 'DITOLAK',
+          'Masuk', 'Diproses', 'Selesai'
+        ]
+        && (!('upvotes' in data) || (data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 1000000))
+        && (!('escalationLog' in data) || (
+          data.escalationLog is list
+          && data.escalationLog.size() <= 30
+          && (data.escalationLog.size() == 0 || data.escalationLog[0] is map)
+        ))
+        && (!('tanggapan' in data) || (data.tanggapan is string && data.tanggapan.size() <= 2000))
+        && (!('tanggapanResmi' in data) || (
+          (data.tanggapanResmi is string && data.tanggapanResmi.size() <= 2000)
+          || isValidTanggapanResmi(data.tanggapanResmi)
+        ))
+        && (!('progresPersen' in data) || (data.progresPersen is number && data.progresPersen >= 0 && data.progresPersen <= 100))
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120))
+        && (!('updatedByRole' in data) || (data.updatedByRole is string && data.updatedByRole.size() <= 40))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     function isValidCalegInfo(data) {
@@ -653,7 +889,7 @@ service cloud.firestore {
       allow delete: if isSuperAdmin() && isValidId(claimId);
     }
 
-    // ASPIRATIONS (Owner, SuperAdmin & Panel Manajemen Kampanye)
+    // ASPIRATIONS (Portal Pemilih - Owner, SuperAdmin & Panel Manajemen Kampanye)
     match /aspirations/{aspirationId} {
       allow get: if isValidId(aspirationId);
       allow list: if true;
@@ -662,6 +898,56 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && ((isVerifiedUser() && incoming().uid == request.auth.uid) || isManualVoterId(incoming().uid));
       allow update, delete: if isSuperAdmin() && isValidId(aspirationId);
+    }
+
+    // ASPIRASI ESTAFET BERJENJANG (Relawan -> Korwil -> Korcam -> Admin -> Superadmin -> Selesai)
+    match /aspirasi/{aspirasiId} {
+      // READ: Konsisten dengan model sesi staf (SSO & login manual user_accounts)
+      allow get: if isValidId(aspirasiId);
+      allow list: if true;
+
+      // CREATE: Relawan / user staf aktif input atas nama UID sendiri dengan tahap awal KORWIL
+      allow create: if isValidId(aspirasiId)
+        && isValidAspirasi(incoming())
+        && (
+          (isSignedIn() && incoming().createdByUid == request.auth.uid)
+          || isActiveAccountById(incoming().createdByUid)
+        )
+        && (
+          ('currentStage' in incoming() && incoming().currentStage == 'KORWIL' && incoming().status == 'MENUNGGU_KORWIL')
+          || (!('currentStage' in incoming()) && incoming().status in ['BARU', 'Masuk'])
+        )
+        && (!('createdAt' in incoming()) || incoming().createdAt == request.time)
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+
+      // UPDATE:
+      // - Relawan dilarang mengedit setelah dikirim
+      // - Estafet wajib berurutan sesuai role: Korwil -> Korcam -> Admin -> Superadmin -> Selesai
+      allow update: if isValidId(aspirasiId)
+        && isValidAspirasi(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && (
+          (!('createdAt' in existing()) && !('createdAt' in incoming()))
+          || ('createdAt' in existing() && 'createdAt' in incoming() && incoming().createdAt == existing().createdAt)
+        )
+        && (!('updatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().updatedAt == request.time)
+        && (
+          isValidAspirasiEstafetTransition(existing(), incoming())
+          || isAdminOrSuperAdmin()
+          || (
+            isSignedIn()
+            && (matchesKorcamWilayah(existing()) || matchesKorwilWilayah(existing()))
+            && incoming().wilayah == existing().wilayah
+            && !(existing().status in ['SELESAI', 'Selesai', 'DITOLAK'])
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'tanggapan', 'tanggapanResmi', 'progresPersen',
+              'updatedByUid', 'updatedByName', 'updatedByRole', 'updatedAt'
+            ])
+          )
+        );
+
+      // DELETE: Khusus Superadmin
+      allow delete: if isValidId(aspirasiId) && isRoleSuperAdmin();
     }
 
     // CALEG & PARTY INFO (Non-PII public campaign info, Tim Support Panel Manajemen Kampanye CRUD)

@@ -52,6 +52,7 @@
         "nik": { "type": "string", "maxLength": 32 },
         "jabatan": { "type": "string", "maxLength": 160 },
         "wilayah": { "type": "string", "maxLength": 160 },
+        "dapil": { "type": "string", "maxLength": 120 },
         "provinsi": { "type": "string", "maxLength": 120 },
         "kota": { "type": "string", "maxLength": 120 },
         "kecamatan": { "type": "string", "maxLength": 120 },
@@ -181,6 +182,49 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "voterName", "region", "message", "createdAt"]
+    },
+    "Aspirasi": {
+      "title": "Aspirasi",
+      "description": "Aspirasi warga & laporan lapangan berjenjang estafet (Relawan -> Korwil -> Korcam -> Admin -> Superadmin)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 120 },
+        "createdByRole": { "type": "string", "maxLength": 40 },
+        "kategori": { "type": "string", "maxLength": 80 },
+        "judul": { "type": "string", "maxLength": 200 },
+        "isi": { "type": "string", "maxLength": 3000 },
+        "deskripsi": { "type": "string", "maxLength": 2000 },
+        "pesan": { "type": "string", "maxLength": 2000 },
+        "lokasi": { "type": "string", "maxLength": 300 },
+        "wilayah": { "type": "object" },
+        "lampiranUrl": { "type": "string", "maxLength": 350000 },
+        "fotoUrl": { "type": "string", "maxLength": 350000 },
+        "tanggal": { "type": "string", "maxLength": 60 },
+        "currentStage": {
+          "type": "string",
+          "enum": ["KORWIL", "KORCAM", "ADMIN", "SUPERADMIN", "SELESAI"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "MENUNGGU_KORWIL", "MENUNGGU_KORCAM", "MENUNGGU_ADMIN", "MENUNGGU_SUPERADMIN", "SELESAI",
+            "BARU", "DIPROSES", "DITINDAKLANJUTI", "DITOLAK", "Masuk", "Diproses", "Selesai"
+          ]
+        },
+        "escalationLog": { "type": "array" },
+        "upvotes": { "type": "number" },
+        "tanggapan": { "type": "string", "maxLength": 2000 },
+        "tanggapanResmi": { "type": "string", "maxLength": 2000 },
+        "progresPersen": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedByRole": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdByUid", "status", "wilayah"]
     },
     "CalegInfo": {
       "title": "CalegInfo",
@@ -376,7 +420,11 @@
     },
     "/aspirations/{aspirationId}": {
       "schema": { "$ref": "#/entities/Aspiration" },
-      "description": "Aspirasi pemilih per dapil"
+      "description": "Aspirasi pemilih per dapil (Portal Pemilih)"
+    },
+    "/aspirasi/{aspirasiId}": {
+      "schema": { "$ref": "#/entities/Aspirasi" },
+      "description": "Aspirasi berjenjang sesuai hierarki Relawan -> Korcam -> Korwil -> Admin -> Superadmin"
     },
     "/caleg_info/{infoId}": {
       "schema": { "$ref": "#/entities/CalegInfo" },

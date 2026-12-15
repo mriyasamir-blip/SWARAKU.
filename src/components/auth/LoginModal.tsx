@@ -55,12 +55,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         if (onClose) onClose();
       } else {
         setErrorMsg(
-          result.message || 'Username atau kata sandi tidak sesuai di Server Cloud Database.'
+          result.message || 'Username atau kata sandi tidak sesuai.'
         );
         setLoading(false);
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal menghubungi Server Cloud Database. Periksa koneksi.');
+      setErrorMsg(err?.message || 'Gagal terhubung ke server. Periksa koneksi internet Anda.');
       setLoading(false);
     }
   };

@@ -37,6 +37,7 @@ import {
   Save,
   Headphones,
   FlaskConical,
+  Megaphone,
 } from 'lucide-react';
 import type {
   AccountStatus,
@@ -60,7 +61,12 @@ import { SuperadminView } from './SuperadminView';
 import { EventLocationMap } from '../maps/EventLocationMap';
 import { RealtimeClockBanner } from '../common/RealtimeClockBanner';
 import { isSuperAdminEmail } from '../../services/swarakuFirestore';
-import { AspirasiScreen } from '../mobile/screens/AspirasiScreen';
+import { AspirasiEstafetView } from '../aspirasi/AspirasiEstafetView';
+import {
+  filterAspirasiForRole,
+  subscribeAspirasiEstafet,
+  type AspirasiRecord,
+} from '../../services/aspirasiService';
 import { MonitoringPetaSuaraScreen } from '../mobile/screens/MonitoringPetaSuaraScreen';
 import { DatabaseVotersView } from '../timsukses/DatabaseVotersView';
 import { CommandCenterView } from '../command/CommandCenterView';
@@ -308,6 +314,30 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const [editNoHp, setEditNoHp] = useState(staffUser.noHp || '');
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [aspirasiEstafetRecords, setAspirasiEstafetRecords] = useState<AspirasiRecord[]>([]);
+  const [isLoadingAspirasiEstafet, setIsLoadingAspirasiEstafet] = useState(true);
+  const [aspirasiEstafetError, setAspirasiEstafetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsLoadingAspirasiEstafet(true);
+    const unsub = subscribeAspirasiEstafet(
+      (records) => {
+        setAspirasiEstafetRecords(records);
+        setAspirasiEstafetError(null);
+        setIsLoadingAspirasiEstafet(false);
+      },
+      (errMsg) => {
+        setAspirasiEstafetError(errMsg);
+        setIsLoadingAspirasiEstafet(false);
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const aspirasiScoped = useMemo(
+    () => filterAspirasiForRole(aspirasiEstafetRecords, staffUser, userAccounts),
+    [aspirasiEstafetRecords, staffUser, userAccounts]
+  );
 
   // Supporting Staff & Field Modals
   const [showC1Modal, setShowC1Modal] = useState(false);
@@ -540,6 +570,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     group: NavGroupKey;
     icon: React.ReactNode;
     badge?: string | number;
+    badgeAlert?: boolean;
   }[] = useMemo(() => {
     const items: {
       id: StaffTab;
@@ -548,6 +579,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       group: NavGroupKey;
       icon: React.ReactNode;
       badge?: string | number;
+      badgeAlert?: boolean;
     }[] = [
       {
         id: 'beranda',
@@ -596,6 +628,20 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       badge: scopedVoters.length,
     });
 
+    if (isRelawan) {
+      items.push({
+        id: 'aspirasi',
+        label: 'Sampaikan Aspirasi',
+        shortLabel: 'Aspirasi',
+        group: 'UTAMA',
+        icon: <Megaphone className="w-[17px] h-[17px]" />,
+        badge:
+          aspirasiScoped.mySubmitted.length > 0
+            ? aspirasiScoped.mySubmitted.length
+            : undefined,
+      });
+    }
+
     if (isKorcam) {
       items.push({
         id: 'kelola_relawan',
@@ -639,7 +685,11 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
           shortLabel: 'Aspirasi',
           group: 'OPERASIONAL',
           icon: <MessageSquare className="w-[17px] h-[17px]" />,
-          badge: aspirasiList.length > 0 ? aspirasiList.length : undefined,
+          badge:
+            aspirasiScoped.pendingCount > 0
+              ? aspirasiScoped.pendingCount
+              : undefined,
+          badgeAlert: aspirasiScoped.pendingCount > 0,
         }
       );
     }
@@ -727,7 +777,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     myRelawanCount,
     myKorcamCount,
     myPendingTeamCount,
-    aspirasiList.length,
+    aspirasiScoped.pendingCount,
+    aspirasiScoped.mySubmitted.length,
     userAccounts.length,
     isSuperAdminOnly,
     voterOcrRecords,
@@ -771,9 +822,9 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       const dataUrl = await compressImageToDataUrl(file);
       const ok = await onUploadPhoto(dataUrl);
       if (ok) {
-        onNotify('Foto profil berhasil disimpan ke Cloud dan tersinkron di semua perangkat.');
+        onNotify('Foto profil berhasil disimpan dan diperbarui di semua perangkat.');
       } else {
-        onNotify('Gagal mengunggah foto profil ke Cloud.');
+        onNotify('Gagal mengunggah foto profil. Silakan coba lagi.');
       }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Gagal memproses gambar.');
@@ -797,7 +848,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     setIsSyncingProfile(true);
     try {
       await onRefreshProfile();
-      onNotify('Data profil terbaru telah disinkronkan dari Cloud.');
+      onNotify('Data profil terbaru berhasil dimuat.');
     } finally {
       setIsSyncingProfile(false);
     }
@@ -925,8 +976,10 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                       <span
                         className={`text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md shrink-0 ${
                           active
-                            ? 'bg-white/15 text-white'
-                            : 'bg-slate-100 text-slate-600 border border-[#E2E8F0]'
+                            ? 'bg-white/20 text-white'
+                            : item.badgeAlert
+                              ? 'bg-blue-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-600 border border-[#E2E8F0]'
                         }`}
                       >
                         {formatSidebarBadge(item.badge)}
@@ -1076,8 +1129,10 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                           <span
                             className={`text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md shrink-0 ${
                               active
-                                ? 'bg-white/15 text-white'
-                                : 'bg-slate-100 text-slate-700 border border-[#E2E8F0]'
+                                ? 'bg-white/20 text-white'
+                                : item.badgeAlert
+                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  : 'bg-slate-100 text-slate-700 border border-[#E2E8F0]'
                             }`}
                           >
                             {formatSidebarBadge(item.badge)}
@@ -1760,15 +1815,15 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
             </div>
           )}
 
-          {/* 8. ASPIRASI WARGA */}
-          {activeTab === 'aspirasi' && canAccessFieldOps && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-              <AspirasiScreen
-                aspirasiList={aspirasiList}
-                onSubmitAspirasi={onSubmitAspirasi}
-                onUpvoteAspirasi={onUpvoteAspirasi}
-              />
-            </div>
+          {/* 8. ASPIRASI ESTAFET BERJENJANG (Relawan -> Korwil -> Korcam -> Admin -> Superadmin) */}
+          {activeTab === 'aspirasi' && (
+            <AspirasiEstafetView
+              staffUser={staffUser}
+              scopedData={aspirasiScoped}
+              isLoading={isLoadingAspirasiEstafet}
+              errorMessage={aspirasiEstafetError}
+              onNotify={onNotify}
+            />
           )}
 
           {/* 9. OPERASI LAPANGAN */}
@@ -2189,7 +2244,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                     className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className={`w-4 h-4 ${isSyncingProfile ? 'animate-spin' : ''}`} />
-                    <span>Sinkronkan Ulang dari Cloud</span>
+                    <span>Muat Ulang Data Profil</span>
                   </button>
 
                   <button

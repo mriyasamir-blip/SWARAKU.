@@ -150,7 +150,7 @@ export const ScanKtpOcrModal: React.FC<ScanKtpOcrModalProps> = ({
       ]);
 
       setPreviewUrl(ocrImageDataUrl);
-      setScanStageText('Gemini AI sedang membaca NIK, Nama, TTL, Alamat, Kelurahan & Kecamatan...');
+      setScanStageText('Sedang membaca NIK, Nama, TTL, Alamat, Kelurahan & Kecamatan...');
 
       const response = await fetch('/api/ocr/ktp', {
         method: 'POST',
@@ -344,7 +344,7 @@ export const ScanKtpOcrModal: React.FC<ScanKtpOcrModalProps> = ({
                     <div className="bg-slate-950/80 border border-emerald-400/40 rounded-xl px-3.5 py-2 max-w-xs">
                       <p className="text-xs font-extrabold text-emerald-300 flex items-center justify-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Memindai KTP dengan AI OCR...</span>
+                        <span>Sedang Memindai e-KTP...</span>
                       </p>
                       <p className="text-[11px] text-slate-200 mt-0.5 leading-snug">
                         {scanStageText}

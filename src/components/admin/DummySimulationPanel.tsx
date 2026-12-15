@@ -174,7 +174,7 @@ export const DummySimulationPanel: React.FC<DummySimulationPanelProps> = ({
       const msg =
         err instanceof Error
           ? err.message
-          : 'Terjadi kendala saat menyimpan data dummy ke Cloud Firestore.';
+          : 'Terjadi kendala saat menyimpan data simulasi.';
       setErrorMessage(msg);
       onNotify?.(msg);
     } finally {
@@ -205,7 +205,7 @@ export const DummySimulationPanel: React.FC<DummySimulationPanelProps> = ({
       onNotify?.(msg);
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Gagal menghapus data dummy dari Cloud Firestore.';
+        err instanceof Error ? err.message : 'Gagal menghapus data simulasi.';
       setErrorMessage(msg);
       onNotify?.(msg);
     } finally {
@@ -486,7 +486,7 @@ export const DummySimulationPanel: React.FC<DummySimulationPanelProps> = ({
               </h3>
               {isAccountsAlreadyCreated ? (
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold">
-                  Aktif di Cloud ({activeDummyAccounts.length} Akun)
+                  Aktif di Sistem ({activeDummyAccounts.length} Akun)
                 </span>
               ) : (
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-extrabold">
@@ -679,7 +679,7 @@ export const DummySimulationPanel: React.FC<DummySimulationPanelProps> = ({
                     <code className="px-1 py-0.5 rounded bg-slate-100 font-mono font-bold">
                       isDummy: true
                     </code>{' '}
-                    dari Cloud Firestore secara bertahap (400 data/batch):
+                    dari database sistem secara bertahap (400 data/batch):
                   </p>
                 </div>
               </div>

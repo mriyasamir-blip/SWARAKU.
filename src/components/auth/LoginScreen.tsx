@@ -54,13 +54,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         setIsLoading(false);
       } else {
         setErrorMessage(
-          result.message || 'Username atau kata sandi tidak sesuai di Server Cloud Database.'
+          result.message || 'Username atau kata sandi tidak sesuai.'
         );
         setIsLoading(false);
       }
     } catch (err: any) {
       setErrorMessage(
-        err?.message || 'Gagal menghubungi Server Cloud Database. Periksa koneksi internet.'
+        err?.message || 'Gagal terhubung ke server. Periksa koneksi internet Anda.'
       );
       setIsLoading(false);
     }
@@ -189,7 +189,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <div className="mt-5 text-center space-y-1">
         <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Sistem Terenkripsi SSL 256-Bit · Cloud Firestore Sync</span>
+          <span>Sistem Terenkripsi SSL 256-Bit · Data Tersimpan Otomatis</span>
         </div>
         <p className="text-[10px] text-slate-400">
           Sistem Pemenangan Pemilu Terintegrasi SWARAKU · Multi-Browser & Multi-Device

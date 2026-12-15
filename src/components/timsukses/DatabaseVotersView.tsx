@@ -424,7 +424,7 @@ export const DatabaseVotersView: React.FC<DatabaseVotersViewProps> = ({
                 className="px-3.5 py-2.5 bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 border border-cyan-400/30 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${isSyncingCloud ? 'animate-spin' : ''}`} />
-                <span>{isSyncingCloud ? 'Menyinkronkan...' : 'Sinkron Cloud'}</span>
+                <span>{isSyncingCloud ? 'Memperbarui...' : 'Perbarui Data'}</span>
               </button>
             )}
 

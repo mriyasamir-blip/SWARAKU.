@@ -196,7 +196,7 @@ export const RegisterVoterScreen: React.FC<RegisterVoterScreenProps> = ({
             disabled={submitting}
             className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-bold text-sm shadow-sm transition-colors cursor-pointer"
           >
-            {submitting ? 'Menyimpan Data ke Cloud...' : 'Simpan & Masuk ke Dashboard'}
+            {submitting ? 'Menyimpan Data...' : 'Simpan & Masuk ke Dashboard'}
           </button>
         </form>
       </div>

@@ -434,7 +434,7 @@ export const CommandRegistView: React.FC<CommandRegistViewProps> = ({
       onNotify('Scan OCR selesai — periksa kembali 16 digit NIK sebelum menyimpan.');
     } else {
       setOcrNoticeBanner(
-        'Data e-KTP berhasil dipindai via Gemini OCR dan terisi otomatis. Periksa kembali atau edit manual sebelum menyimpan.'
+        'Data e-KTP berhasil dipindai dan terisi otomatis. Periksa kembali atau edit manual sebelum menyimpan.'
       );
       onNotify(`Scan KTP berhasil: ${result.nama || extractedNik}. Silakan verifikasi & simpan.`);
     }
@@ -648,7 +648,7 @@ export const CommandRegistView: React.FC<CommandRegistViewProps> = ({
 
       const saved = await onAddUser(newAcc);
       if (saved === false) {
-        setFormError('Gagal menyimpan akun ke Cloud Database. Silakan coba lagi.');
+        setFormError('Gagal menyimpan akun. Silakan coba lagi.');
         setIsSubmitting(false);
         return;
       }

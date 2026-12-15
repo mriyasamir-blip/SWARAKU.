@@ -83,7 +83,7 @@ export const MonitoringKaderView: React.FC<MonitoringKaderViewProps> = ({ onNoti
       (err) => {
         setLoading(false);
         setErrorMsg(
-          err.message || 'Gagal menyambungkan listener real-time ke koleksi kader_locations.'
+          err.message || 'Gagal memuat pembaruan lokasi GPS Kader secara langsung.'
         );
       }
     );
@@ -113,7 +113,7 @@ export const MonitoringKaderView: React.FC<MonitoringKaderViewProps> = ({ onNoti
       const message =
         err instanceof Error ? err.message : 'Gagal menyegarkan data lokasi Kader.';
       setErrorMsg(message);
-      onNotify?.('Gagal menyegarkan data GPS Kader dari Firestore.');
+      onNotify?.('Gagal memuat ulang data lokasi GPS Kader.');
     } finally {
       setRefreshing(false);
     }
@@ -242,8 +242,7 @@ export const MonitoringKaderView: React.FC<MonitoringKaderViewProps> = ({ onNoti
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Pemantauan posisi GPS langsung lintas perangkat dari koleksi Cloud Firestore{' '}
-            <span className="font-mono text-slate-700">kader_locations</span>.
+            Pemantauan posisi GPS langsung lintas perangkat untuk seluruh tim lapangan.
           </p>
         </div>
 
@@ -424,7 +423,7 @@ export const MonitoringKaderView: React.FC<MonitoringKaderViewProps> = ({ onNoti
       {/* Tabel / Daftar Real-Time Lokasi Kader */}
       {loading ? (
         <div className="p-8 text-center text-xs text-slate-500">
-          Memuat data real-time dari Firestore...
+          Memuat data lokasi terbaru...
         </div>
       ) : filteredRecords.length === 0 ? (
         <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 space-y-1.5">

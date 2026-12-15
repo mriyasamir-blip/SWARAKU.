@@ -593,7 +593,7 @@ export const UserRoleManagementView: React.FC<UserRoleManagementViewProps> = ({
       setFormError(
         err instanceof Error
           ? err.message
-          : 'Gagal menyimpan akun ke server Cloud Database.'
+          : 'Gagal menyimpan akun. Periksa koneksi internet dan coba lagi.'
       );
     } finally {
       setIsSavingUser(false);
@@ -854,7 +854,7 @@ export const UserRoleManagementView: React.FC<UserRoleManagementViewProps> = ({
                 <RefreshCw
                   className={`w-3.5 h-3.5 text-cyan-300 ${isRefreshingUsers ? 'animate-spin' : ''}`}
                 />
-                <span className="hidden sm:inline">Refresh Cloud</span>
+                <span className="hidden sm:inline">Muat Ulang</span>
               </button>
             )}
 

@@ -236,10 +236,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 onClick={onTriggerCloudSync}
                 disabled={isSyncingCloud}
                 className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-                title="Sinkronkan database Cloud Firestore ke seluruh perangkat (HP & Laptop)"
+                title="Perbarui data terbaru di seluruh perangkat"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncingCloud ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isSyncingCloud ? 'Sinkron Cloud...' : 'Sinkron Cloud'}</span>
+                <span className="hidden sm:inline">{isSyncingCloud ? 'Memperbarui...' : 'Perbarui Data'}</span>
               </button>
             )}
 

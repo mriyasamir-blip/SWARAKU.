@@ -122,7 +122,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }
     } catch (err) {
       setLocalError(
-        err instanceof Error ? err.message : 'Terjadi kendala koneksi ke Cloud Server.'
+        err instanceof Error ? err.message : 'Terjadi kendala koneksi ke server. Silakan coba lagi.'
       );
     } finally {
       setLocalBusy(false);
@@ -167,7 +167,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }
     } catch (err) {
       setLocalError(
-        err instanceof Error ? err.message : 'Terjadi kendala koneksi ke Cloud Server.'
+        err instanceof Error ? err.message : 'Terjadi kendala koneksi ke server. Silakan coba lagi.'
       );
     } finally {
       setLocalBusy(false);
@@ -259,7 +259,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }
     } catch (err) {
       setLocalError(
-        err instanceof Error ? err.message : 'Gagal mengirim pendaftaran akun ke Cloud Database.'
+        err instanceof Error ? err.message : 'Gagal mengirim pendaftaran akun. Silakan coba lagi.'
       );
     } finally {
       setLocalBusy(false);
@@ -759,7 +759,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   >
                     <LogIn className="w-4 h-4 shrink-0" />
                     <span>
-                      {busy ? 'Memverifikasi di Cloud...' : 'Masuk ke Portal Tim Support'}
+                      {busy ? 'Memverifikasi akun...' : 'Masuk ke Portal Tim Support'}
                     </span>
                   </button>
                 </form>
@@ -919,7 +919,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           <div className="flex items-start gap-2.5 text-xs text-slate-600">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <span>
-              Akses diverifikasi melalui Whitelist Cloud Database. Hanya akun berstatus Aktif yang dapat masuk.
+              Hanya akun resmi berstatus Aktif yang dapat masuk ke sistem.
             </span>
           </div>
         </div>

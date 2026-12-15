@@ -270,7 +270,7 @@ export const FormInputVoterPetaModal: React.FC<FormInputVoterPetaModalProps> = (
                 </div>
                 <div>
                   <span className="font-bold text-emerald-950 block text-xs">Punya Foto Fisik e-KTP?</span>
-                  <span className="text-[10px] text-emerald-700">Gunakan OCR AI Kamera untuk auto-fill data</span>
+                  <span className="text-[10px] text-emerald-700">Gunakan kamera pindai e-KTP untuk isi data otomatis</span>
                 </div>
               </div>
               <button

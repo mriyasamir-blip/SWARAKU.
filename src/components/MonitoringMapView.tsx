@@ -488,7 +488,7 @@ export const MonitoringMapView: React.FC<MonitoringMapViewProps> = ({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
             </span>
-            <span>Real-Time Firestore Live Location</span>
+            <span>Pemantauan Lokasi Langsung</span>
           </div>
           <h2 className="text-xl font-black text-slate-900 tracking-tight">
             Monitoring Relawan &amp; Tim Lapangan

@@ -54,7 +54,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
   }>>([
     {
       sender: 'assistant',
-      text: 'Halo! Saya AI Asisten Pengecekan TPS dengan fitur Gemini Function Calling.\n\nSebutkan atau ketik 16 digit NIK e-KTP Anda (atau nama pemilih), dan AI akan otomatis mengekstrak NIK serta memanggil fungsi cari_lokasi_tps(nik) ke database DPT.',
+      text: 'Halo! Silakan masukkan 16 digit NIK e-KTP atau nama pemilih.\n\nSistem akan langsung mencocokkan NIK Anda dengan data DPT KPU dan menampilkan lokasi TPS Anda secara otomatis.',
     },
   ]);
 
@@ -81,7 +81,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Gagal memproses AI');
+        throw new Error(data.error || 'Gagal memproses pencarian TPS');
       }
 
       setAiMessages((prev) => [
@@ -155,11 +155,11 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
                   Pengecekan Lokasi TPS &amp; DPT
                 </h2>
                 <span className="text-[10px] font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded-full border border-teal-200">
-                  Gemini AI
+                  Otomatis
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Didukung AI Function Calling <code className="text-teal-700 font-mono font-bold">cari_lokasi_tps(nik)</code>
+                Pencarian cepat lokasi TPS berdasarkan NIK atau nama pemilih
               </p>
             </div>
           </div>
@@ -183,7 +183,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-            <span>Tanya AI (Function Calling)</span>
+            <span>Pencarian Cerdas</span>
           </button>
           <button
             type="button"
@@ -216,9 +216,9 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
                     }`}
                   >
                     {m.functionCalled && (
-                      <div className="mb-1.5 p-1.5 rounded-lg bg-teal-50 border border-teal-200 text-[10px] text-teal-900 font-mono flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-teal-600 shrink-0" />
-                        <span>Function called: cari_lokasi_tps({JSON.stringify(m.functionArgs || {})})</span>
+                      <div className="mb-1.5 p-1.5 rounded-lg bg-teal-50 border border-teal-200 text-[10px] text-teal-900 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                        <span>Data ditemukan pada database DPT</span>
                       </div>
                     )}
                     <div className="whitespace-pre-wrap">{m.text}</div>
@@ -250,7 +250,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
                                 statusDpt: 'Terdaftar KPU',
                                 noHp: m.tpsData.noHp || '',
                                 statusPendukung: 'Pendukung Pasti',
-                                waktuVerifikasi: 'AI Verified',
+                                waktuVerifikasi: 'Terverifikasi DPT',
                               });
                               setSavedSuccess(true);
                               setTimeout(() => setSavedSuccess(false), 2000);
@@ -269,7 +269,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
               {aiLoading && (
                 <div className="p-2.5 bg-white border border-slate-200 rounded-xl text-xs text-teal-800 flex items-center gap-2 font-medium">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-600" />
-                  <span>AI mengekstrak NIK &amp; mencari data TPS di database...</span>
+                  <span>Sedang mencari data NIK &amp; lokasi TPS...</span>
                 </div>
               )}
             </div>
@@ -311,7 +311,7 @@ export const AutoCekNikModal: React.FC<AutoCekNikModalProps> = ({
                 type="text"
                 value={aiInput}
                 onChange={(e) => setAiInput(e.target.value)}
-                placeholder="Ketik NIK 16 digit atau tanya AI..."
+                placeholder="Ketik 16 digit NIK atau nama pemilih..."
                 className="flex-1 px-3.5 py-2.5 bg-slate-50 border-2 border-slate-200 rounded-xl text-xs focus:border-teal-500 outline-none"
               />
               <button

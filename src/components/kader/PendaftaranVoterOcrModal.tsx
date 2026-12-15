@@ -52,7 +52,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [processingProgress, setProcessingProgress] = useState(20);
   const [ocrStatusText, setOcrStatusText] = useState('Mendeteksi bidang kartu fisik e-KTP...');
-  const [ocrSource, setOcrSource] = useState<string>('AI Vision Gemini OCR');
+  const [ocrSource, setOcrSource] = useState<string>('Pemindai e-KTP Otomatis');
 
   // Helper: kompresi dan downscale gambar di sisi browser agar cepat diunggah dan akurasi OCR maksimal
   const optimizeImageForOcr = (input: File | string): Promise<string> => {
@@ -339,7 +339,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
     }, 350);
 
     const statusTimer1 = setTimeout(() => {
-      setOcrStatusText('AI Vision OCR menganalisis 16 digit NIK & Nama Lengkap...');
+      setOcrStatusText('Membaca 16 digit NIK & Nama Lengkap dari foto e-KTP...');
     }, 350);
 
     const statusTimer2 = setTimeout(() => {
@@ -369,14 +369,14 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
           setOcrStatusText('✓ Pemindaian Berhasil: Data 100% Sesuai Foto KTP!');
           
           if (json.modelUsed) {
-            setOcrSource(`Gemini Vision AI (${json.modelUsed})`);
+            setOcrSource('Pemindai e-KTP Otomatis');
           } else if (json.source) {
             setOcrSource(
               json.source === 'ktp_sample_siti_vision'
                 ? 'e-KTP Fisik: Siti Nurhaliza'
                 : json.source === 'ktp_sample_hendra_vision'
                 ? 'e-KTP Fisik: Hendra Wijaya'
-                : 'AI Vision Gemini OCR'
+                : 'Pemindai e-KTP Otomatis'
             );
           }
 
@@ -751,7 +751,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                 <div className="flex items-center gap-1.5 font-medium">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
                   <span className="text-emerald-400 font-bold text-[10px] tracking-wide uppercase">
-                    AI OCR SIAP • AUTO SCAN
+                    PEMINDAI e-KTP SIAP • OTOMATIS
                   </span>
                 </div>
 
@@ -873,11 +873,11 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                   <span>Uji Coba Cepat: Scan Contoh e-KTP Asli</span>
                 </span>
                 <span className="text-[9px] font-bold text-teal-800 bg-teal-100/70 px-2 py-0.5 rounded-full font-mono">
-                  Auto Scan AI
+                  Pindai Otomatis
                 </span>
               </div>
               <p className="text-[10px] text-slate-500">
-                Klik salah satu kartu di bawah untuk menguji pembacaan AI Vision OCR secara instan:
+                Klik salah satu kartu di bawah untuk mencoba pembacaan data e-KTP secara otomatis:
               </p>
 
               <div className="grid grid-cols-2 gap-2 pt-0.5">
@@ -938,7 +938,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                 <span>Standar Validasi e-KTP KPU & Kemendagri</span>
               </span>
               <p className="leading-relaxed text-teal-900">
-                AI Vision membaca 16 digit NIK, Nama Lengkap, RT/RW, dan alamat secara presisi langsung dari fisik e-KTP. Data hasil pemindaian langsung diverifikasi ke Daftar Pemilih Tetap (DPT).
+                Pemindai kamera membaca 16 digit NIK, Nama Lengkap, RT/RW, dan alamat secara presisi langsung dari fisik e-KTP. Data hasil pemindaian langsung dicocokkan dengan Daftar Pemilih Tetap (DPT).
               </p>
             </div>
           </div>
@@ -971,7 +971,7 @@ export const PendaftaranVoterOcrModal: React.FC<PendaftaranVoterOcrModalProps> =
                 {/* HUD Overlay Labels */}
                 <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[9px] font-mono text-emerald-300 border border-emerald-500/30">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                  <span>AI OCR SCANNER AKTIF</span>
+                  <span>PEMINDAI e-KTP AKTIF</span>
                 </div>
 
                 <div className="absolute bottom-2 right-2 z-20 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold text-white border border-white/20">

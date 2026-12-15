@@ -7,6 +7,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   addDoc,
   setDoc,
   updateDoc,
@@ -72,11 +73,49 @@ interface FirestoreErrorInfo {
   };
 }
 
+let quotaWarningLogged = false;
+
+export function isFirestoreQuotaError(error: unknown): boolean {
+  if (!error) return false;
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '').toLowerCase()
+      : '';
+  const msg = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return (
+    code === 'resource-exhausted' ||
+    msg.includes('quota limit exceeded') ||
+    msg.includes('quota exceeded') ||
+    msg.includes('free daily read units') ||
+    msg.includes('free daily write units') ||
+    msg.includes('resource-exhausted')
+  );
+}
+
+export function notifyFirestoreQuotaExceeded(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('firestore-quota-exceeded'));
+  }
+  if (!quotaWarningLogged) {
+    quotaWarningLogged = true;
+    console.warn(
+      '[Firestore] Kuota baca/tulis harian paket gratis telah tercapai. Aplikasi beralih ke mode cache lokal hingga kuota reset (midnight Pacific) atau database ditingkatkan.'
+    );
+  }
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
 ): never {
+  if (isFirestoreQuotaError(error)) {
+    notifyFirestoreQuotaExceeded();
+    throw new Error(
+      'Kuota harian database Firestore telah tercapai. Menampilkan data cache lokal; kuota akan reset besok (00:00 waktu Pasifik).'
+    );
+  }
+
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -544,24 +583,83 @@ export async function updateVoterProfile(
 // SUBSCRIPTIONS (VOTERS & SHARED)
 // ==========================================
 
-export function subscribeEvents(
-  onData: (items: CampaignEventDoc[]) => void,
+const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function readPublicCache<T>(cacheKey: string): { items: T[]; fresh: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(cacheKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; items?: T[] };
+    if (!Array.isArray(parsed.items)) return null;
+    const fresh = typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt < PUBLIC_CACHE_TTL_MS;
+    return { items: parsed.items, fresh };
+  } catch {
+    return null;
+  }
+}
+
+function writePublicCache<T>(cacheKey: string, items: T[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), items }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadPublicCollectionOnce<T>(
+  path: string,
+  cacheKey: string,
+  onData: (items: T[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
-  const path = 'events';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
-  return onSnapshot(
-    q,
-    (snap) => {
-      onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CampaignEventDoc, 'id'>) })));
-    },
-    (error) => {
+  let active = true;
+  const cached = readPublicCache<T>(cacheKey);
+  if (cached) {
+    onData(cached.items);
+    if (cached.fresh) {
+      return () => {
+        active = false;
+      };
+    }
+  }
+
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(50));
+  getDocs(q)
+    .then((snap) => {
+      if (!active) return;
+      const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as T);
+      writePublicCache(cacheKey, items);
+      onData(items);
+    })
+    .catch((error) => {
+      if (!active) return;
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (e) {
         if (onError && e instanceof Error) onError(e);
       }
-    }
+    });
+
+  return () => {
+    active = false;
+  };
+}
+
+export function subscribeEvents(
+  onData: (items: CampaignEventDoc[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  return loadPublicCollectionOnce<CampaignEventDoc>(
+    'events',
+    'swaraku_public_events_v1',
+    onData,
+    onError
   );
 }
 
@@ -569,20 +667,11 @@ export function subscribeRewards(
   onData: (items: RewardDoc[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
-  const path = 'rewards';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
-  return onSnapshot(
-    q,
-    (snap) => {
-      onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<RewardDoc, 'id'>) })));
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (e) {
-        if (onError && e instanceof Error) onError(e);
-      }
-    }
+  return loadPublicCollectionOnce<RewardDoc>(
+    'rewards',
+    'swaraku_public_rewards_v1',
+    onData,
+    onError
   );
 }
 
@@ -590,20 +679,11 @@ export function subscribeCalegInfo(
   onData: (items: CalegInfoDoc[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
-  const path = 'caleg_info';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
-  return onSnapshot(
-    q,
-    (snap) => {
-      onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CalegInfoDoc, 'id'>) })));
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (e) {
-        if (onError && e instanceof Error) onError(e);
-      }
-    }
+  return loadPublicCollectionOnce<CalegInfoDoc>(
+    'caleg_info',
+    'swaraku_public_caleg_info_v1',
+    onData,
+    onError
   );
 }
 
@@ -793,7 +873,7 @@ export function subscribeAllVoters(
   onError?: (err: Error) => void
 ): Unsubscribe {
   const path = 'voters';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
   return onSnapshot(
     q,
     (snap) => {
@@ -803,6 +883,10 @@ export function subscribeAllVoters(
       onData(loyaltyVoters);
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (e) {
@@ -817,13 +901,17 @@ export function subscribeActivityLogs(
   onError?: (err: Error) => void
 ): Unsubscribe {
   const path = 'activity_logs';
-  const q = query(collection(db, path), orderBy('timestamp', 'desc'), limit(200));
+  const q = query(collection(db, path), orderBy('timestamp', 'desc'), limit(100));
   return onSnapshot(
     q,
     (snap) => {
       onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ActivityLogDoc, 'id'>) })));
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (e) {
@@ -838,13 +926,17 @@ export function subscribeAllClaims(
   onError?: (err: Error) => void
 ): Unsubscribe {
   const path = 'reward_claims';
-  const q = query(collection(db, path), orderBy('claimedAt', 'desc'), limit(200));
+  const q = query(collection(db, path), orderBy('claimedAt', 'desc'), limit(100));
   return onSnapshot(
     q,
     (snap) => {
       onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<RewardClaimDoc, 'id'>) })));
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (e) {
@@ -859,13 +951,17 @@ export function subscribeAllAspirations(
   onError?: (err: Error) => void
 ): Unsubscribe {
   const path = 'aspirations';
-  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
   return onSnapshot(
     q,
     (snap) => {
       onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AspirationDoc, 'id'>) })));
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       try {
         handleFirestoreError(error, OperationType.LIST, path);
       } catch (e) {

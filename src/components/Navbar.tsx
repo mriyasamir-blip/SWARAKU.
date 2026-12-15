@@ -142,10 +142,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={onTriggerCloudSync}
                 disabled={isSyncingCloud}
                 className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-                title="Sinkronkan database Cloud Real-Time ke seluruh perangkat (HP & Laptop)"
+                title="Perbarui data terbaru di seluruh perangkat (HP & Laptop)"
               >
                 <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isSyncingCloud ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">{isSyncingCloud ? 'Sinkron...' : 'Cloud Sync'}</span>
+                <span className="hidden sm:inline">{isSyncingCloud ? 'Memperbarui...' : 'Perbarui Data'}</span>
               </button>
             )}
 

@@ -531,7 +531,7 @@ export const FieldRoleDashboard: React.FC<FieldRoleDashboardProps> = ({
             className="min-h-[48px] px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
           >
             <SearchCheck className="w-4 h-4 text-cyan-600 shrink-0" />
-            <span className="truncate">Cek DPT AI</span>
+            <span className="truncate">Cek DPT &amp; TPS</span>
           </button>
 
           <button

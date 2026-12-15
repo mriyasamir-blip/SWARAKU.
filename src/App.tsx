@@ -290,15 +290,16 @@ export default function App() {
     return (params.get('ref') || '').toUpperCase();
   });
 
-  // Google Maps Case A Quota Exceeded Top Banner State
+  // Google Maps & Firestore Quota Exceeded Top Banner State
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [firestoreQuotaExceeded, setFirestoreQuotaExceeded] = useState(false);
+  const [firestoreQuotaDismissed, setFirestoreQuotaDismissed] = useState(false);
 
   // Inline Toast Banner State
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const loggedLoginForUidRef = useRef<string | null>(null);
   const syncedSelfVoterUidRef = useRef<string | null>(null);
-  const syncedCloudLoyaltyRef = useRef<Set<string>>(new Set());
 
   const notify = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -306,11 +307,16 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 4000);
   }, []);
 
-  // Listen to Google Maps API quota/auth errors globally
+  // Listen to Google Maps & Firestore API quota/auth errors globally
   useEffect(() => {
-    const handleQuota = () => setMapsQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', handleQuota);
-    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
+    const handleMapsQuota = () => setMapsQuotaExceeded(true);
+    const handleFirestoreQuota = () => setFirestoreQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleMapsQuota);
+    window.addEventListener('firestore-quota-exceeded', handleFirestoreQuota);
+    return () => {
+      window.removeEventListener('gmp-quota-exceeded', handleMapsQuota);
+      window.removeEventListener('firestore-quota-exceeded', handleFirestoreQuota);
+    };
   }, []);
 
   // Refresh saved Staff Profile from Cloud Firestore on mount
@@ -426,12 +432,6 @@ export default function App() {
   useEffect(() => {
     if (!staffUser) return;
 
-    fetchUsersFromCloud()
-      .then((list) => {
-        if (list.length > 0) setUserAccounts(list);
-      })
-      .catch(() => {});
-
     const unsubAccounts = subscribeToCloudUserAccounts((cloudList) => {
       if (cloudList.length > 0) {
         setUserAccounts(cloudList);
@@ -469,7 +469,7 @@ export default function App() {
     };
   }, [staffUser?.id, notify]);
 
-  // 5b. When Superadmin Google SSO is active in Staff Portal, mirror all registered Loyalty/Manual voters to Peta Suara
+  // 5b. When Superadmin Google SSO is active in Staff Portal, view registered Loyalty/Manual voters in Peta Suara (read-only, no write-in-snapshot)
   useEffect(() => {
     if (
       !staffUser ||
@@ -483,13 +483,6 @@ export default function App() {
 
     const unsubAll = subscribeAllVoters((allVoters) => {
       setRegisteredLoyaltyVoters(allVoters);
-      allVoters.forEach((v) => {
-        const sig = `${v.uid}|${v.fullName}|${v.region}|${v.address}|${v.phone}`;
-        if (!syncedCloudLoyaltyRef.current.has(sig)) {
-          syncedCloudLoyaltyRef.current.add(sig);
-          syncLoyaltyVoterToPetaSuara(v).catch(() => {});
-        }
-      });
     });
 
     return () => unsubAll();
@@ -701,7 +694,7 @@ export default function App() {
   const handleAddStaffUser = async (user: UserAccount): Promise<boolean> => {
     const res = await createUserOnCloud(user);
     if (res.success) {
-      notify(res.message || `Akun ${user.nama} berhasil dibuat di Cloud.`);
+      notify(res.message || `Akun ${user.nama} berhasil dibuat.`);
       const fresh = await fetchUsersFromCloud();
       setUserAccounts(fresh);
       return true;
@@ -722,7 +715,7 @@ export default function App() {
         localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(updatedSelf));
       }
     } else {
-      notify('Gagal memperbarui data akun di Cloud.');
+      notify('Gagal memperbarui data akun.');
     }
     return ok;
   };
@@ -730,7 +723,7 @@ export default function App() {
   const handleDeleteStaffUser = async (userId: string): Promise<boolean> => {
     const ok = await deleteUserOnCloud(userId);
     if (ok) {
-      notify('Akun pengguna berhasil dihapus dari Cloud.');
+      notify('Akun pengguna berhasil dihapus.');
       setUserAccounts((prev) => prev.filter((u) => u.id !== userId));
     } else {
       notify('Gagal menghapus akun pengguna.');
@@ -782,14 +775,14 @@ export default function App() {
   const handleRefreshStaffUsers = async () => {
     const fresh = await fetchUsersFromCloud();
     setUserAccounts(fresh);
-    notify('Daftar akun disinkronkan dari Cloud.');
+    notify('Daftar akun terbaru berhasil dimuat.');
   };
 
   // Campaign Operational Handlers for Admin & Superadmin Modules
   const handleSaveVoterOcr = (voter: VoterOcrRecord) => {
     setVoterOcrRecords((prev) => [voter, ...prev.filter((v) => v.nik !== voter.nik)]);
     saveVoterToCloud(voter).catch(() => {});
-    notify(`Data voter "${voter.nama}" disimpan ke Cloud Firestore.`);
+    notify(`Data pemilih "${voter.nama}" berhasil disimpan.`);
   };
 
   const handleSaveTimSukses = (ts: TimSuksesWilayahRecord) => {
@@ -1000,10 +993,10 @@ export default function App() {
     try {
       const res = await migrateLocalDataToCloud();
       notify(
-        `Sinkronisasi Cloud selesai (${res.votersMigrated} voter, ${res.timSuksesMigrated} korwil).`
+        `Pembaruan data selesai (${res.votersMigrated} pemilih, ${res.timSuksesMigrated} korwil).`
       );
     } catch {
-      notify('Sinkronisasi Cloud selesai.');
+      notify('Pembaruan data selesai.');
     } finally {
       setIsSyncingCloud(false);
     }
@@ -1098,6 +1091,37 @@ export default function App() {
     }
   };
 
+  const renderQuotaBanners = () => (
+    <>
+      {mapsQuotaExceeded && <MapsQuotaBanner />}
+      {firestoreQuotaExceeded && !firestoreQuotaDismissed && (
+        <div className="w-full bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2 z-50 relative">
+          <p className="leading-snug flex-1 min-w-[220px]">
+            <strong>Kuota baca harian database Firestore paket gratis telah tercapai.</strong>{' '}
+            Aplikasi menampilkan data cache lokal. Kuota reset otomatis pukul 00:00 waktu Pasifik, atau{' '}
+            <a
+              href="https://console.firebase.google.com/project/winged-pilot-8v7sv/firestore/databases/ai-studio-swaraku-da9abc9d-a1a1-425e-8ac0-159526dcf58c/data?openUpgradeDialog=true"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-bold text-amber-950 hover:text-amber-700"
+            >
+              tingkatkan database di Firebase Console
+            </a>
+            .
+          </p>
+          <button
+            type="button"
+            onClick={() => setFirestoreQuotaDismissed(true)}
+            className="p-1 rounded-lg hover:bg-amber-200/60 text-amber-800 cursor-pointer shrink-0"
+            aria-label="Tutup peringatan kuota"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   // Dedicated Isolated Agent Portal (?mode=agent or #/agent) — NO Website/Apps UI, NO Live Chat Widget
   if (displayMode === 'agent') {
     return <AgentPortalApp />;
@@ -1108,7 +1132,7 @@ export default function App() {
   if (displayMode === 'website') {
     return (
       <>
-        {mapsQuotaExceeded && <MapsQuotaBanner />}
+        {renderQuotaBanners()}
         <LandingWebsiteView
           onOpenApp={(preferredRole) => {
             const targetPortal: LoginPortalTab =
@@ -1137,7 +1161,7 @@ export default function App() {
   if (staffUser) {
     return (
       <>
-        {mapsQuotaExceeded && <MapsQuotaBanner />}
+        {renderQuotaBanners()}
         <StaffPortalApp
           staffUser={staffUser}
           userAccounts={userAccounts}
@@ -1229,7 +1253,7 @@ export default function App() {
   if (!activeVoterUid) {
     return (
       <>
-        {mapsQuotaExceeded && <MapsQuotaBanner />}
+        {renderQuotaBanners()}
         <LoginScreen
           onTimSupportLogin={handleTimSupportLogin}
           onTimSupportGoogleLogin={handleTimSupportGoogleLogin}
@@ -1250,7 +1274,7 @@ export default function App() {
     if (!authUser) {
       return (
         <>
-          {mapsQuotaExceeded && <MapsQuotaBanner />}
+          {renderQuotaBanners()}
           <LoginScreen
             onTimSupportLogin={handleTimSupportLogin}
             onTimSupportGoogleLogin={handleTimSupportGoogleLogin}
@@ -1267,7 +1291,7 @@ export default function App() {
     }
     return (
       <>
-        {mapsQuotaExceeded && <MapsQuotaBanner />}
+        {renderQuotaBanners()}
         <RegisterVoterScreen
           user={authUser}
           initialReferralCode={referralInput}
@@ -1290,7 +1314,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
-      {mapsQuotaExceeded && <MapsQuotaBanner />}
+      {renderQuotaBanners()}
 
       {/* Desktop Left Sidebar (Hidden on mobile) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">

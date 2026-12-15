@@ -10,9 +10,11 @@ import {
   onSnapshot,
   query,
   where,
+  limit,
   Unsubscribe,
 } from 'firebase/firestore';
 import { firestore, auth } from '../lib/firebase';
+import { isFirestoreQuotaError, notifyFirestoreQuotaExceeded } from './swarakuFirestore';
 import {
   VoterOcrRecord,
   FormC1Upload,
@@ -405,126 +407,57 @@ export function subscribeToCloudVoters(
     statusText: 'Mendengarkan perubahan Real-Time Cloud Voters...',
   });
 
-  const primaryCollectionRef = collection(firestore, CLOUD_COLLECTIONS.VOTERS);
-  const legacyVotersQuery = query(
-    collection(firestore, 'voters'),
-    where('statusRegistrasi', '==', 'TERDAFTAR')
-  );
-
-  const primaryMap = new Map<string, { record: VoterOcrRecord; sortTime: number }>();
-  const legacyMap = new Map<string, { record: VoterOcrRecord; sortTime: number }>();
-  let primaryLoaded = false;
-  let legacyLoaded = false;
-
-  const emitMerged = () => {
-    const mergedMap = new Map<string, { record: VoterOcrRecord; sortTime: number }>();
-
-    // Masukkan data historis dari koleksi 'voters' terlebih dahulu
-    legacyMap.forEach((val, key) => {
-      mergedMap.set(key, val);
-    });
-
-    // Prioritaskan data terbaru dari koleksi 'voter_ocr_records'
-    primaryMap.forEach((val, key) => {
-      mergedMap.set(key, val);
-    });
-
-    const entries = Array.from(mergedMap.values());
-    entries.sort((a, b) => b.sortTime - a.sortTime);
-
-    const voters = entries.map((e) => e.record);
-    const needsHealingList = voters.filter((v) => isCoordinateErroneousOrMissing(v));
-
-    // Sinkronkan diam-diam data legacy ke koleksi primary agar semua perangkat konsisten
-    if (primaryLoaded && legacyLoaded) {
-      legacyMap.forEach((val, key) => {
-        if (!primaryMap.has(key) && !legacyMigratingNiks.has(key)) {
-          legacyMigratingNiks.add(key);
-          setDoc(
-            doc(firestore, CLOUD_COLLECTIONS.VOTERS, key),
-            cleanForFirestore({
-              ...val.record,
-              migratedFromLegacy: true,
-              updatedAt: new Date().toISOString(),
-            }),
-            { merge: true }
-          )
-            .catch(() => {
-              legacyMigratingNiks.delete(key);
-            });
-        }
-      });
-    }
-
-    updateSyncState({
-      isConnected: true,
-      totalVotersInCloud: voters.length,
-      statusText: `🟢 Cloud Real-Time Tersinkron (${voters.length} Voter)`,
-    });
-
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(LOCAL_CACHE_KEYS.VOTERS, JSON.stringify(voters));
-      } catch (e) {
-        console.warn('[Cache] LocalStorage cache notice:', e);
-      }
-    }
-
-    onUpdate(voters);
-
-    if (needsHealingList.length > 0) {
-      needsHealingList.slice(0, 5).forEach((v) => {
-        autoHealVoterCoordinates(v);
-      });
-    }
-  };
+  const primaryQuery = query(collection(firestore, CLOUD_COLLECTIONS.VOTERS), limit(1200));
 
   const unsubscribePrimary = onSnapshot(
-    primaryCollectionRef,
+    primaryQuery,
     (snapshot) => {
-      primaryMap.clear();
+      const mergedMap = new Map<string, { record: VoterOcrRecord; sortTime: number }>();
       snapshot.forEach((docSnap) => {
         const mapped = mapDocToVoterOcrRecord(docSnap.id, docSnap.data());
         if (mapped.cleanNik) {
-          primaryMap.set(mapped.cleanNik, {
+          mergedMap.set(mapped.cleanNik, {
             record: mapped.record,
             sortTime: mapped.sortTime,
           });
         }
       });
-      primaryLoaded = true;
-      emitMerged();
+
+      const entries = Array.from(mergedMap.values());
+      entries.sort((a, b) => b.sortTime - a.sortTime);
+      const voters = entries.map((e) => e.record);
+
+      updateSyncState({
+        isConnected: true,
+        totalVotersInCloud: voters.length,
+        statusText: `🟢 Cloud Real-Time Tersinkron (${voters.length} Voter)`,
+      });
+
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(LOCAL_CACHE_KEYS.VOTERS, JSON.stringify(voters));
+        } catch {
+          // ignore localStorage quota
+        }
+      }
+
+      onUpdate(voters);
     },
     (error) => {
-      console.warn('[CloudSync] Firestore voter_ocr_records snapshot notice:', error);
-      if (!legacyLoaded) {
+      if (isFirestoreQuotaError(error)) {
+        notifyFirestoreQuotaExceeded();
         updateSyncState({
           isConnected: false,
-          statusText: '⚠️ Offline / Cloud Sync Tertunda (Menggunakan Cache)',
+          statusText: '⚠️ Kuota Harian Database Tercapai (Mode Cache Lokal)',
         });
-        if (onError) onError(error);
+        return;
       }
-    }
-  );
-
-  const unsubscribeLegacy = onSnapshot(
-    legacyVotersQuery,
-    (snapshot) => {
-      legacyMap.clear();
-      snapshot.forEach((docSnap) => {
-        const mapped = mapDocToVoterOcrRecord(docSnap.id, docSnap.data());
-        if (mapped.cleanNik) {
-          legacyMap.set(mapped.cleanNik, {
-            record: mapped.record,
-            sortTime: mapped.sortTime,
-          });
-        }
+      console.warn('[CloudSync] Firestore voter_ocr_records snapshot notice:', error);
+      updateSyncState({
+        isConnected: false,
+        statusText: '⚠️ Offline / Cloud Sync Tertunda (Menggunakan Cache)',
       });
-      legacyLoaded = true;
-      emitMerged();
-    },
-    (error) => {
-      console.warn('[CloudSync] Firestore legacy voters snapshot notice:', error);
+      if (onError) onError(error);
     }
   );
 
@@ -533,7 +466,6 @@ export function subscribeToCloudVoters(
       activeListenersCount: Math.max(0, syncState.activeListenersCount - 1),
     });
     unsubscribePrimary();
-    unsubscribeLegacy();
   };
 }
 
@@ -543,10 +475,10 @@ export function subscribeToCloudVoters(
 export function subscribeToCloudTimSukses(
   onUpdate: (timSuksesList: TimSuksesWilayahRecord[]) => void
 ): Unsubscribe {
-  const tsCollectionRef = collection(firestore, CLOUD_COLLECTIONS.TIM_SUKSES);
+  const tsQuery = query(collection(firestore, CLOUD_COLLECTIONS.TIM_SUKSES), limit(200));
 
   return onSnapshot(
-    tsCollectionRef,
+    tsQuery,
     (snapshot) => {
       const list: TimSuksesWilayahRecord[] = [];
       snapshot.forEach((docSnap) => {
@@ -570,7 +502,7 @@ export function subscribeToCloudTimSukses(
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem(LOCAL_CACHE_KEYS.TIM_SUKSES, JSON.stringify(list));
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
@@ -578,6 +510,10 @@ export function subscribeToCloudTimSukses(
       onUpdate(list);
     },
     (err) => {
+      if (isFirestoreQuotaError(err)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
       console.warn('[CloudSync] Tim Sukses listener notice:', err);
     }
   );
@@ -589,10 +525,10 @@ export function subscribeToCloudTimSukses(
 export function subscribeToCloudC1(
   onUpdate: (c1Records: FormC1Upload[]) => void
 ): Unsubscribe {
-  const c1Ref = collection(firestore, CLOUD_COLLECTIONS.C1_RECORDS);
+  const c1Query = query(collection(firestore, CLOUD_COLLECTIONS.C1_RECORDS), limit(200));
 
   return onSnapshot(
-    c1Ref,
+    c1Query,
     (snapshot) => {
       const list: FormC1Upload[] = [];
       snapshot.forEach((docSnap) => {
@@ -625,17 +561,23 @@ export function subscribeToCloudC1(
 
       onUpdate(list);
     },
-    (err) => console.warn('[CloudSync] C1 listener notice:', err)
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
+      console.warn('[CloudSync] C1 listener notice:', err);
+    }
   );
 }
 
 export function subscribeToCloudB1(
   onUpdate: (b1Records: FormB1Upload[]) => void
 ): Unsubscribe {
-  const b1Ref = collection(firestore, CLOUD_COLLECTIONS.B1_RECORDS);
+  const b1Query = query(collection(firestore, CLOUD_COLLECTIONS.B1_RECORDS), limit(200));
 
   return onSnapshot(
-    b1Ref,
+    b1Query,
     (snapshot) => {
       const list: FormB1Upload[] = [];
       snapshot.forEach((docSnap) => {
@@ -669,7 +611,13 @@ export function subscribeToCloudB1(
 
       onUpdate(list);
     },
-    (err) => console.warn('[CloudSync] B1 listener notice:', err)
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
+      console.warn('[CloudSync] B1 listener notice:', err);
+    }
   );
 }
 
@@ -679,10 +627,10 @@ export function subscribeToCloudB1(
 export function subscribeToCloudUserAccounts(
   onUpdate: (accounts: UserAccount[]) => void
 ): Unsubscribe {
-  const usersRef = collection(firestore, CLOUD_COLLECTIONS.USER_ACCOUNTS);
+  const usersQuery = query(collection(firestore, CLOUD_COLLECTIONS.USER_ACCOUNTS), limit(300));
 
   return onSnapshot(
-    usersRef,
+    usersQuery,
     (snapshot) => {
       const list: UserAccount[] = [];
       snapshot.forEach((docSnap) => {
@@ -732,7 +680,13 @@ export function subscribeToCloudUserAccounts(
       // Notify state listeners directly from cloud
       onUpdate(list);
     },
-    (err) => console.warn('[CloudSync] User Accounts listener notice:', err)
+    (err) => {
+      if (isFirestoreQuotaError(err)) {
+        notifyFirestoreQuotaExceeded();
+        return;
+      }
+      console.warn('[CloudSync] User Accounts listener notice:', err);
+    }
   );
 }
 
