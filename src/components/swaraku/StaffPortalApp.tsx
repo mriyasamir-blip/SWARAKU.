@@ -531,11 +531,17 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     [staffUser, wilayahDisplay, kaderPoints, invitedList.length, voterOcrRecords.length, sudahMencoblos]
   );
 
-  // Exact Role-Based Navigation Menu
+  // Exact Role-Based Navigation Menu with SaaS Category Groups & Thousand-Separated Badges
+  type NavGroupKey = 'UTAMA' | 'OPERASIONAL' | 'MANAJEMEN' | 'AKUN';
+
+  const formatSidebarBadge = (value: string | number): string =>
+    typeof value === 'number' ? value.toLocaleString('id-ID') : value;
+
   const navItems: {
     id: StaffTab;
     label: string;
     shortLabel: string;
+    group: NavGroupKey;
     icon: React.ReactNode;
     badge?: string | number;
   }[] = useMemo(() => {
@@ -543,15 +549,23 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       id: StaffTab;
       label: string;
       shortLabel: string;
+      group: NavGroupKey;
       icon: React.ReactNode;
       badge?: string | number;
     }[] = [
-      { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: <Home className="w-5 h-5" /> },
+      {
+        id: 'beranda',
+        label: 'Beranda',
+        shortLabel: 'Beranda',
+        group: 'UTAMA',
+        icon: <Home className="w-[17px] h-[17px]" />,
+      },
       {
         id: 'registrasi',
         label: 'Menu Registrasi',
         shortLabel: 'Registrasi',
-        icon: <QrCode className="w-5 h-5" />,
+        group: 'UTAMA',
+        icon: <QrCode className="w-[17px] h-[17px]" />,
       },
     ];
 
@@ -560,7 +574,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         id: 'agenda_reward',
         label: 'Agenda & Reward',
         shortLabel: 'Agenda',
-        icon: <Gift className="w-5 h-5" />,
+        group: 'UTAMA',
+        icon: <Gift className="w-[17px] h-[17px]" />,
         badge: events.length > 0 ? events.length : undefined,
       });
     }
@@ -570,16 +585,18 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         id: 'peta_suara',
         label: 'Peta Suara',
         shortLabel: 'Peta Suara',
-        icon: <Compass className="w-5 h-5" />,
+        group: 'UTAMA',
+        icon: <Compass className="w-[17px] h-[17px]" />,
         badge: scopedPetaSuaraCount > 0 ? scopedPetaSuaraCount : undefined,
       });
     }
 
     items.push({
       id: 'database_voters',
-      label: isRelawan ? 'Database Voter Saya' : 'Database',
+      label: isRelawan ? 'Database Voter' : 'Database',
       shortLabel: 'Database',
-      icon: <Database className="w-5 h-5" />,
+      group: 'UTAMA',
+      icon: <Database className="w-[17px] h-[17px]" />,
       badge: scopedVoters.length,
     });
 
@@ -588,20 +605,25 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         id: 'kelola_relawan',
         label: 'Kelola Relawan',
         shortLabel: 'Relawan',
-        icon: <UserPlus className="w-5 h-5" />,
-        badge: myPendingTeamCount > 0 ? `${myPendingTeamCount} Baru` : myRelawanCount,
+        group: 'OPERASIONAL',
+        icon: <UserPlus className="w-[17px] h-[17px]" />,
+        badge:
+          myPendingTeamCount > 0
+            ? `${myPendingTeamCount.toLocaleString('id-ID')} Baru`
+            : myRelawanCount,
       });
     }
 
     if (isKorwil) {
       items.push({
         id: 'kelola_korcam_relawan',
-        label: 'Kelola Korcam & Relawan',
+        label: 'Kelola Tim Wilayah',
         shortLabel: 'Kelola Tim',
-        icon: <Users className="w-5 h-5" />,
+        group: 'OPERASIONAL',
+        icon: <Users className="w-[17px] h-[17px]" />,
         badge:
           myPendingTeamCount > 0
-            ? `${myPendingTeamCount} Baru`
+            ? `${myPendingTeamCount.toLocaleString('id-ID')} Baru`
             : myKorcamCount + myRelawanCount,
       });
     }
@@ -612,13 +634,15 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
           id: 'operasi_lapangan',
           label: 'Operasi Lapangan',
           shortLabel: 'Lapangan',
-          icon: <UserCheck className="w-5 h-5" />,
+          group: 'OPERASIONAL',
+          icon: <UserCheck className="w-[17px] h-[17px]" />,
         },
         {
           id: 'aspirasi',
           label: 'Aspirasi Warga',
           shortLabel: 'Aspirasi',
-          icon: <MessageSquare className="w-5 h-5" />,
+          group: 'OPERASIONAL',
+          icon: <MessageSquare className="w-[17px] h-[17px]" />,
           badge: aspirasiList.length > 0 ? aspirasiList.length : undefined,
         }
       );
@@ -629,16 +653,18 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         id: 'monitoring_kader',
         label: 'Monitoring Relawan',
         shortLabel: 'Monitoring',
-        icon: <Navigation className="w-5 h-5" />,
+        group: 'OPERASIONAL',
+        icon: <Navigation className="w-[17px] h-[17px]" />,
       });
     }
 
     if (canAccessCampaignPanel) {
       items.push({
         id: 'kelola_voters',
-        label: 'Panel Manajemen Kampanye',
+        label: 'Manajemen Kampanye',
         shortLabel: 'Kampanye',
-        icon: <Shield className="w-5 h-5" />,
+        group: 'MANAJEMEN',
+        icon: <Shield className="w-[17px] h-[17px]" />,
       });
     }
 
@@ -648,20 +674,23 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
           id: 'command_center',
           label: 'Dashboard Center',
           shortLabel: 'Dashboard',
-          icon: <Radio className="w-5 h-5" />,
+          group: 'MANAJEMEN',
+          icon: <Radio className="w-[17px] h-[17px]" />,
         },
         {
           id: 'kelola_akun',
-          label: 'Kelola Role & User',
+          label: 'Role & User',
           shortLabel: 'Kelola User',
-          icon: <Users className="w-5 h-5" />,
+          group: 'MANAJEMEN',
+          icon: <Users className="w-[17px] h-[17px]" />,
           badge: userAccounts.length > 0 ? userAccounts.length : undefined,
         },
         {
           id: 'kelola_helpdesk',
-          label: 'Kelola Agent & Helpdesk',
+          label: 'Agent & Helpdesk',
           shortLabel: 'Helpdesk',
-          icon: <Headphones className="w-5 h-5" />,
+          group: 'MANAJEMEN',
+          icon: <Headphones className="w-[17px] h-[17px]" />,
         }
       );
     }
@@ -672,8 +701,9 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         id: 'simulasi_dummy',
         label: 'Simulasi Data Dummy',
         shortLabel: 'Simulasi',
-        icon: <FlaskConical className="w-5 h-5" />,
-        badge: dummyCount > 0 ? `${dummyCount} Dummy` : '1.000',
+        group: 'MANAJEMEN',
+        icon: <FlaskConical className="w-[17px] h-[17px]" />,
+        badge: dummyCount > 0 ? dummyCount : '1.000',
       });
     }
 
@@ -681,7 +711,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       id: 'profil',
       label: 'Profil Saya',
       shortLabel: 'Profil',
-      icon: <UserIcon className="w-5 h-5" />,
+      group: 'AKUN',
+      icon: <UserIcon className="w-[17px] h-[17px]" />,
     });
 
     return items;
@@ -705,6 +736,21 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     isSuperAdminOnly,
     voterOcrRecords,
   ]);
+
+  const groupedNavSections = useMemo(() => {
+    const order: NavGroupKey[] = ['UTAMA', 'OPERASIONAL', 'MANAJEMEN', 'AKUN'];
+    return order
+      .map((group) => ({
+        group,
+        items: navItems.filter((item) => item.group === group),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [navItems]);
+
+  const activeNavLabel = useMemo(
+    () => navItems.find((item) => item.id === activeTab)?.label || 'Beranda',
+    [navItems, activeTab]
+  );
 
   const handleSelectTab = (tab: StaffTab) => {
     if (tab === 'monitoring_kader' && !canAccessMonitoringMenu) {
@@ -776,65 +822,51 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       </div>
     );
 
-  // Mobile bottom navigation displays 4 primary role shortcuts + Menu drawer trigger
+  // Mobile bottom navigation displays 4 primary field shortcuts (Beranda, Registrasi, Peta Suara, Monitoring/Profil)
   const mobileBottomItems: StaffTab[] = isAdminOrSuper
-    ? ['beranda', 'registrasi', 'peta_suara', 'kelola_voters']
+    ? ['beranda', 'registrasi', 'peta_suara', 'monitoring_kader']
     : isKorwil
     ? ['beranda', 'registrasi', 'peta_suara', 'monitoring_kader']
     : isKorcam
-    ? ['beranda', 'registrasi', 'kelola_relawan', 'monitoring_kader']
-    : ['beranda', 'registrasi', 'agenda_reward', 'database_voters'];
+    ? canAccessPetaSuara
+      ? ['beranda', 'registrasi', 'peta_suara', 'monitoring_kader']
+      : ['beranda', 'registrasi', 'monitoring_kader', 'profil']
+    : canAccessPetaSuara
+    ? ['beranda', 'registrasi', 'peta_suara', 'profil']
+    : ['beranda', 'registrasi', 'database_voters', 'profil'];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="p-5 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 p-1.5 flex items-center justify-center shrink-0">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F8FAFC] text-slate-900 flex flex-col lg:flex-row">
+      {/* Desktop Left Sidebar — Enterprise SaaS Clean Architecture */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[272px] lg:fixed lg:inset-y-0 bg-white border-r border-[#E2E8F0] z-30">
+        {/* Brand Header (Matches 56px Top-Bar Height) */}
+        <div className="h-14 px-5 border-b border-[#E2E8F0] flex items-center gap-3 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 p-1.5 flex items-center justify-center shrink-0">
             <img src="/icon.svg" alt="Swaraku" className="w-full h-full object-contain" />
           </div>
           <div className="min-w-0">
-            <p className="text-base font-extrabold text-slate-900 leading-tight">Swaraku</p>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-[15px] font-bold tracking-tight text-slate-900 leading-none">
+              Swaraku
+            </p>
+            <p className="text-[11px] font-medium text-slate-500 mt-0.5 leading-none">
               {isRelawan ? 'Portal Relawan' : 'Portal Tim Support'}
             </p>
           </div>
         </div>
 
-        {/* Dynamic User Brief */}
-        <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center gap-3">
-          {renderAvatar('w-11 h-11', 'text-sm')}
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-slate-900 truncate">{staffUser.nama}</p>
-            <p className="text-xs text-slate-500 truncate">@{staffUser.username}</p>
-            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-bold ${roleMeta.badgeClass}`}
-              >
-                {roleMeta.icon}
-                <span>{roleMeta.label}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-mono font-bold">
-                <Award className="w-3 h-3" />
-                {kaderPoints} Poin
-              </span>
-            </div>
-          </div>
-        </div>
-
         {/* Mode Live Patroli (Korcam & Relawan — Screen Wake Lock API) */}
         {locationTracker?.isTrackedUser && (
-          <div className="px-4 pt-3">
+          <div className="px-3.5 pt-3.5">
             <div
-              className={`p-3 rounded-2xl border transition-colors space-y-2 ${
+              className={`p-3 rounded-xl border transition-colors space-y-2 ${
                 locationTracker.livePatroliEnabled
-                  ? 'bg-emerald-50 border-emerald-200'
-                  : 'bg-slate-50 border-slate-200'
+                  ? 'bg-emerald-50/80 border-emerald-200'
+                  : 'bg-[#F8FAFC] border-[#E2E8F0]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-extrabold text-slate-800 leading-tight">
-                  Aktifkan Mode Live Tracking
+                <span className="text-[11px] font-semibold text-slate-800 leading-tight">
+                  Mode Live Tracking
                 </span>
                 <button
                   type="button"
@@ -853,214 +885,239 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 </button>
               </div>
               {locationTracker.livePatroliEnabled ? (
-                <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-emerald-800">
+                <div className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-800">
                   <span className="relative flex h-2 w-2 shrink-0">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
                   </span>
-                  <span>Live GPS Aktif · Layar Tetap Menyala</span>
+                  <span>Live GPS Aktif · Layar Menyala</span>
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 leading-snug">
-                  GPS otomatis terkirim saat bertugas. Nyalakan untuk menjaga layar tetap aktif.
+                  GPS otomatis terkirim saat bertugas. Nyalakan agar layar tetap aktif.
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {/* Quick Actions per Role */}
-        <div className="px-4 pt-3 pb-1 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => handleSelectTab('registrasi')}
-            className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>Registrasi</span>
-          </button>
-
-          {canUseAiPilcaleg ? (
-            <button
-              type="button"
-              onClick={() => setShowAiModal(true)}
-              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-slate-950 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Bot className="w-3.5 h-3.5" />
-              <span>AI PILCALEG</span>
-            </button>
-          ) : isKorcam ? (
-            <button
-              type="button"
-              onClick={() => handleSelectTab('kelola_relawan')}
-              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>+ Relawan</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleSelectTab('agenda_reward')}
-              className="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Gift className="w-3.5 h-3.5" />
-              <span>Reward</span>
-            </button>
-          )}
-        </div>
-
-        {/* Nav Links */}
-        <nav className="flex-1 p-3.5 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  {item.icon}
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-lg shrink-0 ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-700 border border-slate-200'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Footer Actions */}
-        <div className="p-4 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-full min-h-[40px] px-4 py-2 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Keluar Akun</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile Compact Header */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
-            aria-label={`Buka semua menu ${roleMeta.label}`}
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <img src="/icon.svg" alt="Swaraku" className="w-7 h-7 shrink-0" />
-          <div className="min-w-0">
-            <span className="font-extrabold text-sm text-slate-900 block truncate">
-              {staffUser.nama}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {locationTracker?.isTrackedUser && locationTracker.livePatroliEnabled && (
-            <button
-              type="button"
-              onClick={() => locationTracker.toggleLivePatroli()}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold cursor-pointer"
-              title="Mode Live Tracking Aktif"
-            >
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-              </span>
-              <span className="hidden xs:inline">Live GPS Aktif</span>
-            </button>
-          )}
-          <span className="text-[10px] font-mono font-extrabold px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
-            {kaderPoints} Pts
-          </span>
-          <span
-            className={`text-[10px] font-bold px-2 py-1 rounded-lg border ${roleMeta.badgeClass}`}
-          >
-            {roleMeta.label}
-          </span>
-        </div>
-      </header>
-
-      {/* Mobile Full Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex">
-          <div className="w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img src="/icon.svg" alt="Swaraku" className="w-7 h-7" />
-                <div>
-                  <p className="text-sm font-extrabold text-slate-900">Menu {roleMeta.label}</p>
-                  <p className="text-[11px] text-slate-500 truncate">@{staffUser.username}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
-                aria-label="Tutup menu"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-              {navItems.map((item) => {
+        {/* Categorized Navigation Links */}
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+          {groupedNavSections.map((section) => (
+            <div key={section.group} className="space-y-1">
+              <p className="px-3 mb-1.5 text-[10px] font-semibold tracking-[0.08em] text-slate-400 uppercase select-none">
+                {section.group}
+              </p>
+              {section.items.map((item) => {
                 const active = activeTab === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
-                    className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 cursor-pointer ${
+                    className={`w-full min-h-[38px] px-3 py-2 rounded-lg text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-white font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.12)]'
+                        : 'text-slate-600 font-medium hover:bg-slate-100/80 hover:text-slate-900'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      {item.icon}
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <span className={active ? 'text-white' : 'text-slate-400'}>{item.icon}</span>
                       <span>{item.label}</span>
                     </span>
                     {item.badge !== undefined && (
                       <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg ${
-                          active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                        className={`text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md shrink-0 ${
+                          active
+                            ? 'bg-white/15 text-white'
+                            : 'bg-slate-100 text-slate-600 border border-[#E2E8F0]'
                         }`}
                       >
-                        {item.badge}
+                        {formatSidebarBadge(item.badge)}
                       </span>
                     )}
                   </button>
                 );
               })}
+            </div>
+          ))}
+        </nav>
+
+        {/* Compact Sidebar Account Footer (No Duplicated Badges) */}
+        <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC]/60 space-y-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => handleSelectTab('profil')}
+            className="w-full p-2 rounded-xl hover:bg-white border border-transparent hover:border-[#E2E8F0] flex items-center gap-2.5 text-left transition-colors cursor-pointer"
+          >
+            {renderAvatar('w-8 h-8 rounded-lg', 'text-xs')}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-900 truncate leading-snug">
+                {staffUser.nama}
+              </p>
+              <p className="text-[11px] text-slate-500 truncate leading-snug">
+                @{staffUser.username}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-full min-h-[36px] px-3 py-1.5 rounded-lg text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200/70 font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar Akun</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Sticky Top Bar (Max 56px: Hamburger | Logo + Swaraku | Sinkronkan Icon) */}
+      <header className="lg:hidden sticky top-0 z-30 h-14 max-h-[56px] w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]">
+        <div className="h-full px-2.5 sm:px-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="min-h-[44px] min-w-[44px] rounded-xl text-slate-700 hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              aria-label={`Buka menu navigasi ${roleMeta.label}`}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-100 p-1 flex items-center justify-center shrink-0">
+                <img src="/icon.svg" alt="Swaraku" className="w-full h-full object-contain" />
+              </div>
+              <span className="font-bold text-[15px] tracking-tight text-slate-900 truncate">
+                Swaraku
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {locationTracker?.isTrackedUser && locationTracker.livePatroliEnabled && (
+              <button
+                type="button"
+                onClick={() => locationTracker.toggleLivePatroli()}
+                className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold cursor-pointer"
+                title="Mode Live Tracking Aktif"
+              >
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+                </span>
+                <span>GPS</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isSyncingProfile}
+              aria-label="Sinkronkan data"
+              title="Sinkronkan"
+              className="min-h-[44px] min-w-[44px] rounded-xl text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-60 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-5 h-5 ${isSyncingProfile ? 'animate-spin text-blue-600' : ''}`} />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Slide-In Drawer Menu (Left) */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex">
+          <div className="w-[280px] max-w-[84vw] bg-white h-full flex flex-col shadow-2xl border-r border-[#E2E8F0]">
+            <div className="h-14 px-4 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 p-1.5 flex items-center justify-center shrink-0">
+                  <img src="/icon.svg" alt="Swaraku" className="w-full h-full object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate leading-tight">
+                    Swaraku
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate leading-tight">
+                    @{staffUser.username}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl text-slate-600 hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="Tutup menu"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+              {canUseAiPilcaleg && (
+                <div className="px-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowAiModal(true);
+                    }}
+                    className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Bot className="w-4 h-4 text-teal-700" />
+                      <span>Asisten AI PILCALEG</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-teal-600" />
+                  </button>
+                </div>
+              )}
+
+              {groupedNavSections.map((section) => (
+                <div key={section.group} className="space-y-1">
+                  <p className="px-3 mb-1.5 text-[10px] font-semibold tracking-[0.08em] text-slate-400 uppercase">
+                    {section.group}
+                  </p>
+                  {section.items.map((item) => {
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`w-full min-h-[44px] px-3 py-2.5 rounded-xl text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 text-white font-semibold'
+                            : 'text-slate-700 font-medium hover:bg-slate-100 active:bg-slate-200/70'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 whitespace-nowrap">
+                          <span className={active ? 'text-white' : 'text-slate-500'}>
+                            {item.icon}
+                          </span>
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && (
+                          <span
+                            className={`text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md shrink-0 ${
+                              active
+                                ? 'bg-white/15 text-white'
+                                : 'bg-slate-100 text-slate-700 border border-[#E2E8F0]'
+                            }`}
+                          >
+                            {formatSidebarBadge(item.badge)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
 
-            <div className="p-4 border-t border-slate-100 space-y-2">
+            <div className="p-3.5 border-t border-[#E2E8F0] bg-[#F8FAFC]/70 shrink-0">
               <button
                 type="button"
                 onClick={onLogout}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Keluar Akun</span>
@@ -1071,72 +1128,96 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 lg:pl-72 pb-24 lg:pb-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      {/* Main Content Area */}
+      <main className="flex-1 w-full max-w-full overflow-x-clip lg:pl-[272px] pb-24 lg:pb-12 flex flex-col min-w-0">
+        {/* Slim Desktop Workspace Top-Bar (Breadcrumb + Live Date/WIB Clock + Optional AI Shortcut) */}
+        <header className="hidden lg:flex sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-[#E2E8F0] px-8 items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
+            <span className="font-medium text-slate-400">Swaraku</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <span className="font-semibold text-slate-900 whitespace-nowrap">
+              {activeNavLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3.5 shrink-0">
+            <RealtimeClockBanner variant="topbar" />
+            {canUseAiPilcaleg && (
+              <>
+                <span aria-hidden="true" className="h-4 w-px bg-[#E2E8F0]" />
+                <button
+                  type="button"
+                  onClick={() => setShowAiModal(true)}
+                  className="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 border border-[#E2E8F0] hover:border-teal-300 text-slate-700 hover:text-teal-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Bot className="w-3.5 h-3.5 text-teal-600" />
+                  <span>AI PILCALEG</span>
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 space-y-5 sm:space-y-7">
           {/* 1. BERANDA */}
           {activeTab === 'beranda' && (
-            <div className="space-y-6">
-              {/* Tanggal & Jam Real-Time */}
-              <RealtimeClockBanner />
+            <div className="space-y-5 sm:space-y-7">
+              {/* Identity Hero Banner — Stacked & Thumb-Ergonomic on Mobile, Horizontal on Desktop */}
+              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-6 lg:p-7 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 min-w-0">
+                  {/* Mobile Compact 1-Line Date & Time above Greeting */}
+                  <div className="lg:hidden">
+                    <RealtimeClockBanner variant="mobile-inline" />
+                  </div>
 
-              {/* Identity Hero Card */}
-              <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-4 min-w-0">
-                  {renderAvatar('w-16 h-16', 'text-lg')}
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border text-xs font-bold ${roleMeta.badgeClass}`}
-                      >
-                        {roleMeta.icon}
-                        <span>{roleMeta.label}</span>
-                      </span>
-                      {staffUser.kelurahan && (
-                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                          Kel. {staffUser.kelurahan}
+                  <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 min-w-0">
+                    {renderAvatar('w-12 h-12 sm:w-16 sm:h-16 rounded-2xl', 'text-base sm:text-lg')}
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border font-semibold ${roleMeta.badgeClass}`}
+                        >
+                          {roleMeta.icon}
+                          <span>{roleMeta.label}</span>
                         </span>
-                      )}
-                      <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-mono font-bold inline-flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5" />
-                        {kaderPoints.toLocaleString('id-ID')} Poin
-                      </span>
+                        {staffUser.kelurahan && (
+                          <span className="text-slate-600 font-medium">
+                            &middot; Kel. {staffUser.kelurahan}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-amber-700 font-mono tabular-nums font-semibold">
+                          <span aria-hidden="true" className="text-slate-300 font-sans">&middot;</span>
+                          <Award className="w-3.5 h-3.5 text-amber-500" />
+                          <span>{kaderPoints.toLocaleString('id-ID')} Poin</span>
+                        </span>
+                      </div>
+
+                      <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug break-words">
+                        {staffUser.nama}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed break-words">
+                        {staffUser.jabatan} &middot; {wilayahDisplay}
+                      </p>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 truncate">
-                      {staffUser.nama}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 truncate">
-                      {staffUser.jabatan} &middot; {wilayahDisplay}
-                    </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5 shrink-0 w-full md:w-auto pt-1 md:pt-0">
                   <button
                     type="button"
                     onClick={() => handleSelectTab('registrasi')}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full md:w-auto min-h-[46px] md:min-h-[40px] px-4 py-2.5 md:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm md:text-[13px] font-semibold shadow-[0_1px_2px_rgba(37,99,235,0.25)] transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                   >
                     <QrCode className="w-4 h-4" />
                     <span>Menu Registrasi</span>
                   </button>
-                  {canUseAiPilcaleg && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAiModal(true)}
-                      className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Bot className="w-4 h-4" />
-                      <span>AI PILCALEG</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={handleRefresh}
                     disabled={isSyncingProfile}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-[#E2E8F0] hover:border-slate-300 text-[13px] font-semibold transition-colors items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60"
                   >
-                    <RefreshCw className={`w-4 h-4 ${isSyncingProfile ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-4 h-4 text-slate-500 ${isSyncingProfile ? 'animate-spin' : ''}`} />
                     <span>{isSyncingProfile ? 'Menyinkronkan...' : 'Sinkronkan'}</span>
                   </button>
                 </div>
@@ -1145,29 +1226,29 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               {/* Mode "Live Patroli" (Screen Wake Lock API) Banner untuk Korcam & Relawan */}
               {locationTracker?.isTrackedUser && (
                 <div
-                  className={`rounded-3xl border p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                  className={`rounded-2xl border p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
                     locationTracker.livePatroliEnabled
-                      ? 'bg-emerald-50/80 border-emerald-300'
-                      : 'bg-white border-slate-200'
+                      ? 'bg-emerald-50/70 border-emerald-200'
+                      : 'bg-white border-[#E2E8F0]'
                   }`}
                 >
-                  <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex items-start gap-3.5 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                         locationTracker.livePatroliEnabled
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-slate-50 border-[#E2E8F0] text-slate-600'
                       }`}
                     >
                       <Navigation className="w-5 h-5" />
                     </div>
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-black text-slate-900">
+                        <h3 className="text-sm font-bold text-slate-900">
                           Mode Live Patroli &amp; Share Live Location
                         </h3>
                         {locationTracker.livePatroliEnabled ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-semibold">
                             <span className="relative flex h-2 w-2">
                               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75" />
                               <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
@@ -1175,18 +1256,18 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                             Live GPS Aktif
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-bold">
-                            GPS Otomatis ({locationTracker.gpsState === 'online' ? 'Terhubung' : 'Standby'})
+                          <span className="text-xs font-medium text-slate-500">
+                            &middot; GPS Otomatis ({locationTracker.gpsState === 'online' ? 'Terhubung' : 'Standby'})
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-xs text-slate-500 leading-relaxed">
                         {locationTracker.livePatroliEnabled
                           ? 'Layar dijaga tetap menyala (Screen Wake Lock) agar titik koordinat GPS Anda terkirim stabil ke Dashboard Monitoring Relawan tanpa terputus.'
                           : 'Aktifkan Mode Live Tracking saat patroli di lapangan agar layar HP tidak otomatis mati/sleep dan posisi GPS terus tersinkronisasi.'}
                       </p>
                       {locationTracker.lastCoords && (
-                        <p className="text-[11px] font-mono text-slate-500">
+                        <p className="text-[11px] font-mono tabular-nums text-slate-500">
                           Koordinat terkini: {locationTracker.lastCoords.latitude.toFixed(5)},{' '}
                           {locationTracker.lastCoords.longitude.toFixed(5)}
                           {locationTracker.accuracy ? ` (±${locationTracker.accuracy}m)` : ''}
@@ -1198,7 +1279,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                   <button
                     type="button"
                     onClick={() => locationTracker.toggleLivePatroli()}
-                    className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-colors ${
+                    className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-colors ${
                       locationTracker.livePatroliEnabled
                         ? 'bg-white hover:bg-rose-50 text-rose-700 border border-rose-200'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
@@ -1214,220 +1295,250 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 </div>
               )}
 
-              {/* Admin / SuperAdmin Overview KPI & Quick Access Cards */}
+              {/* Admin / SuperAdmin Overview KPI & Uniform Quick Access Cards */}
               {isAdminOrSuper && (
                 <>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <div className="flex items-center justify-between text-slate-500 mb-1">
-                        <span className="text-xs font-semibold">Total Voter / Konstituen</span>
-                        <Database className="w-4 h-4 text-cyan-600" />
+                  {/* 4 Equal-Height KPI Cards: Compact 2x2 Grid on Mobile, 4 Columns on Desktop */}
+                  <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 items-stretch">
+                    <div className="h-full flex flex-col justify-between p-3.5 sm:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 transition-colors">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3.5">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug pt-0.5">
+                          Total Voter / Konstituen
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                          <Database className="w-4 h-4" />
+                        </div>
                       </div>
-                      <p className="text-2xl font-black text-slate-900 font-mono">
-                        {voterOcrRecords.length.toLocaleString('id-ID')}
-                      </p>
-                      <span className="text-[11px] text-cyan-700 font-medium">
-                        Tersinkron ke Kelurahan &amp; Peta Suara
-                      </span>
+                      <div className="mt-3 sm:mt-4">
+                        <p className="text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight text-slate-900 font-mono tabular-nums leading-none">
+                          {voterOcrRecords.length.toLocaleString('id-ID')}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-2 leading-snug">
+                          Tersinkron ke Kelurahan &amp; Peta Suara
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <div className="flex items-center justify-between text-slate-500 mb-1">
-                        <span className="text-xs font-semibold">Akun Relawan Aktif</span>
-                        <Users className="w-4 h-4 text-amber-600" />
+                    <div className="h-full flex flex-col justify-between p-3.5 sm:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 transition-colors">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3.5">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug pt-0.5">
+                          Akun Relawan Aktif
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                          <Users className="w-4 h-4" />
+                        </div>
                       </div>
-                      <p className="text-2xl font-black text-slate-900 font-mono">
-                        {relawanCount.toLocaleString('id-ID')}
-                      </p>
-                      <span className="text-[11px] text-amber-700 font-medium">
-                        Terhubung ke Monitoring Relawan
-                      </span>
+                      <div className="mt-3 sm:mt-4">
+                        <p className="text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight text-slate-900 font-mono tabular-nums leading-none">
+                          {relawanCount.toLocaleString('id-ID')}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-2 leading-snug">
+                          Terhubung ke Monitoring Relawan
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <div className="flex items-center justify-between text-slate-500 mb-1">
-                        <span className="text-xs font-semibold">Korwil Terpetakan</span>
-                        <Compass className="w-4 h-4 text-teal-600" />
+                    <div className="h-full flex flex-col justify-between p-3.5 sm:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 transition-colors">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3.5">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug pt-0.5">
+                          Korwil Terpetakan
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                          <Compass className="w-4 h-4" />
+                        </div>
                       </div>
-                      <p className="text-2xl font-black text-slate-900 font-mono">
-                        {Math.max(
-                          timSuksesList.length,
-                          userAccounts.filter((u) => u.role === 'tim_sukses').length
-                        ).toLocaleString('id-ID')}
-                      </p>
-                      <span className="text-[11px] text-teal-700 font-medium">
-                        Koordinator Wilayah Aktif
-                      </span>
+                      <div className="mt-3 sm:mt-4">
+                        <p className="text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight text-slate-900 font-mono tabular-nums leading-none">
+                          {Math.max(
+                            timSuksesList.length,
+                            userAccounts.filter((u) => u.role === 'tim_sukses').length
+                          ).toLocaleString('id-ID')}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-2 leading-snug">
+                          Koordinator Wilayah Aktif
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-                      <div className="flex items-center justify-between text-slate-500 mb-1">
-                        <span className="text-xs font-semibold">Quick Count &amp; Aspirasi</span>
-                        <MessageSquare className="w-4 h-4 text-indigo-600" />
+                    <div className="h-full flex flex-col justify-between p-3.5 sm:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 transition-colors">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3.5">
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-snug pt-0.5">
+                          Quick Count &amp; Aspirasi
+                        </span>
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                          <MessageSquare className="w-4 h-4" />
+                        </div>
                       </div>
-                      <p className="text-2xl font-black text-slate-900 font-mono">
-                        {(c1Records.length + b1Records.length + aspirasiList.length).toLocaleString('id-ID')}
-                      </p>
-                      <span className="text-[11px] text-indigo-700 font-medium">
-                        {c1Records.length + b1Records.length} Quick Count · {aspirasiList.length}{' '}
-                        Aspirasi
-                      </span>
+                      <div className="mt-3 sm:mt-4">
+                        <p className="text-xl sm:text-2xl lg:text-[28px] font-bold tracking-tight text-slate-900 font-mono tabular-nums leading-none">
+                          {(c1Records.length + b1Records.length + aspirasiList.length).toLocaleString('id-ID')}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-slate-600 mt-1.5 sm:mt-2 leading-snug tabular-nums">
+                          {(c1Records.length + b1Records.length).toLocaleString('id-ID')} Quick Count &middot;{' '}
+                          {aspirasiList.length.toLocaleString('id-ID')} Aspirasi
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Quick Module Cards for Admin / SuperAdmin */}
-                  <section className="space-y-3">
-                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-700">
-                      Menu Modul Utama {roleMeta.label}
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {/* Quick Module Cards — 1-Column Slim Horizontal List on Mobile (<768px), 2-3 Cols on Tablet/Desktop */}
+                  <section className="space-y-3.5 sm:space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                        Menu Modul Utama {roleMeta.label}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Akses cepat modul operasional dan administrasi
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4 lg:gap-5 items-stretch">
                       <button
                         type="button"
                         onClick={() => handleSelectTab('registrasi')}
-                        className="p-4 bg-blue-50/70 hover:bg-blue-100/70 rounded-2xl border border-blue-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-blue-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
                             <QrCode className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">
                               Menu Registrasi (Command Regist)
                             </h4>
-                            <p className="text-xs text-slate-600 mt-0.5">
-                              Primary: Daftar Korwil &amp; Korcam (+50), Relawan (+25), Voter (+10 Poin).
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
+                              Daftar Korwil &amp; Korcam (+50), Relawan (+25), dan Voter (+10 Poin).
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-blue-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectTab('peta_suara')}
-                        className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-teal-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
                             <Compass className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-teal-700 transition-colors leading-snug">
                               Peta Suara (Google Maps)
                             </h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                               Sebaran titik Voter per Kelurahan, Kecamatan, &amp; Kota secara otomatis.
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-teal-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectTab('database_voters')}
-                        className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-sky-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
                             <Database className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">Database Wilayah</h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-sky-700 transition-colors leading-snug">
+                              Database Wilayah
+                            </h4>
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                               Daftar Voter, Daftar Relawan, Laporan per Kelurahan, &amp; Quick Count.
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-sky-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectTab('monitoring_kader')}
-                        className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-indigo-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                             <Navigation className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors leading-snug">
                               Monitoring Relawan &amp; Tim
                             </h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                               Pantau lokasi GPS real-time Korwil, Korcam, dan Relawan lintas perangkat.
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectTab('kelola_voters')}
-                        className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-blue-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-emerald-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                             <Shield className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">
-                              Panel Manajemen Kampanye
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                              Manajemen Kampanye
                             </h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                               Acara &amp; Peta, Reward &amp; Klaim, Info Caleg, Data Voters, &amp; Log Aspirasi.
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleSelectTab('kelola_akun')}
-                        className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-purple-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                        className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-violet-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+                        <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                          <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-violet-50 border border-violet-100 text-violet-600 flex items-center justify-center shrink-0">
                             <Users className="w-5 h-5" />
                           </div>
-                          <div>
-                            <h4 className="text-sm font-black text-slate-900">
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-semibold text-slate-900 group-hover:text-violet-700 transition-colors leading-snug">
                               Kelola Role &amp; User
                             </h4>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                               CRUD penuh akun Korwil, Korcam, Relawan, dan Admin (Whitelist).
                             </p>
                           </div>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-purple-600 shrink-0 mt-1" />
+                        <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                       </button>
 
                       {isSuperAdminOnly && (
                         <button
                           type="button"
                           onClick={() => handleSelectTab('simulasi_dummy')}
-                          className="p-4 bg-purple-50/70 hover:bg-purple-100/70 rounded-2xl border-2 border-purple-200 shadow-2xs text-left flex items-start justify-between gap-3 cursor-pointer group"
+                          className="h-full min-h-[68px] p-4 md:p-5 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-[0_8px_20px_-8px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 hover:border-purple-300 active:scale-[0.99] active:bg-slate-50 transition-all duration-150 text-left flex items-center md:items-start justify-between gap-3.5 md:gap-4 cursor-pointer group"
                         >
-                          <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-purple-700 text-white flex items-center justify-center shrink-0">
+                          <div className="flex items-center md:items-start gap-3.5 min-w-0">
+                            <div className="w-11 h-11 md:w-10 md:h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center shrink-0">
                               <FlaskConical className="w-5 h-5" />
                             </div>
-                            <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider text-purple-700 block">
-                                Khusus Super Admin
-                              </span>
-                              <h4 className="text-sm font-black text-slate-900">
+                            <div className="min-w-0">
+                              <h4 className="text-sm font-semibold text-slate-900 group-hover:text-purple-700 transition-colors leading-snug">
                                 Simulasi &amp; Uji Coba Data Dummy
                               </h4>
-                              <p className="text-xs text-slate-600 mt-0.5">
+                              <p className="text-xs text-slate-600 mt-1 md:mt-1.5 leading-relaxed line-clamp-2">
                                 Buat 100–1.000 data warga dummy &amp; 19 akun uji coba lintas wilayah, atau hapus sekali klik.
                               </p>
                             </div>
                           </div>
-                          <ChevronRight className="w-4 h-4 text-purple-600 shrink-0 mt-1" />
+                          <ChevronRight className="w-5 h-5 md:w-4 md:h-4 text-slate-400 md:text-slate-300 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all shrink-0 md:mt-0.5" />
                         </button>
                       )}
                     </div>
@@ -1466,10 +1577,12 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               )}
 
               {/* Shared Info Caleg Daerah */}
-              <section className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <Award className="w-5 h-5 text-blue-700" />
-                  <h3 className="text-base font-extrabold text-slate-900">
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                    <Award className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
                     Informasi Partai &amp; Caleg Daerah
                   </h3>
                 </div>
@@ -1482,17 +1595,17 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                     {calegInfoList.map((caleg) => (
                       <div
                         key={caleg.id}
-                        className="rounded-2xl border border-slate-200 p-4 bg-slate-50/70 space-y-1.5"
+                        className="rounded-xl border border-[#E2E8F0] p-4 bg-[#F8FAFC] space-y-1.5"
                       >
-                        <p className="text-xs font-extrabold text-blue-700 uppercase">
+                        <p className="text-[11px] font-bold text-blue-600 uppercase tracking-wide">
                           {caleg.partyName}
                         </p>
-                        <p className="text-base font-extrabold text-slate-900">
+                        <p className="text-sm sm:text-base font-bold text-slate-900">
                           {caleg.calegName}
                         </p>
-                        <p className="text-xs font-semibold text-slate-600">{caleg.region}</p>
+                        <p className="text-xs font-medium text-slate-600">{caleg.region}</p>
                         {caleg.description && (
-                          <p className="text-xs text-slate-600 leading-relaxed pt-1">
+                          <p className="text-xs text-slate-500 leading-relaxed pt-1">
                             {caleg.description}
                           </p>
                         )}
@@ -1503,11 +1616,13 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               </section>
 
               {/* Shared Kalender Acara Kampanye */}
-              <section className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
-                <div className="flex items-center gap-2.5">
-                  <Calendar className="w-5 h-5 text-blue-700" />
-                  <h3 className="text-base font-extrabold text-slate-900">
-                    Kalender Acara Kampanye ({events.length})
+              <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 text-sky-600 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    Kalender Acara Kampanye ({events.length.toLocaleString('id-ID')})
                   </h3>
                 </div>
                 {events.length === 0 ? (
@@ -1515,29 +1630,29 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                     Belum ada jadwal kegiatan kampanye yang ditambahkan.
                   </p>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3.5">
                     {events.map((ev) => {
                       const isExpanded = expandedEventId === ev.id;
                       return (
                         <div
                           key={ev.id}
-                          className="rounded-2xl border border-slate-200 p-4 space-y-3 bg-slate-50/50"
+                          className="rounded-xl border border-[#E2E8F0] p-4 space-y-3 bg-[#F8FAFC]"
                         >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                              <h4 className="text-sm font-extrabold text-slate-900">{ev.title}</h4>
+                              <h4 className="text-sm font-bold text-slate-900">{ev.title}</h4>
                               <p className="text-xs text-slate-600 mt-0.5">
                                 {ev.eventDate} &middot; {ev.partyName} &middot; {ev.region}
                               </p>
                               <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                                <MapPin className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                                <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                                 <span>{ev.address}</span>
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => setExpandedEventId(isExpanded ? null : ev.id)}
-                              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-800 shrink-0 cursor-pointer"
+                              className="min-h-[38px] px-3.5 py-2 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-50 hover:border-slate-300 text-xs font-semibold text-slate-700 shrink-0 transition-colors cursor-pointer"
                             >
                               {isExpanded ? 'Tutup Peta' : 'Lihat Peta Lokasi'}
                             </button>
@@ -2129,37 +2244,41 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation Bar — Fixed 4-Tab Native Ergonomics */}
       <nav
         aria-label="Navigasi Portal Swaraku"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 h-16 px-1 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E2E8F0] shadow-[0_-4px_16px_-6px_rgba(15,23,42,0.08)]"
       >
-        {mobileBottomItems.map((tabId) => {
-          const item = navItems.find((n) => n.id === tabId);
-          if (!item) return null;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleSelectTab(item.id)}
-              className={`min-h-[44px] min-w-[52px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {item.icon}
-              <span className="truncate max-w-[68px]">{item.shortLabel}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className="min-h-[44px] min-w-[52px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
-        >
-          <Menu className="w-5 h-5" />
-          <span>Menu</span>
-        </button>
+        <div className="grid grid-cols-4 items-center h-16 px-1">
+          {mobileBottomItems.map((tabId) => {
+            const item = navItems.find((n) => n.id === tabId);
+            if (!item) return null;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTab(item.id)}
+                className={`relative min-h-[48px] w-full px-1 py-1.5 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                  active
+                    ? 'text-blue-600'
+                    : 'text-slate-500 hover:text-slate-900 active:text-slate-900'
+                }`}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0.5 w-7 h-0.5 rounded-full bg-blue-600"
+                  />
+                )}
+                <span className="[&>svg]:w-5 [&>svg]:h-5">{item.icon}</span>
+                <span className="text-[11px] font-semibold tracking-tight leading-none truncate max-w-full">
+                  {item.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Confirm Reset Modal for Peta Suara */}
