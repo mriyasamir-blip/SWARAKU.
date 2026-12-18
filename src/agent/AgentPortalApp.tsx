@@ -4,7 +4,8 @@ import {
   type AgentPortalSession,
 } from '../helpdesk/types';
 import { updateAgentPresenceAndSettings } from '../helpdesk/helpdeskService';
-import { AgentLoginScreen } from './AgentLoginScreen';
+import { LoginAgent } from '../components/login/LoginAgent';
+import type { AuthPortalMode } from '../utils/portalRoleGuard';
 import { AgentWorkspace } from './AgentWorkspace';
 import { HelpdeskManagementPortal } from './HelpdeskManagementPortal';
 
@@ -80,8 +81,29 @@ export const AgentPortalApp: React.FC = () => {
     }
   };
 
+  const handleNavigatePortal = (mode: AuthPortalMode) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('modewebsite');
+      if (url.hash && url.hash.toLowerCase().startsWith('#/agent') && mode !== 'agent') {
+        url.hash = '';
+      }
+      url.searchParams.set('mode', mode);
+      window.history.replaceState({}, '', url.toString());
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch {
+      window.location.search = `?mode=${mode}`;
+    }
+  };
+
   if (!session) {
-    return <AgentLoginScreen onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <LoginAgent
+        onLoginSuccess={handleLoginSuccess}
+        onNavigatePortal={handleNavigatePortal}
+      />
+    );
   }
 
   // Role 'agent' tetap masuk ke Workspace Agent Live Chat eksisting tanpa perubahan

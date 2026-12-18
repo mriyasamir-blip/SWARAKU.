@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import {
   ShieldCheck,
@@ -45,6 +45,7 @@ import {
 interface LandingWebsiteViewProps {
   onOpenApp: (preferredRole?: 'admin' | 'tim_sukses' | 'kader' | 'voter') => void;
   onOpenLoginModal?: () => void;
+  onOpenPortal?: (mode: 'apps' | 'pusat' | 'agent') => void;
 }
 
 export interface InquiryFormData {
@@ -64,6 +65,7 @@ const REVEAL_VIEWPORT = { once: true, amount: 0.12 } as const;
 
 export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   onOpenApp,
+  onOpenPortal,
 }) => {
   // Inquiry Form State
   const [formData, setFormData] = useState<InquiryFormData>({
@@ -82,9 +84,78 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   const [inquiryTicketId, setInquiryTicketId] = useState<string | null>(null);
   const [proposalModalOpen, setProposalModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [portalDropdownOpen, setPortalDropdownOpen] = useState(false);
+  const [mobilePortalDropdownOpen, setMobilePortalDropdownOpen] = useState(false);
+  const portalDropdownRef = useRef<HTMLDivElement>(null);
   const [openDropdownMenu, setOpenDropdownMenu] = useState<
     'tentang_kami' | 'tentang_produk' | null
   >(null);
+
+  useEffect(() => {
+    if (!portalDropdownOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        portalDropdownRef.current &&
+        !portalDropdownRef.current.contains(event.target as Node)
+      ) {
+        setPortalDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPortalDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [portalDropdownOpen]);
+
+  const handleNavigatePortal = (
+    mode: 'apps' | 'pusat' | 'agent',
+    e?: React.MouseEvent<HTMLAnchorElement>
+  ) => {
+    setPortalDropdownOpen(false);
+    setMobilePortalDropdownOpen(false);
+    setMobileMenuOpen(false);
+    if (onOpenPortal) {
+      e?.preventDefault();
+      onOpenPortal(mode);
+    }
+  };
+
+  const portalDropdownItems: Array<{
+    mode: 'apps' | 'pusat' | 'agent';
+    href: string;
+    label: string;
+    icon: React.ReactNode;
+    accentClass: string;
+  }> = [
+    {
+      mode: 'apps',
+      href: '?mode=apps',
+      label: 'Portal Lapangan (Relawan, Korcam, Korwil)',
+      icon: <Smartphone className="w-4 h-4 text-sky-600" />,
+      accentClass: 'bg-sky-50 border-sky-100',
+    },
+    {
+      mode: 'pusat',
+      href: '?mode=pusat',
+      label: 'Command Center (Admin Pusat, Daerah, Superadmin)',
+      icon: <ShieldCheck className="w-4 h-4 text-[#0B1E4A]" />,
+      accentClass: 'bg-slate-100 border-slate-200',
+    },
+    {
+      mode: 'agent',
+      href: '?mode=agent',
+      label: 'Portal Helpdesk Agent',
+      icon: <MessageSquare className="w-4 h-4 text-indigo-600" />,
+      accentClass: 'bg-indigo-50 border-indigo-100',
+    },
+  ];
   const [selectedPreviewImage, setSelectedPreviewImage] = useState<{
     url: string;
     title: string;
@@ -382,20 +453,67 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
             {/* Zone 3: Primary Action & Mobile Toggle */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => onOpenApp()}
-                className="swaraku-btn-nusantara px-5 py-2.5 text-sm sm:text-[15px] font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-2 whitespace-nowrap"
-              >
-                <span>Live Demo App</span>
-                <ArrowRight className="w-4 h-4" />
-              </motion.button>
+              <div ref={portalDropdownRef} className="relative">
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    setOpenDropdownMenu(null);
+                    setPortalDropdownOpen((prev) => !prev);
+                  }}
+                  aria-expanded={portalDropdownOpen}
+                  aria-haspopup="menu"
+                  className="swaraku-btn-nusantara px-5 py-2.5 text-sm sm:text-[15px] font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-2 whitespace-nowrap"
+                >
+                  <span>Live Demo App</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      portalDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </motion.button>
+
+                <AnimatePresence>
+                  {portalDropdownOpen && (
+                    <motion.div
+                      role="menu"
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.16, ease: EASE_SMOOTH }}
+                      className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl border border-slate-200 shadow-xl p-1.5 z-50"
+                    >
+                      {portalDropdownItems.map((item) => (
+                        <a
+                          key={item.mode}
+                          role="menuitem"
+                          href={item.href}
+                          onClick={(e) => handleNavigatePortal(item.mode, e)}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer group"
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${item.accentClass}`}
+                          >
+                            {item.icon}
+                          </div>
+                          <span className="text-[13px] font-semibold text-slate-800 leading-snug group-hover:text-cyan-800 flex-1">
+                            {item.label}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-700 group-hover:translate-x-0.5 transition-all shrink-0" />
+                        </a>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                onClick={() => {
+                  setPortalDropdownOpen(false);
+                  setMobileMenuOpen(!mobileMenuOpen);
+                }}
                 className="lg:hidden p-2.5 text-slate-700 hover:text-cyan-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                 aria-label="Menu Navigasi"
               >
@@ -495,17 +613,43 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   FAQ
                 </button>
 
-                <div className="pt-2 border-t border-slate-100 flex">
+                <div className="pt-2 border-t border-slate-100 space-y-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onOpenApp();
-                    }}
-                    className="w-full py-3 text-center text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer"
+                    onClick={() => setMobilePortalDropdownOpen((prev) => !prev)}
+                    aria-expanded={mobilePortalDropdownOpen}
+                    className="w-full py-3 px-4 text-center text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center justify-center gap-2"
                   >
-                    Coba Live Demo App
+                    <span>Coba Live Demo App</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        mobilePortalDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
+
+                  {mobilePortalDropdownOpen && (
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-1.5 space-y-1">
+                      {portalDropdownItems.map((item) => (
+                        <a
+                          key={item.mode}
+                          href={item.href}
+                          onClick={(e) => handleNavigatePortal(item.mode, e)}
+                          className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-white border border-slate-100 hover:border-cyan-200 transition-colors"
+                        >
+                          <div
+                            className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${item.accentClass}`}
+                          >
+                            {item.icon}
+                          </div>
+                          <span className="text-xs font-semibold text-slate-800 leading-snug flex-1">
+                            {item.label}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </motion.div>
             )}

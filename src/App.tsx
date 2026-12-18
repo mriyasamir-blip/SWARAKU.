@@ -116,47 +116,30 @@ import { StaffPortalApp } from './components/swaraku/StaffPortalApp';
 import { OfflineIndicator } from './components/pwa/OfflineIndicator';
 import { AgentPortalApp } from './agent/AgentPortalApp';
 import { WebsiteLiveChatWidget } from './helpdesk/WebsiteLiveChatWidget';
+import { LoginApps, type PortalAuthResult } from './components/login/LoginApps';
+import { LoginPusat } from './components/login/LoginPusat';
+import {
+  buildPortalUrl,
+  createRoleMismatchInfo,
+  isRoleAllowedForPortal,
+  readPortalModeFromLocation,
+  type AuthPortalMode,
+  type PortalMode,
+  type RoleMismatchInfo,
+} from './utils/portalRoleGuard';
 
-type DisplayMode = 'website' | 'apps' | 'agent';
+type DisplayMode = PortalMode;
 
-function isAgentRouteFromLocation(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'agent') return true;
-    const hash = (window.location.hash || '').toLowerCase();
-    if (hash === '#/agent' || hash.startsWith('#/agent?') || hash.startsWith('#/agent/')) {
-      return true;
-    }
-  } catch {
-    // ignore
-  }
-  return false;
-}
+const ALL_PORTAL_AUTH_ROLES = [
+  'super_admin',
+  'admin',
+  'tim_sukses',
+  'kader',
+  'relawan',
+] as const;
 
 function getInitialDisplayMode(): DisplayMode {
-  if (typeof window === 'undefined') return 'website';
-  try {
-    if (isAgentRouteFromLocation()) return 'agent';
-
-    const params = new URLSearchParams(window.location.search);
-    const modeParam = params.get('mode');
-    if (modeParam === 'apps') return 'apps';
-    if (modeParam === 'website' || params.has('modewebsite')) return 'website';
-    if (params.get('ref')) return 'apps';
-
-    const isStandalone =
-      window.matchMedia?.('(display-mode: standalone)')?.matches ||
-      (window.navigator as { standalone?: boolean }).standalone === true;
-    if (isStandalone) return 'apps';
-
-    if (readSavedStaffSession() || readSavedManualVoterId()) {
-      return 'apps';
-    }
-  } catch {
-    // Fallback to website mode
-  }
-  return 'website';
+  return readPortalModeFromLocation();
 }
 
 const STAFF_SESSION_KEY = 'swaraku_current_user_session';
@@ -193,19 +176,19 @@ export default function App() {
   const [manualVoterId, setManualVoterId] = useState<string | null>(() => readSavedManualVoterId());
   const [displayMode, setDisplayMode] = useState<DisplayMode>(() => getInitialDisplayMode());
   const [preferredPortalTab, setPreferredPortalTab] = useState<LoginPortalTab>('staff');
+  const [portalRoleMismatch, setPortalRoleMismatch] = useState<RoleMismatchInfo | null>(null);
 
   const switchDisplayMode = useCallback(
     (nextMode: DisplayMode, portalTab?: LoginPortalTab) => {
       if (portalTab) {
         setPreferredPortalTab(portalTab);
       }
+      setAuthError(null);
+      setPortalRoleMismatch(null);
       setDisplayMode(nextMode);
       if (typeof window !== 'undefined') {
         try {
-          const url = new URL(window.location.href);
-          url.searchParams.delete('modewebsite');
-          url.searchParams.set('mode', nextMode);
-          window.history.replaceState({}, '', url.toString());
+          window.history.replaceState({}, '', buildPortalUrl(nextMode));
         } catch {
           // Ignore URL history update errors
         }
@@ -215,13 +198,13 @@ export default function App() {
     []
   );
 
-  // Deteksi hashchange / popstate untuk akses langsung Portal Agent (?mode=agent atau #/agent)
+  // Sinkronkan mode URL (?mode=website | apps | pusat | agent dan #/agent)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncRoute = () => {
-      if (isAgentRouteFromLocation()) {
-        setDisplayMode('agent');
-      }
+      setPortalRoleMismatch(null);
+      setAuthError(null);
+      setDisplayMode(readPortalModeFromLocation());
     };
     window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
@@ -602,6 +585,74 @@ export default function App() {
         return { success: true };
       }
       // Strict whitelist: immediately sign out unregistered or wrong-role Google accounts
+      await logoutFirebase().catch(() => {});
+      const errMsg =
+        res.message ||
+        'Akun Anda belum terdaftar. Silakan hubungi Admin atau Koordinator terkait.';
+      setAuthError(errMsg);
+      return { success: false, message: errMsg };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Login Google dibatalkan atau gagal.';
+      setAuthError(msg);
+      return { success: false, message: msg };
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  // Safe Role-Guarded Portal Login (reuses existing loginUserOnCloud & loginUserByGoogleEmailOnCloud)
+  const handlePortalManualLogin = async (
+    portal: AuthPortalMode,
+    usernameOrEmail: string,
+    password: string
+  ): Promise<PortalAuthResult> => {
+    setAuthError(null);
+    setPortalRoleMismatch(null);
+    const res = await loginUserOnCloud(
+      usernameOrEmail,
+      password,
+      [...ALL_PORTAL_AUTH_ROLES]
+    );
+    if (res.success && res.user) {
+      if (!isRoleAllowedForPortal(res.user.role, portal)) {
+        const mismatch = createRoleMismatchInfo(res.user.role);
+        setPortalRoleMismatch(mismatch);
+        return { success: false, message: mismatch.message, roleMismatch: mismatch };
+      }
+      localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(res.user));
+      setStaffUser(res.user);
+      setKaderPoints(res.user.points || 0);
+      notify(`Selamat datang, ${res.user.nama}!`);
+      return { success: true };
+    }
+    return { success: false, message: res.message };
+  };
+
+  const handlePortalGoogleLogin = async (
+    portal: AuthPortalMode
+  ): Promise<PortalAuthResult> => {
+    setAuthError(null);
+    setPortalRoleMismatch(null);
+    setIsSigningIn(true);
+    try {
+      const googleUser = await loginWithGoogleSSO();
+      const email = googleUser?.email || '';
+      const res = await loginUserByGoogleEmailOnCloud(email, [
+        ...ALL_PORTAL_AUTH_ROLES,
+      ]);
+      if (res.success && res.user) {
+        if (!isRoleAllowedForPortal(res.user.role, portal)) {
+          await logoutFirebase().catch(() => {});
+          const mismatch = createRoleMismatchInfo(res.user.role);
+          setPortalRoleMismatch(mismatch);
+          return { success: false, message: mismatch.message, roleMismatch: mismatch };
+        }
+        localStorage.setItem(STAFF_SESSION_KEY, JSON.stringify(res.user));
+        setStaffUser(res.user);
+        setKaderPoints(res.user.points || 0);
+        notify(`Login Google berhasil! Selamat datang, ${res.user.nama}.`);
+        return { success: true };
+      }
       await logoutFirebase().catch(() => {});
       const errMsg =
         res.message ||
@@ -1128,21 +1179,24 @@ export default function App() {
   }
 
   // Dedicated Mode Website (Original SWARAKU Landing Website separated from Mode Apps)
-  // Live Chat Widget mounted EXCLUSIVELY here (NEVER in ?mode=apps or ?mode=agent)
+  // Live Chat Widget mounted EXCLUSIVELY here (NEVER in ?mode=apps, ?mode=pusat, or ?mode=agent)
   if (displayMode === 'website') {
     return (
       <>
         {renderQuotaBanners()}
         <LandingWebsiteView
           onOpenApp={(preferredRole) => {
+            const targetMode: DisplayMode =
+              preferredRole === 'admin' ? 'pusat' : 'apps';
             const targetPortal: LoginPortalTab =
               preferredRole === 'admin' ||
               preferredRole === 'tim_sukses' ||
               preferredRole === 'kader'
                 ? 'staff'
                 : 'relawan';
-            switchDisplayMode('apps', targetPortal);
+            switchDisplayMode(targetMode, targetPortal);
           }}
+          onOpenPortal={(mode) => switchDisplayMode(mode)}
         />
         <WebsiteLiveChatWidget
           prefill={{
@@ -1157,8 +1211,48 @@ export default function App() {
     );
   }
 
+  const renderPortalLoginView = (mismatch?: RoleMismatchInfo | null) => {
+    if (displayMode === 'pusat') {
+      return (
+        <LoginPusat
+          onLogin={(id, pass) => handlePortalManualLogin('pusat', id, pass)}
+          onGoogleLogin={() => handlePortalGoogleLogin('pusat')}
+          onNavigatePortal={(mode) => switchDisplayMode(mode)}
+          isSigningIn={isSigningIn}
+          authError={authError}
+          roleMismatch={mismatch ?? portalRoleMismatch}
+          onClearRoleMismatch={() => setPortalRoleMismatch(null)}
+        />
+      );
+    }
+    return (
+      <LoginApps
+        onLogin={(id, pass) => handlePortalManualLogin('apps', id, pass)}
+        onGoogleLogin={() => handlePortalGoogleLogin('apps')}
+        onSignUpAccount={handleSignUpAccount}
+        onNavigatePortal={(mode) => switchDisplayMode(mode)}
+        isSigningIn={isSigningIn}
+        authError={authError}
+        roleMismatch={mismatch ?? portalRoleMismatch}
+        onClearRoleMismatch={() => setPortalRoleMismatch(null)}
+      />
+    );
+  };
+
   // Case 0: Active Portal (SuperAdmin, Admin, Korwil, Korcam, & Relawan)
   if (staffUser) {
+    if (
+      (displayMode === 'apps' || displayMode === 'pusat') &&
+      !isRoleAllowedForPortal(staffUser.role, displayMode)
+    ) {
+      return (
+        <>
+          {renderQuotaBanners()}
+          {renderPortalLoginView(createRoleMismatchInfo(staffUser.role))}
+          <OfflineIndicator />
+        </>
+      );
+    }
     return (
       <>
         {renderQuotaBanners()}
@@ -1249,21 +1343,12 @@ export default function App() {
     );
   }
 
-  // Case 1: Not Authenticated -> Two-Portal Whitelist Login (Tim Support vs Relawan)
+  // Case 1: Not Authenticated -> Portal-Specific Login (LoginApps for ?mode=apps, LoginPusat for ?mode=pusat)
   if (!activeVoterUid) {
     return (
       <>
         {renderQuotaBanners()}
-        <LoginScreen
-          onTimSupportLogin={handleTimSupportLogin}
-          onTimSupportGoogleLogin={handleTimSupportGoogleLogin}
-          onRelawanLogin={handleRelawanLogin}
-          onRelawanGoogleLogin={handleRelawanGoogleLogin}
-          onSignUpAccount={handleSignUpAccount}
-          isSigningIn={isSigningIn}
-          authError={authError}
-          initialPortalTab={preferredPortalTab}
-        />
+        {renderPortalLoginView()}
         <OfflineIndicator />
       </>
     );
@@ -1275,16 +1360,7 @@ export default function App() {
       return (
         <>
           {renderQuotaBanners()}
-          <LoginScreen
-            onTimSupportLogin={handleTimSupportLogin}
-            onTimSupportGoogleLogin={handleTimSupportGoogleLogin}
-            onRelawanLogin={handleRelawanLogin}
-            onRelawanGoogleLogin={handleRelawanGoogleLogin}
-            onSignUpAccount={handleSignUpAccount}
-            isSigningIn={isSigningIn}
-            authError={authError}
-            initialPortalTab={preferredPortalTab}
-          />
+          {renderPortalLoginView()}
           <OfflineIndicator />
         </>
       );
