@@ -72,6 +72,7 @@ import { MonitoringPetaSuaraScreen } from '../mobile/screens/MonitoringPetaSuara
 import { DatabaseVotersView } from '../timsukses/DatabaseVotersView';
 import { CommandCenterView } from '../command/CommandCenterView';
 import { GroundOperationsView } from '../ground/GroundOperationsView';
+import { OperasiLapanganHierarchyMonitor } from '../admin/OperasiLapanganHierarchyMonitor';
 import { CommandRegistView } from '../registration/CommandRegistView';
 import { FormC1UploadModal } from '../common/FormC1UploadModal';
 import { FormB1UploadModal } from '../common/FormB1UploadModal';
@@ -318,6 +319,9 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   locationTracker,
 }) => {
   const [activeTab, setActiveTab] = useState<StaffTab>('beranda');
+  const [operasiLapanganTab, setOperasiLapanganTab] = useState<'hierarchy' | 'existing'>(
+    'hierarchy'
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isSyncingProfile, setIsSyncingProfile] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
@@ -1934,14 +1938,75 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
           )}
 
           {/* 9. OPERASI LAPANGAN */}
-          {activeTab === 'operasi_lapangan' && canAccessFieldOps && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-              <GroundOperationsView
-                onRegisterVoter={onRegisterVoterField}
-                kaderPoints={kaderPoints}
-              />
-            </div>
-          )}
+          {activeTab === 'operasi_lapangan' && canAccessFieldOps && (() => {
+            const normalizedStaffRole = String(staffUser.role || '')
+              .trim()
+              .toLowerCase()
+              .replace(/[\s_-]+/g, '');
+            const showKelolaPartaiHierarchy =
+              platformOrigin === 'Kelola Partai' &&
+              (isAdminOrSuper ||
+                normalizedStaffRole === 'adminpusat' ||
+                normalizedStaffRole === 'admindaerah' ||
+                normalizedStaffRole === 'superadmin' ||
+                normalizedStaffRole === 'zuperadmin');
+
+            if (!showKelolaPartaiHierarchy) {
+              return (
+                <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                  <GroundOperationsView
+                    onRegisterVoter={onRegisterVoterField}
+                    kaderPoints={kaderPoints}
+                  />
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-4">
+                {/* 2-Tab Navigation khusus Kelola Partai (?mode=pusat) */}
+                <div className="bg-white rounded-2xl p-2 border border-slate-200 shadow-xs flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setOperasiLapanganTab('hierarchy')}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      operasiLapanganTab === 'hierarchy'
+                        ? 'bg-[#0B1E4A] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    Hirarki &amp; Aktivitas Konstituen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOperasiLapanganTab('existing')}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      operasiLapanganTab === 'existing'
+                        ? 'bg-[#0B1E4A] text-white shadow-xs'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    Peta / Monitoring Lapangan Existing
+                  </button>
+                </div>
+
+                {operasiLapanganTab === 'hierarchy' ? (
+                  <OperasiLapanganHierarchyMonitor
+                    staffUser={staffUser}
+                    initialUsers={userAccounts}
+                    initialVoters={voterOcrRecords}
+                  />
+                ) : (
+                  <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                    <GroundOperationsView
+                      onRegisterVoter={onRegisterVoterField}
+                      kaderPoints={kaderPoints}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* 10. PANEL MANAJEMEN KAMPANYE (Korwil, Korcam, Admin, SuperAdmin) */}
           {activeTab === 'kelola_voters' && canAccessCampaignPanel && (
