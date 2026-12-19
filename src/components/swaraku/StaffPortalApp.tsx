@@ -112,6 +112,7 @@ import {
   type InternalChatThread,
 } from '../../services/internalChatService';
 import { NotificationCenter } from '../common/NotificationCenter';
+import { DashboardExecutiveOverview } from '../dashboard/DashboardExecutiveOverview';
 
 export type StaffTab =
   | 'beranda'
@@ -1380,6 +1381,21 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 </div>
               )}
 
+              {/* Executive Overview: Hasil Utama, 4 Ringkasan Eksekutif, Data Wilayah & 4 Donat Demografi */}
+              <DashboardExecutiveOverview
+                staffUser={staffUser}
+                scopedVoters={scopedVoters}
+                scopedUsers={scopedManagedAccounts}
+                allUsers={userAccounts}
+                c1Records={c1Records}
+                isAdminOrSuper={isAdminOrSuper}
+                isSuperAdminOnly={isSuperAdminOnly}
+                isKorwil={isKorwil}
+                isKorcam={isKorcam}
+                isRelawan={isRelawan}
+                onNotify={onNotify}
+              />
+
               {/* Admin / SuperAdmin Overview KPI & Uniform Quick Access Cards */}
               {isAdminOrSuper && (
                 <>
@@ -1857,27 +1873,42 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
 
           {/* 7. COMMAND CENTER (ADMIN & SUPERADMIN) */}
           {activeTab === 'command_center' && isAdminOrSuper && (
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
-              <CommandCenterView
-                aspirasiList={aspirasiList}
+            <div className="space-y-5 sm:space-y-6">
+              <DashboardExecutiveOverview
+                staffUser={staffUser}
+                scopedVoters={scopedVoters}
+                scopedUsers={scopedManagedAccounts}
+                allUsers={userAccounts}
                 c1Records={c1Records}
-                b1Records={b1Records}
-                voterList={voterOcrRecords}
-                onUpdateAspirasiStatus={onUpdateAspirasiStatus}
-                surveyList={surveyList}
-                dptList={dptList}
-                onAddDptVoter={onSaveDptVoter}
-                blaztLogs={blaztLogs}
-                onTriggerBlazt={onTriggerBlazt}
-                onSubmitC1={onSubmitC1}
-                onSubmitB1={onSubmitB1}
-                onSubmitSurvey={onSubmitSurvey}
-                timSuksesList={timSuksesList}
-                userAccounts={userAccounts}
-                onSaveTimSukses={onSaveTimSukses}
-                onSaveVoter={onSaveVoter}
-                onResetDataToZero={onResetDataToZero}
+                isAdminOrSuper={isAdminOrSuper}
+                isSuperAdminOnly={isSuperAdminOnly}
+                isKorwil={isKorwil}
+                isKorcam={isKorcam}
+                isRelawan={isRelawan}
+                onNotify={onNotify}
               />
+              <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                <CommandCenterView
+                  aspirasiList={aspirasiList}
+                  c1Records={c1Records}
+                  b1Records={b1Records}
+                  voterList={voterOcrRecords}
+                  onUpdateAspirasiStatus={onUpdateAspirasiStatus}
+                  surveyList={surveyList}
+                  dptList={dptList}
+                  onAddDptVoter={onSaveDptVoter}
+                  blaztLogs={blaztLogs}
+                  onTriggerBlazt={onTriggerBlazt}
+                  onSubmitC1={onSubmitC1}
+                  onSubmitB1={onSubmitB1}
+                  onSubmitSurvey={onSubmitSurvey}
+                  timSuksesList={timSuksesList}
+                  userAccounts={userAccounts}
+                  onSaveTimSukses={onSaveTimSukses}
+                  onSaveVoter={onSaveVoter}
+                  onResetDataToZero={onResetDataToZero}
+                />
+              </div>
             </div>
           )}
 

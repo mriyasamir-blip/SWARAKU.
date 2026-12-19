@@ -51,6 +51,7 @@ import { CommandCenterView } from '../command/CommandCenterView';
 import { GroundOperationsView } from '../ground/GroundOperationsView';
 import { UserRoleManagementView } from './UserRoleManagementView';
 import { DummySimulationPanel } from './DummySimulationPanel';
+import { DashboardExecutiveOverview } from '../dashboard/DashboardExecutiveOverview';
 import { isSuperAdminRole } from '../../utils/hierarchyAccess';
 
 interface AdminDashboardViewProps {
@@ -639,33 +640,47 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         {/* 6. Command Center */}
         {activeTab === 'command_center' && (
-          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-bold text-emerald-700 font-mono uppercase">MODUL 06 ADMIN</span>
-                <h2 className="text-lg font-black text-slate-900">Dashboard Center War Room Pemenangan</h2>
-              </div>
-            </div>
-            <CommandCenterView
-              aspirasiList={aspirasiList}
+          <div className="space-y-5 sm:space-y-6">
+            <DashboardExecutiveOverview
+              staffUser={currentUser}
+              scopedVoters={voterOcrRecords}
+              scopedUsers={userAccounts}
+              allUsers={userAccounts}
               c1Records={c1Records}
-              b1Records={b1Records}
-              voterList={voterOcrRecords}
-              onUpdateAspirasiStatus={onUpdateAspirasiStatus}
-              surveyList={surveyList}
-              dptList={dptList}
-              onAddDptVoter={onSaveDptVoter}
-              blaztLogs={blaztLogs}
-              onTriggerBlazt={onTriggerBlazt}
-              onSubmitC1={onSubmitC1}
-              onSubmitB1={onSubmitB1}
-              onSubmitSurvey={onSubmitSurvey}
-              timSuksesList={timSuksesList}
-              userAccounts={userAccounts}
-              onSaveTimSukses={onSaveTimSukses}
-              onSaveVoter={onSaveVoter}
-              onResetDataToZero={onResetDataToZero}
+              isAdminOrSuper={true}
+              isSuperAdminOnly={isSuperAdmin}
+              isKorwil={false}
+              isKorcam={false}
+              isRelawan={false}
             />
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <span className="text-[10px] font-bold text-emerald-700 font-mono uppercase">MODUL 06 ADMIN</span>
+                  <h2 className="text-lg font-black text-slate-900">Dashboard Center War Room Pemenangan</h2>
+                </div>
+              </div>
+              <CommandCenterView
+                aspirasiList={aspirasiList}
+                c1Records={c1Records}
+                b1Records={b1Records}
+                voterList={voterOcrRecords}
+                onUpdateAspirasiStatus={onUpdateAspirasiStatus}
+                surveyList={surveyList}
+                dptList={dptList}
+                onAddDptVoter={onSaveDptVoter}
+                blaztLogs={blaztLogs}
+                onTriggerBlazt={onTriggerBlazt}
+                onSubmitC1={onSubmitC1}
+                onSubmitB1={onSubmitB1}
+                onSubmitSurvey={onSubmitSurvey}
+                timSuksesList={timSuksesList}
+                userAccounts={userAccounts}
+                onSaveTimSukses={onSaveTimSukses}
+                onSaveVoter={onSaveVoter}
+                onResetDataToZero={onResetDataToZero}
+              />
+            </div>
           </div>
         )}
 

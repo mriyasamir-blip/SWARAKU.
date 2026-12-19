@@ -437,6 +437,26 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "category", "title", "body", "targetPlatform", "priority", "createdByUid", "createdByName", "createdAtMs"]
+    },
+    "DashboardTargets": {
+      "title": "DashboardTargets",
+      "description": "Konfigurasi target suara aman, DPT, TPS, dan Real Count C1 untuk panel Hasil Utama Dashboard Center",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "candidateName": { "type": "string", "maxLength": 120 },
+        "targetVotes": { "type": "number" },
+        "totalDpt": { "type": "number" },
+        "totalTps": { "type": "number" },
+        "useRealCount": { "type": "boolean" },
+        "realCountVotes": { "type": "number" },
+        "tpsReported": { "type": "number" },
+        "paslonComparison": { "type": "array" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "targetVotes", "totalDpt", "totalTps", "useRealCount", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -519,6 +539,10 @@
     "/swaraku_notifications/{notifId}": {
       "schema": { "$ref": "#/entities/SwarakuNotification" },
       "description": "Berita Swaraku, kegiatan partai, dan instruksi terbaru untuk notifikasi badge real-time"
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/DashboardTargets" },
+      "description": "Dokumen konfigurasi tunggal settings/dashboard_targets untuk panel Hasil Utama"
     }
   }
 }

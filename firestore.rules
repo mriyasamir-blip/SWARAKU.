@@ -717,6 +717,34 @@ service cloud.firestore {
         && data.createdAtMs is number && data.createdAtMs > 0;
     }
 
+    // DASHBOARD TARGETS CONFIG VALIDATION BLUEPRINT (settings/dashboard_targets)
+    function isValidDashboardTarget(data) {
+      return data.keys().hasAll([
+          'id', 'targetVotes', 'totalDpt', 'totalTps', 'useRealCount', 'updatedAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'candidateName', 'targetVotes', 'totalDpt', 'totalTps',
+          'useRealCount', 'realCountVotes', 'tpsReported', 'paslonComparison',
+          'updatedByUid', 'updatedByName', 'updatedAtMs'
+        ])
+        && data.id == 'dashboard_targets'
+        && (!('candidateName' in data) || (data.candidateName is string && data.candidateName.size() <= 120))
+        && data.targetVotes is number && data.targetVotes >= 0 && data.targetVotes <= 100000000
+        && data.totalDpt is number && data.totalDpt >= 0 && data.totalDpt <= 300000000
+        && data.totalTps is number && data.totalTps >= 0 && data.totalTps <= 10000000
+        && data.useRealCount is bool
+        && (!('realCountVotes' in data) || (data.realCountVotes is number && data.realCountVotes >= 0 && data.realCountVotes <= 300000000))
+        && (!('tpsReported' in data) || (data.tpsReported is number && data.tpsReported >= 0 && data.tpsReported <= 10000000))
+        && (!('paslonComparison' in data) || (
+          data.paslonComparison is list
+          && data.paslonComparison.size() <= 6
+          && (data.paslonComparison.size() == 0 || data.paslonComparison[0] is map)
+        ))
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120))
+        && data.updatedAtMs is number && data.updatedAtMs > 0;
+    }
+
     // 4. Collection Match Blocks
 
     // STAFF ACCOUNTS (Kader, Tim Sukses, Admin, Super Admin - multi-device cloud login & management)
@@ -1165,6 +1193,22 @@ service cloud.firestore {
         );
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin() && isValidId(notifId);
+    }
+
+    // DASHBOARD TARGETS CONFIG (Dokumen tunggal settings/dashboard_targets)
+    match /settings/{docId} {
+      allow get: if docId == 'dashboard_targets';
+      allow list: if false;
+      allow create, update: if docId == 'dashboard_targets'
+        && isValidDashboardTarget(incoming())
+        && (
+          isSuperAdmin()
+          || (
+            ('updatedByUid' in incoming())
+            && accountHasRoleById(incoming().updatedByUid, ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin', 'admin'])
+          )
+        );
+      allow delete: if false;
     }
   }
 }

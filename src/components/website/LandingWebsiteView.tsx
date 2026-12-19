@@ -34,6 +34,7 @@ import { LandingVoiceMapPreview } from './LandingVoiceMapPreview';
 import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
 import { LandingAmbientBackground } from './LandingAmbientBackground';
 import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
+import { LandingFaqSection } from './LandingFaqSection';
 import {
   NusantaraRibbonBar,
   NusantaraSectionBadge,
@@ -2645,57 +2646,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         <NusantaraSectionDivider />
 
         {/* Frequently Asked Questions (FAQ) */}
-        <section id="faq" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/32 via-[#F8FAFC]/40 to-white/45 border-t border-sky-100/60">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
-              className="text-center space-y-3"
-            >
-              <NusantaraSectionBadge>Pertanyaan Umum</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Pertanyaan yang Sering Diajukan Seputar SWARAKU
-              </h2>
-              <NusantaraTitleDivider />
-            </motion.div>
-
-            <div className="space-y-4">
-              {[
-                {
-                  q: 'Apakah sistem SWARAKU sesuai dengan regulasi KPU dan UU PDP?',
-                  a: 'Ya, SWARAKU mengacu pada aturan KPU mengenai kampanye dan rekapitulasi suara. Seluruh data identitas kependudukan (NIK) dienkripsi sesuai standar Undang-Undang Perlindungan Data Pribadi (UU PDP No. 27 Tahun 2022).',
-                },
-                {
-                  q: 'Bagaimana jika saksi berada di TPS terpencil tanpa sinyal internet?',
-                  a: 'Aplikasi mobile SWARAKU mendukung Offline Sync. Saksi tetap dapat memotret formulir C1 dan mengisi angka perolehan suara tanpa sinyal. Begitu ponsel kembali terhubung ke internet, data otomatis terkirim ke server Pusat Komando.',
-                },
-                {
-                  q: 'Berapa lama waktu implementasi dan pelatihan bagi relawan kami?',
-                  a: 'Implementasi sistem siap dalam 1x24 jam setelah data Dapil ditentukan. Kami menyediakan video panduan singkat, buku saku PDF, serta sesi briefing online maupun tatap muka untuk tim sukses dan koordinator saksi.',
-                },
-                {
-                  q: 'Bisakah kami mencoba demo aplikasi sebelum melakukan pemesanan resmi?',
-                  a: 'Tentu. Anda dapat langsung menekan tombol “Login Sistem” di sudut kanan atas untuk masuk ke platform Tim Support maupun aplikasi Relawan Lapangan.',
-                },
-              ].map((item, idx) => (
-                <motion.div
-                  key={item.q}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={REVEAL_VIEWPORT}
-                  transition={{ duration: 0.4, delay: idx * 0.05, ease: EASE_SMOOTH }}
-                  className="relative overflow-hidden p-6 bg-white rounded-2xl border border-slate-200 space-y-2.5"
-                >
-                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'kawung' : 'sulur'} />
-                  <h4 className="font-bold text-base sm:text-lg text-slate-900">{item.q}</h4>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{item.a}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <LandingFaqSection onOpenConsultation={() => scrollToSection('inquire')} />
 
         {/* FOOTER */}
         <footer className="relative z-10 bg-slate-900 text-slate-400 border-t border-slate-800 text-sm">
