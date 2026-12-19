@@ -74,7 +74,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
       if (!res.success) {
         setLocalError(
           res.message ||
-            'Akun Anda belum terdaftar atau tidak memiliki akses Command Center.'
+            'Akun Anda belum terdaftar atau tidak memiliki akses Platform Kelola Partai.'
         );
       }
     } catch (err) {
@@ -98,7 +98,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
       if (!res.success) {
         setLocalError(
           res.message ||
-            'Akun Google Anda belum terdaftar atau tidak memiliki akses Command Center.'
+            'Akun Google Anda belum terdaftar atau tidak memiliki akses Platform Kelola Partai.'
         );
       }
     } catch (err) {
@@ -163,12 +163,12 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
               color: '#F3DC9B',
             }}
           >
-            Command Center Eksekutif
+            Kelola Partai
           </span>
 
           <div className="space-y-3">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
-              Pusat Kendali &amp; Analitik SWARAKU
+              Platform Kelola Partai SWARAKU
             </h1>
             <div
               className="w-16 h-0.5 rounded-full"
@@ -210,7 +210,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
               </div>
               <div className="pt-1">
                 <p className="text-sm font-semibold text-white">
-                  Kontrol Hierarki &amp; RBAC
+                  Kontrol Hierarki &amp; Struktur
                 </p>
               </div>
             </li>
@@ -247,7 +247,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
               Akses Terbatas: Superadmin &bull; Admin Pusat &bull; Admin Daerah
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Masuk Command Center
+              Masuk Platform Kelola Partai
             </h2>
             <p className="text-sm text-slate-500">
               Gunakan kredensial resmi Administrator yang telah terdaftar dan aktif.
@@ -358,7 +358,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
                 ) : (
                   <LogIn className="w-4 h-4 shrink-0" />
                 )}
-                <span>{busy ? 'Memverifikasi Akses...' : 'Masuk Command Center'}</span>
+                <span>{busy ? 'Memverifikasi Akses...' : 'Masuk Kelola Partai'}</span>
               </span>
             </button>
           </form>
@@ -400,7 +400,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
           </button>
 
           <p className="text-[11px] text-slate-400 text-center pt-2">
-            Pendaftaran akun publik dinonaktifkan untuk Command Center. Hubungi Superadmin untuk penerbitan akses baru.
+            Pendaftaran akun publik dinonaktifkan untuk Platform Kelola Partai. Hubungi Superadmin untuk penerbitan akses baru.
           </p>
         </div>
       </section>

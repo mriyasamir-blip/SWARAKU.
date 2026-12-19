@@ -251,11 +251,13 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
         <div className="flex flex-col items-center text-center space-y-3">
           <SwarakuLogo variant="icon" size={56} className="drop-shadow-xs" />
           <span className="inline-flex items-center px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200/80 text-[11px] font-bold tracking-wider text-sky-800 uppercase">
-            Portal Operasi Lapangan
+            Kelola Operasi Lapangan
           </span>
           <div className="space-y-1">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              {authView === 'signup' ? 'Daftar Akun Lapangan' : 'Masuk Aplikasi SWARAKU'}
+              {authView === 'signup'
+                ? 'Daftar Akun Lapangan'
+                : 'Platform Kelola Operasi Lapangan'}
             </h1>
             <p className="text-sm text-slate-600 font-medium">
               {authView === 'signup'
@@ -663,7 +665,9 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
                 ) : (
                   <LogIn className="w-4 h-4 shrink-0" />
                 )}
-                <span>{busy ? 'Memverifikasi Akun...' : 'Masuk ke Portal Lapangan'}</span>
+                <span>
+                  {busy ? 'Memverifikasi Akun...' : 'Masuk Kelola Operasi Lapangan'}
+                </span>
               </button>
             </form>
 
@@ -729,12 +733,12 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
         {/* Footer trust note */}
         <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Hanya akun resmi berstatus Aktif yang dapat mengakses portal.</span>
+          <span>Hanya akun resmi berstatus Aktif yang dapat mengakses platform.</span>
         </div>
       </div>
 
       <p className="relative z-10 mt-6 text-xs text-sky-900/70 font-medium text-center">
-        swaraku.online &middot; Portal Operasi Lapangan
+        swaraku.online &middot; Platform Kelola Operasi Lapangan
       </p>
     </div>
   );

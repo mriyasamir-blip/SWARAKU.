@@ -115,6 +115,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-slate-900">
                 <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
                 </span>
                 <span>Omnichannel Desk Aktif</span>
@@ -124,7 +125,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-xs font-semibold text-indigo-800">
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>Live Chat Website</span>
+                <span>Live Chat</span>
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-xs font-semibold text-blue-800">
                 <Mail className="w-3.5 h-3.5" />
@@ -135,7 +136,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
 
           <div className="space-y-2.5">
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900">
-              Workspace Layanan &amp; Aduan SWARAKU
+              Platform Helpdesk SWARAKU
             </h1>
             <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
               Kelola percakapan warga, antrean tiket masuk, dan dukungan email dalam satu ruang kerja respons cepat.
@@ -155,7 +156,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
             <SwarakuLogo variant="icon" size={44} />
             <div>
               <span className="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-[11px] font-bold tracking-wider text-indigo-800 uppercase">
-                Portal Helpdesk Agent
+                Platform Helpdesk Agent
               </span>
             </div>
             <div className="space-y-1">

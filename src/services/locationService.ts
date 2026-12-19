@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   getDocsFromServer,
   onSnapshot,
@@ -217,13 +218,16 @@ export async function markLocationOffline(userId: string): Promise<void> {
   const safeUserId = sanitizeLocationDocId(userId);
   const ref = doc(db, COLLECTION_NAME, safeUserId);
   try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return;
+    if (snap.data()?.gpsStatus === 'Tidak Aktif') return;
     await updateDoc(ref, {
       gpsStatus: 'Tidak Aktif' as GpsStatus,
       lastUpdated: serverTimestamp(),
     });
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code;
-    if (code !== 'not-found') {
+    if (code !== 'not-found' && code !== 'permission-denied') {
       console.error('Gagal memperbarui status offline:', err);
     }
   }

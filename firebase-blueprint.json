@@ -375,6 +375,43 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "ticketId", "action", "actorName", "detail", "createdAtMs"]
+    },
+    "InternalChat": {
+      "title": "InternalChat",
+      "description": "Percakapan komunikasi internal berjenjang antar tim SWARAKU (terisolasi dari data konstituen dan tiket helpdesk)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantRoles": { "type": "object" },
+        "participantWilayah": { "type": "object" },
+        "initiatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "initiatedByRole": { "type": "string", "maxLength": 40 },
+        "lastMessageText": { "type": "string", "maxLength": 500 },
+        "lastMessageSenderId": { "type": "string", "maxLength": 128 },
+        "lastMessageSenderName": { "type": "string", "maxLength": 120 },
+        "lastMessageAtMs": { "type": "number" },
+        "unreadCounts": { "type": "object" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "participantIds", "initiatedByUid", "createdAtMs", "updatedAtMs"]
+    },
+    "InternalChatMessage": {
+      "title": "InternalChatMessage",
+      "description": "Pesan teks real-time dalam ruang komunikasi internal berjenjang",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chatId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "maxLength": 40 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "chatId", "senderId", "senderName", "text", "createdAtMs"]
     }
   },
   "firestore": {
@@ -420,7 +457,7 @@
     },
     "/aspirations/{aspirationId}": {
       "schema": { "$ref": "#/entities/Aspiration" },
-      "description": "Aspirasi pemilih per dapil (Portal Pemilih)"
+      "description": "Aspirasi pemilih per dapil (Platform Pemilih)"
     },
     "/aspirasi/{aspirasiId}": {
       "schema": { "$ref": "#/entities/Aspirasi" },
@@ -445,6 +482,14 @@
     "/helpdesk_tickets/{ticketId}/logs/{logId}": {
       "schema": { "$ref": "#/entities/HelpdeskAuditLog" },
       "description": "Audit trail kronologis aksi tiket helpdesk"
+    },
+    "/internal_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/InternalChat" },
+      "description": "Percakapan internal berjenjang antar tim SWARAKU"
+    },
+    "/internal_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/InternalChatMessage" },
+      "description": "Pesan real-time dalam ruang komunikasi internal tim SWARAKU"
     }
   }
 }

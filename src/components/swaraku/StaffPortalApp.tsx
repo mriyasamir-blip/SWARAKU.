@@ -38,6 +38,7 @@ import {
   Headphones,
   FlaskConical,
   Megaphone,
+  MessageSquareText,
 } from 'lucide-react';
 import type {
   AccountStatus,
@@ -100,6 +101,16 @@ import {
 
 import { AdminHelpdeskManagerView } from '../../agent/AdminHelpdeskManagerView';
 import { DummySimulationPanel } from '../admin/DummySimulationPanel';
+import {
+  InAppHelpdesk,
+  type HelpdeskPlatformOrigin,
+} from '../helpdesk/InAppHelpdesk';
+import { KomunikasiTim } from '../chat/KomunikasiTim';
+import {
+  getTotalInternalUnread,
+  subscribeUserInternalChats,
+  type InternalChatThread,
+} from '../../services/internalChatService';
 
 export type StaffTab =
   | 'beranda'
@@ -117,10 +128,12 @@ export type StaffTab =
   | 'kelola_akun'
   | 'kelola_helpdesk'
   | 'simulasi_dummy'
+  | 'komunikasi_tim'
   | 'profil';
 
 interface StaffPortalAppProps {
   staffUser: UserAccount;
+  platformOrigin?: HelpdeskPlatformOrigin;
   userAccounts: UserAccount[];
   authUser: User | null;
   events: CampaignEventDoc[];
@@ -255,6 +268,7 @@ async function compressImageToDataUrl(file: File): Promise<string> {
 
 export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   staffUser,
+  platformOrigin,
   userAccounts,
   authUser,
   events,
@@ -337,6 +351,20 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const aspirasiScoped = useMemo(
     () => filterAspirasiForRole(aspirasiEstafetRecords, staffUser, userAccounts),
     [aspirasiEstafetRecords, staffUser, userAccounts]
+  );
+
+  // Isolated internal team chat threads & unread counter
+  const [internalChatThreads, setInternalChatThreads] = useState<InternalChatThread[]>([]);
+  useEffect(() => {
+    const unsub = subscribeUserInternalChats(staffUser, (threads) => {
+      setInternalChatThreads(threads);
+    });
+    return () => unsub();
+  }, [staffUser.id, staffUser.role]);
+
+  const internalUnreadCount = useMemo(
+    () => getTotalInternalUnread(staffUser.id, internalChatThreads),
+    [staffUser.id, internalChatThreads]
   );
 
   // Supporting Staff & Field Modals
@@ -754,6 +782,16 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     }
 
     items.push({
+      id: 'komunikasi_tim',
+      label: 'Komunikasi Tim',
+      shortLabel: 'Tim Chat',
+      group: 'AKUN',
+      icon: <MessageSquareText className="w-[17px] h-[17px]" />,
+      badge: internalUnreadCount > 0 ? internalUnreadCount : undefined,
+      badgeAlert: internalUnreadCount > 0,
+    });
+
+    items.push({
       id: 'profil',
       label: 'Profil Saya',
       shortLabel: 'Profil',
@@ -782,6 +820,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     userAccounts.length,
     isSuperAdminOnly,
     voterOcrRecords,
+    internalUnreadCount,
   ]);
 
   const groupedNavSections = useMemo(() => {
@@ -1826,6 +1865,16 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
             />
           )}
 
+          {/* 8b. KOMUNIKASI TIM INTERNAL BERJENJANG */}
+          {activeTab === 'komunikasi_tim' && (
+            <KomunikasiTim
+              currentUser={staffUser}
+              allUsers={userAccounts}
+              threads={internalChatThreads}
+              onNotify={onNotify}
+            />
+          )}
+
           {/* 9. OPERASI LAPANGAN */}
           {activeTab === 'operasi_lapangan' && canAccessFieldOps && (
             <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200 shadow-xs space-y-4">
@@ -2419,6 +2468,14 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
         isOpen={showAutoCekNikModal}
         onClose={() => setShowAutoCekNikModal(false)}
         onSaveVoter={onSaveDptVoter}
+      />
+
+      <InAppHelpdesk
+        staffUser={staffUser}
+        platformOrigin={
+          platformOrigin ||
+          (isAdminOrSuper ? 'Kelola Partai' : 'Kelola Operasi Lapangan')
+        }
       />
     </div>
   );

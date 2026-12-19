@@ -1258,6 +1258,9 @@ export default function App() {
         {renderQuotaBanners()}
         <StaffPortalApp
           staffUser={staffUser}
+          platformOrigin={
+            displayMode === 'pusat' ? 'Kelola Partai' : 'Kelola Operasi Lapangan'
+          }
           userAccounts={userAccounts}
           authUser={authUser}
           events={events}

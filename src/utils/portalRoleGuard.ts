@@ -118,11 +118,11 @@ export function buildPortalUrl(mode: PortalMode): string {
 export function getPortalLabel(mode: AuthPortalMode): string {
   switch (mode) {
     case 'apps':
-      return 'Portal Lapangan';
+      return 'Platform Kelola Operasi Lapangan';
     case 'pusat':
-      return 'Command Center';
+      return 'Platform Kelola Partai';
     case 'agent':
-      return 'Portal Helpdesk Agent';
+      return 'Platform Helpdesk Agent';
   }
 }
 
@@ -161,7 +161,7 @@ export function createRoleMismatchInfo(role?: string | null): RoleMismatchInfo {
   const target = getRecommendedPortalForRole(role);
   return {
     roleLabel,
-    message: `Akun Anda terdaftar sebagai ${roleLabel}. Silakan masuk melalui portal yang sesuai.`,
+    message: `Akun Anda terdaftar sebagai ${roleLabel}. Silakan masuk melalui platform yang sesuai.`,
     target,
   };
 }
