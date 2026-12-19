@@ -64,7 +64,6 @@ const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const REVEAL_VIEWPORT = { once: true, amount: 0.12 } as const;
 
 export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
-  onOpenApp,
   onOpenPortal,
 }) => {
   // Inquiry Form State
@@ -86,15 +85,17 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [portalDropdownOpen, setPortalDropdownOpen] = useState(false);
   const [mobilePortalDropdownOpen, setMobilePortalDropdownOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const portalDropdownRef = useRef<HTMLDivElement>(null);
   const [openDropdownMenu, setOpenDropdownMenu] = useState<
     'tentang_kami' | 'tentang_produk' | null
   >(null);
 
   useEffect(() => {
-    if (!portalDropdownOpen) return;
+    if (!portalDropdownOpen && !loginModalOpen) return;
     const handleClickOutside = (event: MouseEvent) => {
       if (
+        portalDropdownOpen &&
         portalDropdownRef.current &&
         !portalDropdownRef.current.contains(event.target as Node)
       ) {
@@ -104,6 +105,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setPortalDropdownOpen(false);
+        setLoginModalOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -112,7 +114,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [portalDropdownOpen]);
+  }, [portalDropdownOpen, loginModalOpen]);
 
   const handleNavigatePortal = (
     mode: 'apps' | 'pusat' | 'agent',
@@ -120,6 +122,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   ) => {
     setPortalDropdownOpen(false);
     setMobilePortalDropdownOpen(false);
+    setLoginModalOpen(false);
     setMobileMenuOpen(false);
     if (onOpenPortal) {
       e?.preventDefault();
@@ -466,7 +469,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   aria-haspopup="menu"
                   className="swaraku-btn-nusantara px-5 py-2.5 text-sm sm:text-[15px] font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center gap-2 whitespace-nowrap"
                 >
-                  <span>Live Demo App</span>
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  <span>Login Sistem</span>
                   <ChevronDown
                     className={`w-4 h-4 transition-transform duration-200 ${
                       portalDropdownOpen ? 'rotate-180' : ''
@@ -620,7 +624,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     aria-expanded={mobilePortalDropdownOpen}
                     className="w-full py-3 px-4 text-center text-sm font-bold text-white bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 rounded-xl shadow-xs cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <span>Coba Live Demo App</span>
+                    <LogIn className="w-4 h-4 shrink-0" />
+                    <span>Login Sistem</span>
                     <ChevronDown
                       className={`w-4 h-4 transition-transform duration-200 ${
                         mobilePortalDropdownOpen ? 'rotate-180' : ''
@@ -692,11 +697,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     type="button"
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => onOpenApp()}
+                    onClick={() => setLoginModalOpen(true)}
                     className="swaraku-btn-nusantara px-8 py-4 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-base rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                   >
-                    <span>Coba Live Demo App</span>
-                    <ArrowRight className="w-5 h-5" />
+                    <LogIn className="w-5 h-5" />
+                    <span>Login Sistem</span>
                   </motion.button>
                   <motion.button
                     type="button"
@@ -1161,11 +1166,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     type="button"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => onOpenApp()}
+                    onClick={() => setLoginModalOpen(true)}
                     className="px-7 py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                   >
-                    <span>Coba Live Demo App</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <LogIn className="w-4 h-4" />
+                    <span>Login Sistem</span>
                   </motion.button>
                   <motion.button
                     type="button"
@@ -1497,11 +1502,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => onOpenApp()}
+                  onClick={() => setLoginModalOpen(true)}
                   className="text-sm sm:text-base font-bold text-teal-700 hover:text-teal-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                 >
-                  <span>Buka langsung di Live Demo App</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <LogIn className="w-4 h-4" />
+                  <span>Login Sistem</span>
                 </button>
               </div>
 
@@ -2672,7 +2677,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 },
                 {
                   q: 'Bisakah kami mencoba demo aplikasi sebelum melakukan pemesanan resmi?',
-                  a: 'Tentu. Anda dapat langsung menekan tombol “Live Demo App” di sudut kanan atas untuk mencoba simulasi portal Tim Support maupun aplikasi Relawan Lapangan.',
+                  a: 'Tentu. Anda dapat langsung menekan tombol “Login Sistem” di sudut kanan atas untuk masuk ke platform Tim Support maupun aplikasi Relawan Lapangan.',
                 },
               ].map((item, idx) => (
                 <motion.div
@@ -2711,7 +2716,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       SWARAKU
                     </span>
                     <span className="text-xs text-cyan-400 font-semibold tracking-wider uppercase">
-                      Portal Pemenangan
+                      Platform Pemenangan
                     </span>
                   </div>
                 </div>
@@ -2794,10 +2799,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 <div className="space-y-3">
                   <button
                     type="button"
-                    onClick={() => onOpenApp()}
-                    className="swaraku-btn-nusantara w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition-colors cursor-pointer text-center block text-sm"
+                    onClick={() => setLoginModalOpen(true)}
+                    className="swaraku-btn-nusantara w-full py-3 px-4 bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 text-sm"
                   >
-                    Coba Live Demo App
+                    <LogIn className="w-4 h-4" />
+                    <span>Login Sistem</span>
                   </button>
                   <button
                     type="button"
@@ -2967,6 +2973,78 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   >
                     Jadwalkan Demo
                   </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {/* Modal: Pilih Platform Login Sistem */}
+        <AnimatePresence>
+          {loginModalOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setLoginModalOpen(false)}
+              className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+            >
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="login-sistem-modal-title"
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                transition={{ duration: 0.18, ease: EASE_SMOOTH }}
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 border border-slate-200 shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
+                      <LogIn className="w-5 h-5 text-teal-700" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3
+                        id="login-sistem-modal-title"
+                        className="font-bold text-slate-900 text-base sm:text-lg leading-tight"
+                      >
+                        Login Sistem SWARAKU
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Pilih platform sesuai peran akun Anda
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLoginModalOpen(false)}
+                    aria-label="Tutup popup Login Sistem"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {portalDropdownItems.map((item) => (
+                    <a
+                      key={item.mode}
+                      href={item.href}
+                      onClick={(e) => handleNavigatePortal(item.mode, e)}
+                      className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-cyan-300 transition-all cursor-pointer group"
+                    >
+                      <div
+                        className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${item.accentClass}`}
+                      >
+                        {item.icon}
+                      </div>
+                      <span className="text-sm font-semibold text-slate-800 leading-snug group-hover:text-cyan-800 flex-1">
+                        {item.label}
+                      </span>
+                      <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-700 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </a>
+                  ))}
                 </div>
               </motion.div>
             </motion.div>
