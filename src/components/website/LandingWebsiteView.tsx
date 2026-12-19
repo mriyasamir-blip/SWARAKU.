@@ -35,6 +35,7 @@ import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySec
 import { LandingAmbientBackground } from './LandingAmbientBackground';
 import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
 import { LandingFaqSection } from './LandingFaqSection';
+import { WebsiteProductPreviewShowcase } from './WebsiteProductPreviewShowcase';
 import {
   NusantaraRibbonBar,
   NusantaraSectionBadge,
@@ -2339,6 +2340,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </button>
               </motion.div>
             </div>
+
+            <WebsiteProductPreviewShowcase />
           </div>
         </section>
 
