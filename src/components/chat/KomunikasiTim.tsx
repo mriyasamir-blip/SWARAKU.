@@ -16,7 +16,10 @@ import {
   getAllowedContactsForUser,
   getChatRoleLabel,
   getChatRoleTier,
+  getChatUserId,
+  getPeerIdFromThread,
   markInternalChatRead,
+  normalizeChatEmail,
   sendInternalChatMessage,
   subscribeInternalChatMessages,
   type ChatRoleTier,
@@ -33,6 +36,7 @@ interface KomunikasiTimProps {
 
 interface UnifiedContactItem {
   targetId: string;
+  email?: string;
   nama: string;
   role: string;
   roleLabel: string;
@@ -130,82 +134,136 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const currentUserId = useMemo(() => getChatUserId(currentUser), [currentUser]);
+  const currentUserEmail = useMemo(
+    () => normalizeChatEmail(currentUser.email),
+    [currentUser.email]
+  );
+
   const currentTier = useMemo(
     () => getChatRoleTier(currentUser.role),
     [currentUser.role]
   );
 
-  // Merge strictly-allowed directory contacts + valid active inbox threads (including Superadmin -> Korcam inbox)
+  // Merge strictly-allowed directory contacts + ALL valid active inbox threads containing currentUser
   const unifiedContacts = useMemo<UnifiedContactItem[]>(() => {
     const allowedUsers = getAllowedContactsForUser(currentUser, allUsers);
     const map = new Map<string, UnifiedContactItem>();
 
-    // Index existing threads by peer ID
+    // Index existing threads by peer ID AND peer email
     const threadByPeer = new Map<string, InternalChatThread>();
+    const threadByEmail = new Map<string, InternalChatThread>();
     threads.forEach((t) => {
-      const peerId = t.participantIds.find((id) => id !== currentUser.id);
+      const peerId = getPeerIdFromThread(t, currentUserId, currentUserEmail);
       if (peerId) {
         threadByPeer.set(peerId, t);
       }
+      if (Array.isArray(t.participantEmails)) {
+        t.participantEmails.forEach((em) => {
+          const clean = normalizeChatEmail(em);
+          if (clean && clean !== currentUserEmail) {
+            threadByEmail.set(clean, t);
+          }
+        });
+      }
     });
 
-    // 1. Add strictly allowed contacts
+    const getUnreadForMe = (t: InternalChatThread | null): number => {
+      if (!t) return 0;
+      const direct = Number(t.unreadCounts?.[currentUserId]) || 0;
+      if (direct > 0) return direct;
+      if (currentUserEmail && Array.isArray(t.participantEmails)) {
+        const ids = Array.isArray(t.participants) && t.participants.length === 2
+          ? t.participants
+          : t.participantIds;
+        const myIdx = t.participantEmails.findIndex(
+          (em) => normalizeChatEmail(em) === currentUserEmail
+        );
+        if (myIdx !== -1 && ids[myIdx] && ids[myIdx] !== currentUserId) {
+          return Number(t.unreadCounts?.[ids[myIdx]]) || 0;
+        }
+      }
+      return 0;
+    };
+
+    const matchedThreadIds = new Set<string>();
+
+    // 1. Add strictly allowed contacts (Admin, Superadmin, Korcam for Korwil, etc.)
     allowedUsers.forEach((u) => {
-      const thread = threadByPeer.get(u.id) || null;
+      const uId = getChatUserId(u);
+      const uEmail = normalizeChatEmail(u.email);
+      const thread =
+        threadByPeer.get(uId) || (uEmail ? threadByEmail.get(uEmail) : undefined) || null;
+      if (thread) matchedThreadIds.add(thread.id);
+
       const tier = getChatRoleTier(u.role);
-      map.set(u.id, {
-        targetId: u.id,
+      map.set(uId, {
+        targetId: uId,
+        email: u.email,
         nama: u.nama || u.username || 'Pengguna',
         role: u.role,
         roleLabel: getChatRoleLabel(u.role),
         roleTier: tier,
         wilayahLabel: formatChatWilayah(u),
         thread,
-        chatId: thread?.id || buildInternalChatId(currentUser.id, u.id),
-        unreadCount: thread ? Number(thread.unreadCounts?.[currentUser.id]) || 0 : 0,
+        chatId: thread?.id || buildInternalChatId(currentUserId, uId),
+        unreadCount: getUnreadForMe(thread),
         lastMessageText: thread?.lastMessageText || '',
-        lastMessageAtMs: Number(thread?.lastMessageAtMs || 0),
+        lastMessageAtMs: Number(thread?.lastMessageAtMs || thread?.updatedAtMs || 0),
         isInboxOnlyFromSuperadmin: false,
       });
     });
 
-    // 2. Add any allowed existing inbox thread whose peer isn't in directory (e.g., Superadmin messaging Korcam)
+    // 2. Always include ANY incoming Firestore thread containing currentUser so Admin/Superadmin messages are NEVER hidden
     threads.forEach((t) => {
-      const peerId = t.participantIds.find((id) => id !== currentUser.id);
+      if (matchedThreadIds.has(t.id)) return;
+      const peerId = getPeerIdFromThread(t, currentUserId, currentUserEmail);
       if (!peerId || map.has(peerId)) return;
 
-      const peerRole = t.participantRoles?.[peerId] || '';
+      const peerEmail = Array.isArray(t.participantEmails)
+        ? t.participantEmails.find((em) => normalizeChatEmail(em) !== currentUserEmail)
+        : undefined;
+      const matchedUser =
+        allUsers.find((u) => getChatUserId(u) === peerId) ||
+        (peerEmail
+          ? allUsers.find((u) => normalizeChatEmail(u.email) === normalizeChatEmail(peerEmail))
+          : undefined);
+
+      const peerRole = matchedUser?.role || t.participantRoles?.[peerId] || '';
       const peerTier = getChatRoleTier(peerRole);
+
+      // Keep hard block against direct Superadmin/Admin/Korwil <-> Relawan
+      if (
+        ((currentTier === 'superadmin' || currentTier === 'admin' || currentTier === 'korwil') &&
+          peerTier === 'relawan') ||
+        (currentTier === 'relawan' &&
+          (peerTier === 'superadmin' || peerTier === 'admin' || peerTier === 'korwil'))
+      ) {
+        return;
+      }
+
       const isSuperadminToKorcamInbox =
         currentTier === 'korcam' &&
         peerTier === 'superadmin' &&
         t.initiatedByUid === peerId;
 
-      if (isSuperadminToKorcamInbox || (t.lastMessageText && peerTier !== 'relawan')) {
-        // Extra safety check: Relawan never sees Korwil/Admin/Superadmin
-        if (currentTier === 'relawan' && peerTier !== 'korcam') {
-          return;
-        }
-
-        const matchedUser = allUsers.find((u) => u.id === peerId);
-        map.set(peerId, {
-          targetId: peerId,
-          nama: matchedUser?.nama || t.participantNames?.[peerId] || 'Tim SWARAKU',
-          role: matchedUser?.role || peerRole,
-          roleLabel: getChatRoleLabel(matchedUser?.role || peerRole),
-          roleTier: peerTier,
-          wilayahLabel:
-            matchedUser
-              ? formatChatWilayah(matchedUser)
-              : t.participantWilayah?.[peerId] || 'Nasional',
-          thread: t,
-          chatId: t.id,
-          unreadCount: Number(t.unreadCounts?.[currentUser.id]) || 0,
-          lastMessageText: t.lastMessageText || '',
-          lastMessageAtMs: Number(t.lastMessageAtMs || t.updatedAtMs || 0),
-          isInboxOnlyFromSuperadmin: isSuperadminToKorcamInbox,
-        });
-      }
+      map.set(peerId, {
+        targetId: peerId,
+        email: matchedUser?.email || peerEmail,
+        nama: matchedUser?.nama || t.participantNames?.[peerId] || 'Tim SWARAKU',
+        role: peerRole,
+        roleLabel: getChatRoleLabel(peerRole),
+        roleTier: peerTier,
+        wilayahLabel: matchedUser
+          ? formatChatWilayah(matchedUser)
+          : t.participantWilayah?.[peerId] || 'Nasional',
+        thread: t,
+        chatId: t.id,
+        unreadCount: getUnreadForMe(t),
+        lastMessageText: t.lastMessageText || '',
+        lastMessageAtMs: Number(t.lastMessageAtMs || t.updatedAtMs || 0),
+        isInboxOnlyFromSuperadmin: isSuperadminToKorcamInbox,
+      });
     });
 
     const list = Array.from(map.values());
@@ -218,7 +276,7 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
       return a.nama.localeCompare(b.nama);
     });
     return list;
-  }, [currentUser, allUsers, threads, currentTier]);
+  }, [currentUser, currentUserId, currentUserEmail, allUsers, threads, currentTier]);
 
   const filteredContacts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -236,38 +294,47 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
     [unifiedContacts, selectedTargetId]
   );
 
-  // Subscribe messages for selected conversation
+  const selectedChatId = selectedContact?.chatId || '';
+
+  // Subscribe messages directly on the deterministic chatId (real-time even before first thread snapshot arrives)
   useEffect(() => {
-    if (!selectedContact || !selectedContact.thread) {
+    if (!selectedChatId) {
       setMessages([]);
       return;
     }
-    const unsub = subscribeInternalChatMessages(selectedContact.thread.id, (list) => {
-      setMessages(list);
-    });
-    if (selectedContact.unreadCount > 0) {
-      markInternalChatRead(
-        selectedContact.thread.id,
-        currentUser.id,
-        selectedContact.thread.unreadCounts
-      ).catch(() => {});
-    }
+    const unsub = subscribeInternalChatMessages(
+      selectedChatId,
+      (list) => {
+        setMessages(list);
+      },
+      (errMsg) => {
+        onNotify?.(errMsg);
+      }
+    );
     return () => unsub();
-  }, [selectedContact, currentUser.id]);
+  }, [selectedChatId]);
 
-  // Also clear unread count if a new message arrives while the chat is actively open
+  // Clear unread count whenever the active thread has unread messages for current user
   useEffect(() => {
-    if (
-      selectedContact?.thread &&
-      (Number(selectedContact.thread.unreadCounts?.[currentUser.id]) || 0) > 0
-    ) {
-      markInternalChatRead(
-        selectedContact.thread.id,
-        currentUser.id,
-        selectedContact.thread.unreadCounts
-      ).catch(() => {});
+    if (!selectedContact?.thread) return;
+    const t = selectedContact.thread;
+    const ids = Array.isArray(t.participants) && t.participants.length === 2
+      ? t.participants
+      : t.participantIds;
+    const myKey = ids.includes(currentUserId)
+      ? currentUserId
+      : (() => {
+          if (!currentUserEmail || !Array.isArray(t.participantEmails)) return currentUserId;
+          const idx = t.participantEmails.findIndex(
+            (em) => normalizeChatEmail(em) === currentUserEmail
+          );
+          return idx !== -1 && ids[idx] ? ids[idx] : currentUserId;
+        })();
+
+    if ((Number(t.unreadCounts?.[myKey]) || 0) > 0) {
+      markInternalChatRead(t.id, myKey, t.unreadCounts).catch(() => {});
     }
-  }, [selectedContact?.thread?.lastMessageAtMs, currentUser.id]);
+  }, [selectedContact?.thread?.id, selectedContact?.thread?.lastMessageAtMs, currentUserId, currentUserEmail]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -282,6 +349,7 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
         sender: currentUser,
         target: {
           id: selectedContact.targetId,
+          email: selectedContact.email,
           nama: selectedContact.nama,
           role: selectedContact.role,
           wilayahLabel: selectedContact.wilayahLabel,
@@ -502,7 +570,11 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
                   </div>
                 ) : (
                   messages.map((msg) => {
-                    const isMine = msg.senderId === currentUser.id;
+                    const isMine =
+                      msg.senderId === currentUserId ||
+                      msg.senderId === currentUser.id ||
+                      (Boolean(currentUserEmail) &&
+                        normalizeChatEmail(msg.senderId) === currentUserEmail);
                     return (
                       <div
                         key={msg.id}

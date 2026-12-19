@@ -631,44 +631,66 @@ service cloud.firestore {
 
     // KOMUNIKASI TIM INTERNAL VALIDATION BLUEPRINTS (Terisolasi dari data konstituen & helpdesk)
     function isValidInternalChat(data, chatId) {
-      return data.keys().hasAll(['id', 'participantIds', 'initiatedByUid', 'createdAtMs', 'updatedAtMs'])
+      return data.keys().hasAll(['id', 'initiatedByUid', 'createdAtMs', 'updatedAtMs'])
+        && (('participantIds' in data) || ('participants' in data))
         && data.keys().hasOnly([
-          'id', 'participantIds', 'participantNames', 'participantRoles', 'participantWilayah',
+          'id', 'participants', 'participantIds', 'participantEmails',
+          'participantNames', 'participantRoles', 'participantWilayah',
           'initiatedByUid', 'initiatedByRole',
           'lastMessageText', 'lastMessageSenderId', 'lastMessageSenderName', 'lastMessageAtMs',
-          'unreadCounts', 'createdAtMs', 'updatedAtMs'
+          'unreadCounts', 'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
         ])
         && data.id is string && isValidId(data.id) && data.id == chatId
-        && data.participantIds is list
-        && data.participantIds.size() == 2
-        && data.participantIds[0] is string && data.participantIds[0].size() >= 1 && data.participantIds[0].size() <= 128
-        && data.participantIds[1] is string && data.participantIds[1].size() >= 1 && data.participantIds[1].size() <= 128
-        && data.participantIds[0] != data.participantIds[1]
+        && (
+          !('participantIds' in data) || (
+            data.participantIds is list
+            && data.participantIds.size() == 2
+            && data.participantIds[0] is string && data.participantIds[0].size() >= 1 && data.participantIds[0].size() <= 128
+            && data.participantIds[1] is string && data.participantIds[1].size() >= 1 && data.participantIds[1].size() <= 128
+            && data.participantIds[0] != data.participantIds[1]
+          )
+        )
+        && (
+          !('participants' in data) || (
+            data.participants is list
+            && data.participants.size() == 2
+            && data.participants[0] is string && data.participants[0].size() >= 1 && data.participants[0].size() <= 128
+            && data.participants[1] is string && data.participants[1].size() >= 1 && data.participants[1].size() <= 128
+            && data.participants[0] != data.participants[1]
+          )
+        )
+        && (!('participantEmails' in data) || isValidStringList(data.participantEmails, 2))
         && data.initiatedByUid is string && data.initiatedByUid.size() >= 1 && data.initiatedByUid.size() <= 128
-        && data.initiatedByUid in data.participantIds
+        && (
+          (('participants' in data) && data.initiatedByUid in data.participants)
+          || (('participantIds' in data) && data.initiatedByUid in data.participantIds)
+        )
         && (!('initiatedByRole' in data) || (data.initiatedByRole is string && data.initiatedByRole.size() <= 40))
-        && (!('participantNames' in data) || (data.participantNames is map && data.participantNames.size() <= 2))
-        && (!('participantRoles' in data) || (data.participantRoles is map && data.participantRoles.size() <= 2))
-        && (!('participantWilayah' in data) || (data.participantWilayah is map && data.participantWilayah.size() <= 2))
+        && (!('participantNames' in data) || (data.participantNames is map && data.participantNames.size() <= 4))
+        && (!('participantRoles' in data) || (data.participantRoles is map && data.participantRoles.size() <= 4))
+        && (!('participantWilayah' in data) || (data.participantWilayah is map && data.participantWilayah.size() <= 4))
         && (!('lastMessageText' in data) || (data.lastMessageText is string && data.lastMessageText.size() <= 500))
         && (!('lastMessageSenderId' in data) || (data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128))
         && (!('lastMessageSenderName' in data) || (data.lastMessageSenderName is string && data.lastMessageSenderName.size() <= 120))
         && (!('lastMessageAtMs' in data) || (data.lastMessageAtMs is number && data.lastMessageAtMs >= 0))
-        && (!('unreadCounts' in data) || (data.unreadCounts is map && data.unreadCounts.size() <= 2))
+        && (!('unreadCounts' in data) || (data.unreadCounts is map && data.unreadCounts.size() <= 4))
         && data.createdAtMs is number && data.createdAtMs > 0
-        && data.updatedAtMs is number && data.updatedAtMs > 0;
+        && data.updatedAtMs is number && data.updatedAtMs > 0
+        && (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 80))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 80));
     }
 
     function isValidInternalChatMessage(data, chatId, messageId) {
       return data.keys().hasAll(['id', 'chatId', 'senderId', 'senderName', 'text', 'createdAtMs'])
-        && data.keys().hasOnly(['id', 'chatId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAtMs'])
+        && data.keys().hasOnly(['id', 'chatId', 'senderId', 'senderName', 'senderRole', 'text', 'createdAtMs', 'createdAt'])
         && data.id is string && isValidId(data.id) && data.id == messageId
         && data.chatId is string && data.chatId == chatId
         && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128
         && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
         && (!('senderRole' in data) || (data.senderRole is string && data.senderRole.size() <= 40))
         && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
-        && data.createdAtMs is number && data.createdAtMs > 0;
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 80));
     }
 
     // SWARAKU NOTIFICATIONS VALIDATION BLUEPRINT (Berita, Kegiatan Partai & Instruksi)
@@ -1088,13 +1110,23 @@ service cloud.firestore {
       allow list: if true;
       allow create: if isValidId(chatId)
         && isValidInternalChat(incoming(), chatId)
-        && isActiveAccountById(incoming().initiatedByUid);
+        && (
+          isSuperAdmin()
+          || isActiveAccountById(incoming().initiatedByUid)
+        );
       allow update: if isValidId(chatId)
         && isValidInternalChat(incoming(), chatId)
         && incoming().id == existing().id
-        && incoming().participantIds == existing().participantIds
         && incoming().initiatedByUid == existing().initiatedByUid
-        && incoming().createdAtMs == existing().createdAtMs;
+        && incoming().createdAtMs == existing().createdAtMs
+        && (
+          (!('participantIds' in existing()))
+          || incoming().participantIds == existing().participantIds
+        )
+        && (
+          (!('participants' in existing()))
+          || incoming().participants == existing().participants
+        );
       allow delete: if isRoleSuperAdmin() && isValidId(chatId);
 
       // Subcollection: Pesan real-time antar 2 anggota tim (Immutable)
@@ -1107,7 +1139,16 @@ service cloud.firestore {
           && isValidId(messageId)
           && isValidInternalChatMessage(incoming(), chatId, messageId)
           && exists(/databases/$(database)/documents/internal_chats/$(chatId))
-          && incoming().senderId in get(/databases/$(database)/documents/internal_chats/$(chatId)).data.participantIds;
+          && (
+            (
+              ('participants' in get(/databases/$(database)/documents/internal_chats/$(chatId)).data)
+              && incoming().senderId in get(/databases/$(database)/documents/internal_chats/$(chatId)).data.participants
+            )
+            || (
+              ('participantIds' in get(/databases/$(database)/documents/internal_chats/$(chatId)).data)
+              && incoming().senderId in get(/databases/$(database)/documents/internal_chats/$(chatId)).data.participantIds
+            )
+          );
         allow update, delete: if false;
       }
     }

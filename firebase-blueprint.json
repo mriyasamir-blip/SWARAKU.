@@ -382,7 +382,9 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "participants": { "type": "array" },
         "participantIds": { "type": "array" },
+        "participantEmails": { "type": "array" },
         "participantNames": { "type": "object" },
         "participantRoles": { "type": "object" },
         "participantWilayah": { "type": "object" },
@@ -394,7 +396,9 @@
         "lastMessageAtMs": { "type": "number" },
         "unreadCounts": { "type": "object" },
         "createdAtMs": { "type": "number" },
-        "updatedAtMs": { "type": "number" }
+        "updatedAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "participantIds", "initiatedByUid", "createdAtMs", "updatedAtMs"]
     },
@@ -409,7 +413,8 @@
         "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "senderRole": { "type": "string", "maxLength": 40 },
         "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
-        "createdAtMs": { "type": "number" }
+        "createdAtMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "chatId", "senderId", "senderName", "text", "createdAtMs"]
     },

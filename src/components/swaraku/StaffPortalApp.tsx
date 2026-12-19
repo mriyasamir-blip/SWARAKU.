@@ -361,11 +361,11 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       setInternalChatThreads(threads);
     });
     return () => unsub();
-  }, [staffUser.id, staffUser.role]);
+  }, [staffUser.id, staffUser.email, staffUser.role]);
 
   const internalUnreadCount = useMemo(
-    () => getTotalInternalUnread(staffUser.id, internalChatThreads),
-    [staffUser.id, internalChatThreads]
+    () => getTotalInternalUnread(staffUser.id, internalChatThreads, staffUser.email),
+    [staffUser.id, staffUser.email, internalChatThreads]
   );
 
   // Supporting Staff & Field Modals
