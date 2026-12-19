@@ -111,6 +111,7 @@ import {
   subscribeUserInternalChats,
   type InternalChatThread,
 } from '../../services/internalChatService';
+import { NotificationCenter } from '../common/NotificationCenter';
 
 export type StaffTab =
   | 'beranda'
@@ -1097,6 +1098,19 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
                 <span>GPS</span>
               </button>
             )}
+            <NotificationCenter
+              userId={staffUser.id}
+              userName={staffUser.nama}
+              userRole={roleMeta.label}
+              userWilayah={staffUser.wilayah || staffUser.kota || staffUser.provinsi}
+              audience={platformOrigin === 'Kelola Partai' || isAdminOrSuper ? 'pusat' : 'apps'}
+              canPublish={isAdminOrSuper}
+              internalUnreadCount={internalUnreadCount}
+              aspirasiPendingCount={aspirasiScoped.pendingCount}
+              onJumpToTab={handleSelectTab}
+              onNotify={onNotify}
+              enableDeviceSync={false}
+            />
             <button
               type="button"
               onClick={handleRefresh}
@@ -1211,7 +1225,20 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-3.5 shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <NotificationCenter
+              userId={staffUser.id}
+              userName={staffUser.nama}
+              userRole={roleMeta.label}
+              userWilayah={staffUser.wilayah || staffUser.kota || staffUser.provinsi}
+              audience={platformOrigin === 'Kelola Partai' || isAdminOrSuper ? 'pusat' : 'apps'}
+              canPublish={isAdminOrSuper}
+              internalUnreadCount={internalUnreadCount}
+              aspirasiPendingCount={aspirasiScoped.pendingCount}
+              onJumpToTab={handleSelectTab}
+              onNotify={onNotify}
+              enableDeviceSync={true}
+            />
             <RealtimeClockBanner variant="topbar" />
           </div>
         </header>

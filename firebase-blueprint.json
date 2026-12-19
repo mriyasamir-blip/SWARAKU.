@@ -412,6 +412,26 @@
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "chatId", "senderId", "senderName", "text", "createdAtMs"]
+    },
+    "SwarakuNotification": {
+      "title": "SwarakuNotification",
+      "description": "Pengumuman resmi, Berita Swaraku, Kegiatan Partai, dan Instruksi terbaru untuk badge notifikasi dalam aplikasi dan ikon layar utama PWA",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["berita", "kegiatan", "instruksi"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "targetPlatform": { "type": "string", "enum": ["all", "apps", "pusat"] },
+        "priority": { "type": "string", "enum": ["normal", "penting", "mendesak"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdByRole": { "type": "string", "maxLength": 40 },
+        "wilayah": { "type": "string", "maxLength": 160 },
+        "actionTab": { "type": "string", "maxLength": 60 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "category", "title", "body", "targetPlatform", "priority", "createdByUid", "createdByName", "createdAtMs"]
     }
   },
   "firestore": {
@@ -490,6 +510,10 @@
     "/internal_chats/{chatId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/InternalChatMessage" },
       "description": "Pesan real-time dalam ruang komunikasi internal tim SWARAKU"
+    },
+    "/swaraku_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/SwarakuNotification" },
+      "description": "Berita Swaraku, kegiatan partai, dan instruksi terbaru untuk notifikasi badge real-time"
     }
   }
 }

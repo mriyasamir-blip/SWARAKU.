@@ -671,6 +671,30 @@ service cloud.firestore {
         && data.createdAtMs is number && data.createdAtMs > 0;
     }
 
+    // SWARAKU NOTIFICATIONS VALIDATION BLUEPRINT (Berita, Kegiatan Partai & Instruksi)
+    function isValidSwarakuNotification(data, notifId) {
+      return data.keys().hasAll([
+          'id', 'category', 'title', 'body', 'targetPlatform', 'priority',
+          'createdByUid', 'createdByName', 'createdAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'title', 'body', 'targetPlatform', 'priority',
+          'createdByUid', 'createdByName', 'createdByRole', 'wilayah', 'actionTab', 'createdAtMs'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == notifId
+        && data.category in ['berita', 'kegiatan', 'instruksi']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 1500
+        && data.targetPlatform in ['all', 'apps', 'pusat']
+        && data.priority in ['normal', 'penting', 'mendesak']
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120
+        && (!('createdByRole' in data) || (data.createdByRole is string && data.createdByRole.size() <= 40))
+        && (!('wilayah' in data) || (data.wilayah is string && data.wilayah.size() <= 160))
+        && (!('actionTab' in data) || (data.actionTab is string && data.actionTab.size() <= 60))
+        && data.createdAtMs is number && data.createdAtMs > 0;
+    }
+
     // 4. Collection Match Blocks
 
     // STAFF ACCOUNTS (Kader, Tim Sukses, Admin, Super Admin - multi-device cloud login & management)
@@ -1086,6 +1110,20 @@ service cloud.firestore {
           && incoming().senderId in get(/databases/$(database)/documents/internal_chats/$(chatId)).data.participantIds;
         allow update, delete: if false;
       }
+    }
+
+    // SWARAKU NOTIFICATIONS (Berita Swaraku, Kegiatan Partai & Instruksi terbaru)
+    match /swaraku_notifications/{notifId} {
+      allow get: if isValidId(notifId);
+      allow list: if true;
+      allow create: if isValidId(notifId)
+        && isValidSwarakuNotification(incoming(), notifId)
+        && (
+          isSuperAdmin()
+          || accountHasRoleById(incoming().createdByUid, ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin', 'admin'])
+        );
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin() && isValidId(notifId);
     }
   }
 }

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { auth } from './lib/firebase';
+import { NotificationCenter } from './components/common/NotificationCenter';
 import {
   findAndLinkPreRegisteredVoter,
   isSuperAdminEmail,
@@ -1397,14 +1398,26 @@ export default function App() {
 
       {/* Desktop Left Sidebar (Hidden on mobile) */}
       <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="p-6 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 p-1.5 flex items-center justify-center shrink-0">
-            <img src="/icon.svg" alt="Swaraku" className="w-full h-full object-contain" />
+        <div className="p-6 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 p-1.5 flex items-center justify-center shrink-0">
+              <img src="/icon.svg" alt="Swaraku" className="w-full h-full object-contain" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base font-extrabold text-slate-900 leading-tight">Swaraku</p>
+              <p className="text-xs text-slate-500 truncate">swaraku.online</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-base font-extrabold text-slate-900 leading-tight">Swaraku</p>
-            <p className="text-xs text-slate-500 truncate">swaraku.online</p>
-          </div>
+          <NotificationCenter
+            userId={activeVoterUid}
+            userName={voterProfile.fullName}
+            userRole="Pemilih"
+            userWilayah={voterProfile.region}
+            audience="voter"
+            canPublish={false}
+            compact={true}
+            enableDeviceSync={true}
+          />
         </div>
 
         {/* User Brief */}
@@ -1461,6 +1474,16 @@ export default function App() {
           <span className="text-xs font-extrabold font-mono tabular-nums text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">
             {voterProfile.points.toLocaleString('id-ID')} Poin
           </span>
+          <NotificationCenter
+            userId={activeVoterUid}
+            userName={voterProfile.fullName}
+            userRole="Pemilih"
+            userWilayah={voterProfile.region}
+            audience="voter"
+            canPublish={false}
+            compact={true}
+            enableDeviceSync={false}
+          />
         </div>
       </header>
 
