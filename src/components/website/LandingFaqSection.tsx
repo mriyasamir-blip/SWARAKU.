@@ -193,7 +193,7 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
         </div>
 
         {/* Interactive Accordion List */}
-        <div className="space-y-3">
+        <div key={activeCategory} className="space-y-3 swaraku-tab-enter">
           {filteredItems.map((item, idx) => {
             const isOpen = openId === item.id;
             const panelId = `faq-answer-${item.id}`;

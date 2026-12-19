@@ -705,7 +705,7 @@ export const WebsiteProductPreviewShowcase: React.FC = () => {
         )}
 
         {/* ISI PRATINJAU */}
-        <div className="p-4 sm:p-6 lg:p-7">
+        <div key={mainTab} className="p-4 sm:p-6 lg:p-7 swaraku-tab-enter">
           {mainTab === 'dashboard' ? (
             <div className="space-y-4 sm:space-y-5">
               {/* A. Panel Sorotan Atas: HASIL UTAMA */}

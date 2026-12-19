@@ -240,7 +240,63 @@
     0 0 14px -5px rgba(200, 155, 60, 0.32);
 }
 
+@keyframes swaraku-door-particle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(8px, -18px, 0) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+@keyframes swaraku-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes swaraku-tab-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.swaraku-door-particle {
+  animation-name: swaraku-door-particle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.swaraku-eq-bar {
+  transform-origin: bottom center;
+  animation: swaraku-eq-bar 0.9s ease-in-out infinite;
+}
+
+.swaraku-tab-enter {
+  animation: swaraku-tab-enter 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .swaraku-orbit-ring-1,
   .swaraku-orbit-ring-2,
   .swaraku-orbit-ring-3,
@@ -256,7 +312,10 @@
   .swaraku-batik-float-b,
   .swaraku-batik-float-c,
   .swaraku-batik-breathe,
-  .swaraku-spark-particle {
+  .swaraku-spark-particle,
+  .swaraku-door-particle,
+  .swaraku-eq-bar,
+  .swaraku-tab-enter {
     animation: none;
   }
 }

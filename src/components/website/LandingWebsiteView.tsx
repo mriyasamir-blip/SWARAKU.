@@ -36,6 +36,12 @@ import { LandingAmbientBackground } from './LandingAmbientBackground';
 import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
 import { LandingFaqSection } from './LandingFaqSection';
 import { WebsiteProductPreviewShowcase } from './WebsiteProductPreviewShowcase';
+import { WelcomeDoorOverlay } from './WelcomeDoorOverlay';
+import {
+  useNusantaraGamelanAudio,
+  NusantaraAudioFloatingControl,
+} from './NusantaraGamelanAudio';
+import { ScrollReveal, CountUpStat } from './ScrollReveal';
 import {
   NusantaraRibbonBar,
   NusantaraSectionBadge,
@@ -92,6 +98,21 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   const [openDropdownMenu, setOpenDropdownMenu] = useState<
     'tentang_kami' | 'tentang_produk' | null
   >(null);
+
+  // Welcome 3D Door Overlay & Nusantara Gamelan Audio (hanya aktif di ?mode=website / root)
+  const [showWelcomeDoor, setShowWelcomeDoor] = useState(true);
+  const [isDoorOpening, setIsDoorOpening] = useState(false);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const { isPlaying, startMusic, toggleMusic } = useNusantaraGamelanAudio();
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsHeaderScrolled(window.scrollY > 30);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (!portalDropdownOpen && !loginModalOpen) return;
@@ -279,17 +300,56 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative isolate min-h-screen bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white">
+      {/* Layar Sambutan Pintu 3D — hanya di mode Website, otomatis unmount setelah terbuka */}
+      {showWelcomeDoor && (
+        <WelcomeDoorOverlay
+          isPlaying={isPlaying}
+          onToggleMusic={toggleMusic}
+          onEnterClick={() => {
+            void startMusic({ withGong: true });
+          }}
+          onOpeningStart={() => setIsDoorOpening(true)}
+          onOpened={() => setShowWelcomeDoor(false)}
+        />
+      )}
+
+      {/* Kontrol Musik Nusantara Mengambang di POJOK KIRI BAWAH (aman dari Live Chat kanan bawah) */}
+      {!showWelcomeDoor && (
+        <NusantaraAudioFloatingControl isPlaying={isPlaying} onToggle={toggleMusic} />
+      )}
+
+      <div
+        className="relative isolate min-h-screen bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white"
+        style={
+          showWelcomeDoor
+            ? {
+                transform: isDoorOpening ? 'scale(1)' : 'scale(0.96)',
+                transition: 'transform 1050ms cubic-bezier(0.77, 0, 0.175, 1)',
+                transformOrigin: 'center top',
+              }
+            : undefined
+        }
+      >
         {/* Layered Nusantara Batik Ambient Background Canvas (-z-10, pointer-events-none) */}
         <LandingAmbientBackground />
 
-        {/* Primary Top Bar */}
-        <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-sky-100/80">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        {/* Primary Top Bar (Dinamis saat di-scroll > 30px) */}
+        <header
+          className={`sticky top-0 z-40 backdrop-blur-md transition-all duration-300 ${
+            isHeaderScrolled
+              ? 'bg-white/94 border-b border-sky-200/80 shadow-[0_6px_24px_rgba(11,30,74,0.08)]'
+              : 'bg-white/85 border-b border-sky-100/80'
+          }`}
+        >
+          <div
+            className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 transition-[height] duration-300 ${
+              isHeaderScrolled ? 'h-16' : 'h-20'
+            }`}
+          >
             {/* Zone 1: Brand Wordmark */}
             <div className="flex items-center shrink-0">
               <a href="#hero" className="flex items-center gap-2.5 pr-2">
-                <SwarakuLogo size={40} />
+                <SwarakuLogo size={isHeaderScrolled ? 36 : 40} />
               </a>
             </div>
 
@@ -779,7 +839,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   transition={{ duration: 0.45, delay: idx * 0.07, ease: EASE_SMOOTH }}
                 >
                   <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono tabular-nums">
-                    {stat.value}
+                    <CountUpStat value={stat.value} />
                   </div>
                   <div className="text-sm sm:text-base text-slate-600 mt-1.5 font-medium">
                     {stat.label}
@@ -1216,10 +1276,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Metode Konvensional */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -24 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+                transition={{ duration: 0.55, ease: EASE_SMOOTH }}
                 className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6"
               >
                 <NusantaraCardAccent
@@ -1284,10 +1344,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
               {/* Solusi SWARAKU */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: 24 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.5, delay: 0.1, ease: EASE_SMOOTH }}
+                transition={{ duration: 0.55, delay: 0.08, ease: EASE_SMOOTH }}
                 className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6"
               >
                 <NusantaraCardAccent variant="sulur" />
@@ -1433,13 +1493,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={REVEAL_VIEWPORT}
-                  transition={{ duration: 0.45, delay: idx * 0.05, ease: EASE_SMOOTH }}
-                  whileHover={{ y: -4 }}
-                  className="relative overflow-hidden p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
+                  transition={{ duration: 0.48, delay: idx * 0.085, ease: EASE_SMOOTH }}
+                  whileHover={{ y: -6 }}
+                  className="group relative overflow-hidden p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
                 >
                   <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
                   <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center ${modul.iconBg}`}
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${modul.iconBg}`}
                   >
                     {modul.icon}
                   </div>
@@ -2341,7 +2401,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               </motion.div>
             </div>
 
-            <WebsiteProductPreviewShowcase />
+            <ScrollReveal variant="zoom-in">
+              <WebsiteProductPreviewShowcase />
+            </ScrollReveal>
           </div>
         </section>
 
