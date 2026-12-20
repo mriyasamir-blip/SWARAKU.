@@ -41,7 +41,11 @@ import {
   useNusantaraGamelanAudio,
   NusantaraAudioFloatingControl,
 } from './NusantaraGamelanAudio';
-import { ScrollReveal, CountUpStat } from './ScrollReveal';
+import { CountUpStat } from './ScrollReveal';
+import {
+  ScrollRevealBidirectional,
+  WebsiteScrollProgressBar,
+} from './ScrollRevealBidirectional';
 import {
   NusantaraRibbonBar,
   NusantaraSectionBadge,
@@ -68,8 +72,6 @@ export interface InquiryFormData {
 }
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-const REVEAL_VIEWPORT = { once: true, amount: 0.12 } as const;
 
 export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   onOpenPortal,
@@ -318,8 +320,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         <NusantaraAudioFloatingControl isPlaying={isPlaying} onToggle={toggleMusic} />
       )}
 
+      {/* Indikator progres baca tipis 3px (Cyan -> Emas Nusantara) khusus mode Website */}
+      <WebsiteScrollProgressBar />
+
       <div
-        className="relative isolate min-h-screen bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white"
+        className="relative isolate min-h-screen overflow-x-clip bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white"
         style={
           showWelcomeDoor
             ? {
@@ -726,34 +731,36 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* 1. HERO SECTION */}
         <section
           id="hero"
-          className="relative z-10 pt-14 pb-20 md:pt-24 md:pb-28 overflow-hidden bg-gradient-to-b from-[#F9FBFF]/40 via-[#EDF4FF]/25 to-white/35 border-b border-sky-100/60"
+          className="relative z-10 overflow-x-hidden pt-14 pb-20 md:pt-24 md:pb-28 bg-gradient-to-b from-[#F9FBFF]/40 via-[#EDF4FF]/25 to-white/35 border-b border-sky-100/60"
         >
           <div id="beranda" className="absolute -top-24 pointer-events-none" />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
               {/* Left Column: Focused Proposition */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: EASE_SMOOTH }}
-                className="lg:col-span-7 space-y-6"
-              >
-                <p className="text-sm sm:text-base font-semibold text-teal-700 tracking-tight">
-                  Platform Digital Tim Pemenangan
-                </p>
+              <div className="lg:col-span-7 space-y-6">
+                <ScrollRevealBidirectional variant="fade-up-hero" delayMs={0} durationMs={680}>
+                  <p className="text-sm sm:text-base font-semibold text-teal-700 tracking-tight">
+                    Platform Digital Tim Pemenangan
+                  </p>
+                </ScrollRevealBidirectional>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-slate-900 tracking-tight leading-[1.12] text-balance">
-                  Beralihlah ke Sistem Digital yang Lebih Akurat dan Terukur.
-                </h1>
+                <ScrollRevealBidirectional variant="fade-up-hero" delayMs={90} durationMs={720}>
+                  <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-slate-900 tracking-tight leading-[1.12] text-balance">
+                    Beralihlah ke Sistem Digital yang Lebih Akurat dan Terukur.
+                  </h1>
+                </ScrollRevealBidirectional>
 
-                <p className="text-base sm:text-lg lg:text-[19px] text-slate-600 leading-relaxed max-w-2xl">
-                  SWARAKU mengintegrasikan seluruh kebutuhan pemenangan dalam satu platform:
-                  Verifikasi DPT KPU otomatis, Pemindaian e-KTP berbasis kamera smartphone,
-                  Distribusi pesan WhatsApp secara massal dan personal, pemetaan basis suara secara
-                  real-time, serta rekapitulasi cepat hasil C1 Plano langsung dari lokasi TPS.
-                </p>
+                <ScrollRevealBidirectional variant="fade-up-hero" delayMs={180} durationMs={720}>
+                  <p className="text-base sm:text-lg lg:text-[19px] text-slate-600 leading-relaxed max-w-2xl">
+                    SWARAKU mengintegrasikan seluruh kebutuhan pemenangan dalam satu platform:
+                    Verifikasi DPT KPU otomatis, Pemindaian e-KTP berbasis kamera smartphone,
+                    Distribusi pesan WhatsApp secara massal dan personal, pemetaan basis suara secara
+                    real-time, serta rekapitulasi cepat hasil C1 Plano langsung dari lokasi TPS.
+                  </p>
+                </ScrollRevealBidirectional>
 
                 {/* 2 Tombol Aksi */}
+                <ScrollRevealBidirectional variant="fade-up-hero" delayMs={270} durationMs={700}>
                 <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
                   <motion.button
                     type="button"
@@ -776,8 +783,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     <span>Jadwalkan Demo</span>
                   </motion.button>
                 </div>
+                </ScrollRevealBidirectional>
 
                 {/* Minimalist Contestation & Trust Row */}
+                <ScrollRevealBidirectional variant="fade-up-hero" delayMs={340} durationMs={680}>
                 <div className="pt-6 border-t border-slate-200 space-y-3.5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-500 font-medium">
                     <span className="text-slate-800 font-semibold">Digunakan untuk:</span>
@@ -804,25 +813,26 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </div>
                   </div>
                 </div>
-              </motion.div>
+                </ScrollRevealBidirectional>
+              </div>
 
               {/* Right Column: Visual Product Showcase Card */}
-              <motion.div
-                initial={{ opacity: 0, y: 26, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.65, delay: 0.12, ease: EASE_SMOOTH }}
+              <ScrollRevealBidirectional
+                variant="zoom-fade"
+                delayMs={180}
+                durationMs={760}
                 className="lg:col-span-5"
               >
                 <div className="rounded-2xl border border-sky-200/80 shadow-[0_20px_50px_-14px_rgba(11,30,74,0.16)] overflow-hidden">
                   <SwarakuOrbPreviewBox />
                 </div>
-              </motion.div>
+              </ScrollRevealBidirectional>
             </div>
           </div>
         </section>
 
         {/* Proof of Value Bar */}
-        <section className="relative z-10 bg-white/50 backdrop-blur-[2px] py-12 border-b border-sky-100/60">
+        <section className="relative z-10 overflow-x-hidden bg-white/50 backdrop-blur-[2px] py-12 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               {[
@@ -831,12 +841,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 { value: '99,8%', label: 'Akurasi Verifikasi C1 Plano' },
                 { value: '24 / 7', label: 'Pantauan Pusat Komando' },
               ].map((stat, idx) => (
-                <motion.div
+                <ScrollRevealBidirectional
                   key={stat.label}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={REVEAL_VIEWPORT}
-                  transition={{ duration: 0.45, delay: idx * 0.07, ease: EASE_SMOOTH }}
+                  variant="direction-fade"
+                  delayMs={idx * 90}
+                  durationMs={660}
                 >
                   <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono tabular-nums">
                     <CountUpStat value={stat.value} />
@@ -844,7 +853,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   <div className="text-sm sm:text-base text-slate-600 mt-1.5 font-medium">
                     {stat.label}
                   </div>
-                </motion.div>
+                </ScrollRevealBidirectional>
               ))}
             </div>
           </div>
@@ -853,15 +862,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* Profil SWARAKU: Apa itu SWARAKU? */}
         <section
           id="profil-swaraku"
-          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#EDF4FF]/28 to-[#F8FAFC]/40 border-b border-sky-100/60"
+          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#EDF4FF]/28 to-[#F8FAFC]/40 border-b border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             {/* Section Header */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto space-y-4"
             >
               <NusantaraSectionBadge>Profil Platform</NusantaraSectionBadge>
@@ -912,16 +919,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   3. Alur Kerja Lapangan
                 </button>
               </div>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             {/* Main Profile Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left: Clean Brand Summary Card */}
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.55, ease: EASE_SMOOTH }}
+              <ScrollRevealBidirectional
+                variant="slide-left"
+                durationMs={720}
                 className="lg:col-span-5 flex flex-col items-center"
               >
                 <div className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-5 text-center">
@@ -975,10 +980,15 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     <span>Enkripsi 256-Bit &middot; Database terpisah tiap kandidat</span>
                   </div>
                 </div>
-              </motion.div>
+              </ScrollRevealBidirectional>
 
               {/* Right: Detailed Narrative according to active tab */}
-              <div className="lg:col-span-7 space-y-5">
+              <ScrollRevealBidirectional
+                variant="slide-right"
+                delayMs={80}
+                durationMs={720}
+                className="lg:col-span-7 space-y-5"
+              >
                 <AnimatePresence mode="wait">
                   {/* TAB 1: Definisi & Pengenalan */}
                   {activeProfileTab === 'definisi' && (
@@ -1245,7 +1255,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     <span>Jadwalkan Demo</span>
                   </motion.button>
                 </div>
-              </div>
+              </ScrollRevealBidirectional>
             </div>
           </div>
         </section>
@@ -1253,13 +1263,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         <NusantaraSectionDivider />
 
         {/* 2A. KOMPARASI STRATEGIS */}
-        <section id="komparasi" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#F8FAFC]/40 via-[#EDF4FF]/28 to-white/35">
+        <section id="komparasi" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#F8FAFC]/40 via-[#EDF4FF]/28 to-white/35">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
               <NusantaraSectionBadge>Komparasi Strategis</NusantaraSectionBadge>
@@ -1271,17 +1279,16 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 Mencegah data ganda, laporan fiktif di lapangan, dan rekap suara yang terlambat
                 lewat satu sistem terpusat.
               </p>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Metode Konvensional */}
-              <motion.div
-                initial={{ opacity: 0, x: -24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.55, ease: EASE_SMOOTH }}
-                className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6"
+              <ScrollRevealBidirectional
+                variant="slide-left"
+                durationMs={720}
+                className="h-full"
               >
+              <div className="relative overflow-hidden h-full bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6">
                 <NusantaraCardAccent
                   variant="kawung"
                   accentClass="bg-gradient-to-r from-rose-500/80 via-rose-400/70 to-[#C89B3C]/70"
@@ -1340,16 +1347,17 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </span>
                   </li>
                 </ul>
-              </motion.div>
+              </div>
+              </ScrollRevealBidirectional>
 
               {/* Solusi SWARAKU */}
-              <motion.div
-                initial={{ opacity: 0, x: 24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.55, delay: 0.08, ease: EASE_SMOOTH }}
-                className="relative overflow-hidden bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6"
+              <ScrollRevealBidirectional
+                variant="slide-right"
+                delayMs={80}
+                durationMs={720}
+                className="h-full"
               >
+              <div className="relative overflow-hidden h-full bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6">
                 <NusantaraCardAccent variant="sulur" />
                 <div className="flex items-center justify-between gap-3 pb-4 border-b border-cyan-100">
                   <div className="flex items-center gap-3.5">
@@ -1406,7 +1414,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </span>
                   </li>
                 </ul>
-              </motion.div>
+              </div>
+              </ScrollRevealBidirectional>
             </div>
           </div>
         </section>
@@ -1416,14 +1425,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         {/* 2B. 7 MODUL UTAMA (+ PREVIEW VISUAL & GOOGLE MAPS PETA SUARA) */}
         <section
           id="fitur"
-          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F8FBFF]/40 to-[#F8FBFF]/80 border-t border-sky-100/60"
+          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F8FBFF]/40 to-[#F8FBFF]/80 border-t border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
               <NusantaraSectionBadge>Fitur Unggulan</NusantaraSectionBadge>
@@ -1435,7 +1442,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 Dirancang sesuai ritme kerja lapangan tim sukses untuk kontestasi legislatif maupun
                 Pilkada di seluruh Indonesia.
               </p>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
@@ -1488,14 +1495,16 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   footerColor: 'text-rose-700',
                 },
               ].map((modul, idx) => (
-                <motion.div
+                <ScrollRevealBidirectional
                   key={modul.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={REVEAL_VIEWPORT}
-                  transition={{ duration: 0.48, delay: idx * 0.085, ease: EASE_SMOOTH }}
+                  variant="card-scale"
+                  delayMs={idx * 80}
+                  durationMs={680}
+                  className="h-full"
+                >
+                <motion.div
                   whileHover={{ y: -6 }}
-                  className="group relative overflow-hidden p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
+                  className="group relative overflow-hidden h-full p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
                 >
                   <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
                   <div
@@ -1514,15 +1523,15 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     <ChevronRight className="w-4 h-4" />
                   </div>
                 </motion.div>
+                </ScrollRevealBidirectional>
               ))}
             </div>
 
             {/* Modul 07 - Full Width Callout */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              delayMs={80}
+              durationMs={700}
               className="mt-8 p-8 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-sm"
             >
               <div className="space-y-2.5">
@@ -1543,14 +1552,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   Akses Khusus Caleg &amp; Kepala Timses
                 </span>
               </div>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             {/* Preview Visual Tampilan Aplikasi (Login Mockup + Google Maps Peta Suara Preview) */}
-            <motion.div
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.55, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="zoom-fade"
+              durationMs={740}
               className="mt-14 pt-14 border-t border-slate-200 space-y-6"
             >
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -1693,7 +1700,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             <motion.div
                               initial={{ scaleX: 0 }}
                               whileInView={{ scaleX: 1 }}
-                              viewport={REVEAL_VIEWPORT}
+                              viewport={{ once: false, amount: 0.15 }}
                               transition={{ duration: 0.7, ease: EASE_SMOOTH }}
                               style={{ originX: 0 }}
                               className="h-full bg-teal-600 rounded-full w-[89%]"
@@ -1718,7 +1725,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                                 <motion.div
                                   initial={{ scaleX: 0 }}
                                   whileInView={{ scaleX: 1 }}
-                                  viewport={REVEAL_VIEWPORT}
+                                  viewport={{ once: false, amount: 0.15 }}
                                   transition={{ duration: 0.7, delay: 0.08, ease: EASE_SMOOTH }}
                                   style={{ originX: 0 }}
                                   className="h-full bg-cyan-600 rounded-full w-[94%]"
@@ -1734,7 +1741,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                                 <motion.div
                                   initial={{ scaleX: 0 }}
                                   whileInView={{ scaleX: 1 }}
-                                  viewport={REVEAL_VIEWPORT}
+                                  viewport={{ once: false, amount: 0.15 }}
                                   transition={{ duration: 0.7, delay: 0.16, ease: EASE_SMOOTH }}
                                   style={{ originX: 0 }}
                                   className="h-full bg-teal-600 rounded-full w-[82%]"
@@ -1750,7 +1757,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                                 <motion.div
                                   initial={{ scaleX: 0 }}
                                   whileInView={{ scaleX: 1 }}
-                                  viewport={REVEAL_VIEWPORT}
+                                  viewport={{ once: false, amount: 0.15 }}
                                   transition={{ duration: 0.7, delay: 0.24, ease: EASE_SMOOTH }}
                                   style={{ originX: 0 }}
                                   className="h-full bg-amber-500 rounded-full w-[68%]"
@@ -1764,26 +1771,26 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </ScrollRevealBidirectional>
           </div>
         </section>
 
         {/* 2C. EKOSISTEM & STRUKTUR HIERARKI SWARAKU (DIAGRAM RADIAL INTERAKTIF) */}
-        <div className="relative z-10">
-          <SwarakuEcosystemHierarchySection />
+        <div className="relative z-10 overflow-x-hidden">
+          <ScrollRevealBidirectional variant="zoom-fade" durationMs={760}>
+            <SwarakuEcosystemHierarchySection />
+          </ScrollRevealBidirectional>
         </div>
 
         {/* 3. STRUKTUR KOMANDO & KEAMANAN AKSES BERTINGKAT */}
         <section
           id="struktur-komando"
-          className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#E6F2FF]/65 via-[#EDF4FF]/30 to-white/35 border-b border-sky-100/60"
+          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#E6F2FF]/65 via-[#EDF4FF]/30 to-white/35 border-b border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto space-y-3.5"
             >
               <NusantaraSectionBadge>Hierarki &amp; Pengamanan Data</NusantaraSectionBadge>
@@ -1795,7 +1802,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 Setiap jenjang tim hanya melihat data sesuai wilayah tugasnya. Kerja lapangan rapi,
                 database pemilih tetap aman dari kebocoran.
               </p>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             {/* 4 Kartu Bertingkat */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -1841,14 +1848,16 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   scopeColor: 'text-emerald-700',
                 },
               ].map((item, idx) => (
-                <motion.div
+                <ScrollRevealBidirectional
                   key={item.level}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={REVEAL_VIEWPORT}
-                  transition={{ duration: 0.45, delay: idx * 0.07, ease: EASE_SMOOTH }}
+                  variant="card-scale"
+                  delayMs={idx * 80}
+                  durationMs={680}
+                  className="h-full"
+                >
+                <motion.div
                   whileHover={{ y: -4 }}
-                  className="relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-shadow"
+                  className="relative overflow-hidden h-full bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-shadow"
                 >
                   <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
                   <div className="space-y-3.5">
@@ -1872,27 +1881,28 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     {item.scope}
                   </div>
                 </motion.div>
+                </ScrollRevealBidirectional>
               ))}
             </div>
 
             {/* Catatan fleksibilitas */}
+            <ScrollRevealBidirectional variant="direction-fade" delayMs={80} durationMs={660}>
             <p className="text-center text-sm sm:text-base text-slate-600 max-w-3xl mx-auto bg-white border border-slate-200 rounded-xl px-6 py-4 leading-relaxed">
               Catatan: Struktur bersifat fleksibel menyesuaikan luas Dapil. Untuk wilayah yang
               lebih ringkas, level Korwil dapat dinonaktifkan agar alur kerja semakin simpel.
             </p>
+            </ScrollRevealBidirectional>
           </div>
         </section>
 
         <NusantaraSectionDivider />
 
         {/* 4. KALKULATOR KEBUTUHAN SUARA & SAKSI TPS */}
-        <section id="kalkulator" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F9FBFF]/30 to-[#EDF4FF]/28 border-b border-sky-100/60">
+        <section id="kalkulator" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F9FBFF]/30 to-[#EDF4FF]/28 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
               <NusantaraSectionBadge>Simulator Pemenangan</NusantaraSectionBadge>
@@ -1904,13 +1914,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 Hitung estimasi target suara aman, jumlah saksi TPS, kebutuhan relawan, dan sasaran
                 broadcast di Dapil Anda.
               </p>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
-            <motion.div
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.55, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="zoom-fade"
+              durationMs={740}
               className="bg-slate-50 rounded-2xl border border-slate-200 p-6 md:p-9"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -2191,20 +2199,18 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </ScrollRevealBidirectional>
           </div>
         </section>
 
         <NusantaraSectionDivider />
 
         {/* 5. PAKET LAYANAN (3 KARTU RINGKAS TANPA HARGA) */}
-        <section id="paket" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/30 via-[#F8FAFC]/35 to-white/40 border-b border-sky-100/60">
+        <section id="paket" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/30 via-[#F8FAFC]/35 to-white/40 border-b border-sky-100/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={REVEAL_VIEWPORT}
-              transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+            <ScrollRevealBidirectional
+              variant="direction-fade"
+              durationMs={700}
               className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
             >
               <NusantaraSectionBadge>Paket Layanan</NusantaraSectionBadge>
@@ -2216,17 +2222,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 Cakupan jelas, pendampingan teknis penuh, dan sistem siap pakai hingga seluruh tahap
                 pencoblosan selesai.
               </p>
-            </motion.div>
+            </ScrollRevealBidirectional>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-stretch">
               {/* Paket 1: Starter */}
+              <ScrollRevealBidirectional variant="card-scale" delayMs={0} durationMs={680} className="h-full">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.45, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="relative overflow-hidden bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
+                className="relative overflow-hidden h-full bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
               >
                 <NusantaraCardAccent variant="sulur" />
                 <div className="space-y-6">
@@ -2274,15 +2277,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   Pilih Paket Starter
                 </button>
               </motion.div>
+              </ScrollRevealBidirectional>
 
               {/* Paket 2: Pro (Rekomendasi Utama) */}
+              <ScrollRevealBidirectional variant="card-scale" delayMs={80} durationMs={680} className="h-full">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.45, delay: 0.08, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="overflow-hidden bg-white p-8 rounded-2xl border-2 border-cyan-600 shadow-lg flex flex-col justify-between gap-6 relative"
+                className="overflow-hidden h-full bg-white p-8 rounded-2xl border-2 border-cyan-600 shadow-lg flex flex-col justify-between gap-6 relative"
               >
                 <NusantaraCardAccent
                   variant="kawung"
@@ -2339,15 +2340,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   Pilih Paket Pro
                 </button>
               </motion.div>
+              </ScrollRevealBidirectional>
 
               {/* Paket 3: Enterprise */}
+              <ScrollRevealBidirectional variant="card-scale" delayMs={160} durationMs={680} className="h-full">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.45, delay: 0.16, ease: EASE_SMOOTH }}
                 whileHover={{ y: -5 }}
-                className="relative overflow-hidden bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
+                className="relative overflow-hidden h-full bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
               >
                 <NusantaraCardAccent variant="sulur" />
                 <div className="space-y-6">
@@ -2399,26 +2398,25 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   Pilih Paket Enterprise
                 </button>
               </motion.div>
+              </ScrollRevealBidirectional>
             </div>
 
-            <ScrollReveal variant="zoom-in">
+            <ScrollRevealBidirectional variant="zoom-fade" durationMs={760}>
               <WebsiteProductPreviewShowcase />
-            </ScrollReveal>
+            </ScrollRevealBidirectional>
           </div>
         </section>
 
         <NusantaraSectionDivider />
 
         {/* 6. INQUIRE PRODUCT & CONTACT FORM */}
-        <section id="inquire" className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-white/40 via-[#F9FBFF]/35 to-[#EDF4FF]/28">
+        <section id="inquire" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/40 via-[#F9FBFF]/35 to-[#EDF4FF]/28">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
               {/* Left Column: Inquiry Info */}
-              <motion.div
-                initial={{ opacity: 0, x: -18 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+              <ScrollRevealBidirectional
+                variant="slide-left"
+                durationMs={720}
                 className="lg:col-span-5 space-y-6"
               >
                 <NusantaraSectionBadge>Formulir Konsultasi Resmi SWARAKU</NusantaraSectionBadge>
@@ -2492,14 +2490,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </ScrollRevealBidirectional>
 
               {/* Right Column: Interactive Form */}
-              <motion.div
-                initial={{ opacity: 0, x: 18 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.5, ease: EASE_SMOOTH }}
+              <ScrollRevealBidirectional
+                variant="slide-right"
+                delayMs={80}
+                durationMs={720}
                 className="lg:col-span-7 bg-slate-50 p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs"
               >
                 {formSubmitted ? (
@@ -2703,7 +2700,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </div>
                   </form>
                 )}
-              </motion.div>
+              </ScrollRevealBidirectional>
             </div>
           </div>
         </section>
@@ -2714,8 +2711,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
         <LandingFaqSection onOpenConsultation={() => scrollToSection('inquire')} />
 
         {/* FOOTER */}
-        <footer className="relative z-10 bg-slate-900 text-slate-400 border-t border-slate-800 text-sm">
+        <footer className="relative z-10 overflow-x-hidden bg-slate-900 text-slate-400 border-t border-slate-800 text-sm">
           <NusantaraRibbonBar />
+          <ScrollRevealBidirectional variant="direction-fade" durationMs={700}>
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
               <div className="space-y-3.5">
@@ -2852,6 +2850,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               </div>
             </div>
           </div>
+          </ScrollRevealBidirectional>
         </footer>
 
         {/* Modal: Ringkasan Proposal Teknis */}

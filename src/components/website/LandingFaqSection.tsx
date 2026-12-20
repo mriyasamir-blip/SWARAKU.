@@ -6,6 +6,7 @@ import {
   NusantaraTitleDivider,
   NusantaraCardAccent,
 } from './NusantaraOrnamentKit';
+import { ScrollRevealBidirectional } from './ScrollRevealBidirectional';
 
 type FaqCategory =
   | 'Semua'
@@ -100,7 +101,6 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const REVEAL_VIEWPORT = { once: true, amount: 0.12 } as const;
 
 interface LandingFaqSectionProps {
   onOpenConsultation: () => void;
@@ -129,17 +129,11 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
   return (
     <section
       id="faq"
-      className="relative z-10 py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/32 via-[#F8FAFC]/40 to-white/45 border-t border-sky-100/60"
+      className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/32 via-[#F8FAFC]/40 to-white/45 border-t border-sky-100/60"
     >
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         {/* Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={REVEAL_VIEWPORT}
-          transition={{ duration: 0.5, ease: EASE_SMOOTH }}
-          className="text-center space-y-3"
-        >
+        <ScrollRevealBidirectional variant="direction-fade" durationMs={700} className="text-center space-y-3">
           <NusantaraSectionBadge>Pertanyaan Umum</NusantaraSectionBadge>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight text-balance">
             Pertanyaan yang Sering Diajukan Seputar SWARAKU
@@ -149,9 +143,10 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
             dukungan teknis.
           </p>
           <NusantaraTitleDivider />
-        </motion.div>
+        </ScrollRevealBidirectional>
 
         {/* 4 Category Filter Pill Tabs */}
+        <ScrollRevealBidirectional variant="direction-fade" delayMs={60} durationMs={660}>
         <div
           role="tablist"
           aria-label="Filter kategori pertanyaan FAQ"
@@ -191,6 +186,7 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
             );
           })}
         </div>
+        </ScrollRevealBidirectional>
 
         {/* Interactive Accordion List */}
         <div key={activeCategory} className="space-y-3 swaraku-tab-enter">
@@ -200,12 +196,14 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
             const buttonId = `faq-question-${item.id}`;
 
             return (
-              <motion.div
+              <ScrollRevealBidirectional
                 key={item.id}
+                variant="direction-fade"
+                delayMs={idx * 50}
+                durationMs={650}
+              >
+              <motion.div
                 layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28, delay: idx * 0.025, ease: EASE_SMOOTH }}
                 className={`relative overflow-hidden bg-white rounded-2xl border transition-all duration-200 ${
                   isOpen
                     ? 'border-[#C89B3C]/70 ring-1 ring-sky-200/80 shadow-md shadow-sky-900/5'
@@ -271,18 +269,13 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
                   )}
                 </AnimatePresence>
               </motion.div>
+              </ScrollRevealBidirectional>
             );
           })}
         </div>
 
         {/* Bottom Compact Consultation CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={REVEAL_VIEWPORT}
-          transition={{ duration: 0.4, ease: EASE_SMOOTH }}
-          className="pt-2"
-        >
+        <ScrollRevealBidirectional variant="direction-fade" delayMs={80} durationMs={660} className="pt-2">
           <div className="bg-white/95 rounded-2xl border border-sky-200/80 px-5 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-center gap-3 text-center sm:text-left">
               <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200/80 text-cyan-700 flex items-center justify-center shrink-0">
@@ -301,7 +294,7 @@ export const LandingFaqSection: React.FC<LandingFaqSectionProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-        </motion.div>
+        </ScrollRevealBidirectional>
       </div>
     </section>
   );

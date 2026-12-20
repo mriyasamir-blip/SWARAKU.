@@ -112,9 +112,37 @@ export function useNusantaraGamelanAudio() {
     }
   }, [startMusic, stopMusic]);
 
-  // Bersihkan audio sepenuhnya saat keluar dari mode Website
+  // Otomatis hentikan lagu saat pengguna keluar dari tab/halaman/browser atau berpindah mode
   useEffect(() => {
+    const pauseImmediately = () => {
+      clearFadeTimer();
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      const audio = audioRef.current;
+      if (audio) {
+        try {
+          audio.pause();
+          audio.volume = 0;
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        pauseImmediately();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', pauseImmediately);
+    window.addEventListener('beforeunload', pauseImmediately);
+
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', pauseImmediately);
+      window.removeEventListener('beforeunload', pauseImmediately);
       clearFadeTimer();
       isPlayingRef.current = false;
       const audio = audioRef.current;
