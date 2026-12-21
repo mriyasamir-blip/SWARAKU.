@@ -18,7 +18,7 @@ import { PRESET_HELPDESK_AGENTS } from '../helpdesk/types';
 
 const FIRESTORE_USERS_COLLECTION = 'user_accounts';
 const FIRESTORE_HELPDESK_AGENTS_COLLECTION = 'helpdesk_agents';
-const GENERIC_AGENT_LOGIN_REJECT_ERROR = 'Kredensial tidak valid atau tidak memiliki akses.';
+const GENERIC_AGENT_LOGIN_REJECT_ERROR = 'Username dan Password Tidak Terdaftar';
 
 async function isCredentialReservedForHelpdeskAgent(cleanInput: string): Promise<boolean> {
   if (!cleanInput) return false;
@@ -268,7 +268,7 @@ export const ROLE_LABEL_MAP: Record<UserRole, string> = {
 };
 
 export const UNREGISTERED_ACCOUNT_ERROR =
-  'Akun Anda belum terdaftar. Silakan hubungi Admin atau Koordinator terkait.';
+  'Username dan Password Tidak Terdaftar';
 
 const BOOTSTRAPPED_SUPERADMIN_EMAILS = ['m.riyasamir@gmail.com', 'admin@swaraku.online'];
 
@@ -523,7 +523,8 @@ export async function registerAccountWithDuplicateCheck(
 export async function loginUserOnCloud(
   usernameOrEmail: string,
   plainPassword?: string,
-  allowedRoles?: UserRole | UserRole[]
+  allowedRoles?: UserRole | UserRole[],
+  hideRoleMismatch = false
 ): Promise<{ success: boolean; user?: UserAccount; message?: string }> {
   const cleanInput = (usernameOrEmail || '').trim().toLowerCase();
   const cleanPassword = (plainPassword || '').trim();
@@ -550,6 +551,12 @@ export async function loginUserOnCloud(
       };
     }
     const targetUser = normalizeUserAccount(raw);
+    if (hideRoleMismatch && roleList && !roleList.includes(targetUser.role)) {
+      return {
+        success: false,
+        message: UNREGISTERED_ACCOUNT_ERROR,
+      };
+    }
     const statusRejection = getAccountStatusRejectionMessage(targetUser);
     if (statusRejection) {
       return {
@@ -663,7 +670,8 @@ export async function loginUserOnCloud(
  */
 export async function loginUserByGoogleEmailOnCloud(
   email: string,
-  allowedRoles: UserRole[] = ['super_admin', 'admin', 'tim_sukses', 'kader']
+  allowedRoles: UserRole[] = ['super_admin', 'admin', 'tim_sukses', 'kader'],
+  hideRoleMismatch = false
 ): Promise<{ success: boolean; user?: UserAccount; message?: string }> {
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!cleanEmail) {
@@ -674,6 +682,12 @@ export async function loginUserByGoogleEmailOnCloud(
     raw: UserAccount
   ): { success: boolean; user?: UserAccount; message?: string } => {
     const target = normalizeUserAccount(raw);
+    if (hideRoleMismatch && !allowedRoles.includes(target.role)) {
+      return {
+        success: false,
+        message: UNREGISTERED_ACCOUNT_ERROR,
+      };
+    }
     const statusRejection = getAccountStatusRejectionMessage(target);
     if (statusRejection) {
       return {

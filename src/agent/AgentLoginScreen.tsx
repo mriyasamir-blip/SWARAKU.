@@ -23,7 +23,7 @@ export const AgentLoginScreen: React.FC<AgentLoginScreenProps> = ({
     try {
       const res = await loginAgentPortal(username, password);
       if (!res.success || !res.session) {
-        setError(res.message || 'Kredensial tidak valid atau tidak memiliki akses.');
+        setError(res.message || 'Username dan Password Tidak Terdaftar');
         return;
       }
       onLoginSuccess(res.session);

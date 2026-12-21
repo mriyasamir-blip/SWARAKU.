@@ -516,7 +516,7 @@ export async function loginAgentPortal(
     if ((foundAgent.password || '').trim() !== cleanPassword) {
       return {
         success: false,
-        message: 'Kredensial tidak valid atau tidak memiliki akses.',
+        message: 'Username dan Password Tidak Terdaftar',
       };
     }
 
@@ -578,7 +578,7 @@ export async function loginAgentPortal(
 
   return {
     success: false,
-    message: 'Kredensial tidak valid atau tidak memiliki akses.',
+    message: 'Username dan Password Tidak Terdaftar',
   };
 }
 

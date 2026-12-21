@@ -106,8 +106,7 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
       }
       if (!res.success) {
         setLocalError(
-          res.message ||
-            'Akun Anda belum terdaftar. Silakan hubungi Admin atau Koordinator terkait.'
+          res.message || 'Username dan Password Tidak Terdaftar'
         );
       }
     } catch (err) {
@@ -130,8 +129,7 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
       }
       if (!res.success) {
         setLocalError(
-          res.message ||
-            'Akun Anda belum terdaftar. Silakan hubungi Admin atau Koordinator terkait.'
+          res.message || 'Username dan Password Tidak Terdaftar'
         );
       }
     } catch (err) {

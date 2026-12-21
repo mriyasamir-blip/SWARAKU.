@@ -609,13 +609,20 @@ export default function App() {
   ): Promise<PortalAuthResult> => {
     setAuthError(null);
     setPortalRoleMismatch(null);
+    const isAppsPortal = portal === 'apps';
     const res = await loginUserOnCloud(
       usernameOrEmail,
       password,
-      [...ALL_PORTAL_AUTH_ROLES]
+      isAppsPortal
+        ? ['tim_sukses', 'kader', 'relawan']
+        : [...ALL_PORTAL_AUTH_ROLES],
+      isAppsPortal
     );
     if (res.success && res.user) {
       if (!isRoleAllowedForPortal(res.user.role, portal)) {
+        if (isAppsPortal) {
+          return { success: false, message: 'Username dan Password Tidak Terdaftar' };
+        }
         const mismatch = createRoleMismatchInfo(res.user.role);
         setPortalRoleMismatch(mismatch);
         return { success: false, message: mismatch.message, roleMismatch: mismatch };
@@ -638,12 +645,22 @@ export default function App() {
     try {
       const googleUser = await loginWithGoogleSSO();
       const email = googleUser?.email || '';
-      const res = await loginUserByGoogleEmailOnCloud(email, [
-        ...ALL_PORTAL_AUTH_ROLES,
-      ]);
+      const isAppsPortal = portal === 'apps';
+      const res = await loginUserByGoogleEmailOnCloud(
+        email,
+        isAppsPortal
+          ? ['tim_sukses', 'kader', 'relawan']
+          : [...ALL_PORTAL_AUTH_ROLES],
+        isAppsPortal
+      );
       if (res.success && res.user) {
         if (!isRoleAllowedForPortal(res.user.role, portal)) {
           await logoutFirebase().catch(() => {});
+          if (isAppsPortal) {
+            const errMsg = 'Username dan Password Tidak Terdaftar';
+            setAuthError(errMsg);
+            return { success: false, message: errMsg };
+          }
           const mismatch = createRoleMismatchInfo(res.user.role);
           setPortalRoleMismatch(mismatch);
           return { success: false, message: mismatch.message, roleMismatch: mismatch };
@@ -656,8 +673,7 @@ export default function App() {
       }
       await logoutFirebase().catch(() => {});
       const errMsg =
-        res.message ||
-        'Akun Anda belum terdaftar. Silakan hubungi Admin atau Koordinator terkait.';
+        res.message || 'Username dan Password Tidak Terdaftar';
       setAuthError(errMsg);
       return { success: false, message: errMsg };
     } catch (err) {
@@ -1249,7 +1265,9 @@ export default function App() {
       return (
         <>
           {renderQuotaBanners()}
-          {renderPortalLoginView(createRoleMismatchInfo(staffUser.role))}
+          {renderPortalLoginView(
+            displayMode === 'apps' ? null : createRoleMismatchInfo(staffUser.role)
+          )}
           <OfflineIndicator />
         </>
       );

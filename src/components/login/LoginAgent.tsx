@@ -64,7 +64,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
     try {
       const res = await loginAgentPortal(username, password);
       if (!res.success || !res.session) {
-        setError(res.message || 'Kredensial tidak valid atau tidak memiliki akses Helpdesk.');
+        setError(res.message || 'Username dan Password Tidak Terdaftar');
         return;
       }
       if (!isRoleAllowedForPortal(res.session.role, 'agent')) {
