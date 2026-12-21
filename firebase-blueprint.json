@@ -461,6 +461,28 @@
         "updatedAtMs": { "type": "number" }
       },
       "required": ["id", "targetVotes", "totalDpt", "totalTps", "useRealCount", "updatedAtMs"]
+    },
+    "WebsiteInformasi": {
+      "title": "WebsiteInformasi",
+      "description": "Konten Berita Regulasi KPU/Pemilu dan Artikel Strategis untuk Pusat Informasi Website publik dan CMS Kelola Partai",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["berita", "artikel"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "sourceLabel": { "type": "string", "maxLength": 200 },
+        "pdfUrl": { "type": "string", "maxLength": 500 },
+        "coverImageUrl": { "type": "string", "maxLength": 500000 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "publishedDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "category", "summary", "content", "status", "publishedDate"]
     }
   },
   "firestore": {
@@ -547,6 +569,10 @@
     "/settings/{docId}": {
       "schema": { "$ref": "#/entities/DashboardTargets" },
       "description": "Dokumen konfigurasi tunggal settings/dashboard_targets untuk panel Hasil Utama"
+    },
+    "/website_informasi/{docId}": {
+      "schema": { "$ref": "#/entities/WebsiteInformasi" },
+      "description": "Berita Regulasi KPU/Pemilu & Artikel Strategis untuk Pusat Informasi Website dan CMS Admin"
     }
   }
 }

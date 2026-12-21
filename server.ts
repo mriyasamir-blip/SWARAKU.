@@ -846,9 +846,8 @@ async function bootstrap() {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: {
-          server: httpServer,
-        },
+        hmr: false,
+        forwardConsole: false,
       },
       appType: 'spa',
     });

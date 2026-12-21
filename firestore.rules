@@ -750,6 +750,32 @@ service cloud.firestore {
         && data.updatedAtMs is number && data.updatedAtMs > 0;
     }
 
+    // WEBSITE INFORMASI CENTER VALIDATION BLUEPRINT (website_informasi/{docId})
+    function isValidWebsiteInformasi(data) {
+      return data.keys().hasAll([
+          'type', 'title', 'category', 'summary', 'content', 'status', 'publishedDate'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'title', 'category', 'summary', 'content',
+          'sourceLabel', 'pdfUrl', 'coverImageUrl', 'status',
+          'publishedDate', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && (!('id' in data) || (data.id is string && data.id.size() >= 1 && data.id.size() <= 128))
+        && data.type in ['berita', 'artikel']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1500
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 20000
+        && data.status in ['published', 'draft']
+        && data.publishedDate is string && data.publishedDate.size() >= 1 && data.publishedDate.size() <= 40
+        && (!('sourceLabel' in data) || (data.sourceLabel is string && data.sourceLabel.size() <= 200))
+        && (!('pdfUrl' in data) || (data.pdfUrl is string && data.pdfUrl.size() <= 500))
+        && (!('coverImageUrl' in data) || (data.coverImageUrl is string && data.coverImageUrl.size() <= 500000))
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 120))
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is timestamp);
+    }
+
     // 4. Collection Match Blocks
 
     // STAFF ACCOUNTS (Kader, Tim Sukses, Admin, Super Admin - multi-device cloud login & management)
@@ -1230,6 +1256,16 @@ service cloud.firestore {
           )
         );
       allow delete: if false;
+    }
+
+    // WEBSITE INFORMASI CENTER (Berita & Artikel - publik baca, sesi terautentikasi tulis untuk CMS)
+    match /website_informasi/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId)
+        && isSignedIn()
+        && isValidWebsiteInformasi(incoming());
+      allow delete: if isValidId(docId) && isSignedIn();
     }
   }
 }

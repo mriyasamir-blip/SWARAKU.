@@ -39,7 +39,9 @@ import {
   FlaskConical,
   Megaphone,
   MessageSquareText,
+  Newspaper,
 } from 'lucide-react';
+import { auth, db } from '../../lib/firebase';
 import type {
   AccountStatus,
   AspirasiItem,
@@ -103,6 +105,10 @@ import {
 import { AdminHelpdeskManagerView } from '../../agent/AdminHelpdeskManagerView';
 import { DummySimulationPanel } from '../admin/DummySimulationPanel';
 import {
+  CmsInformasiManager,
+  isAllowedCmsRole,
+} from '../admin/CmsInformasiManager';
+import {
   InAppHelpdesk,
   type HelpdeskPlatformOrigin,
 } from '../helpdesk/InAppHelpdesk';
@@ -131,6 +137,7 @@ export type StaffTab =
   | 'kelola_akun'
   | 'kelola_helpdesk'
   | 'simulasi_dummy'
+  | 'cms_informasi'
   | 'komunikasi_tim'
   | 'profil';
 
@@ -399,6 +406,8 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
   const canAccessMonitoringMenu = canAccessMonitoringRelawan(staffUser.role);
   const canAccessCampaignPanel = isAdminOrSuper || isKorwil || isKorcam;
   const canAccessFieldOps = isAdminOrSuper || isKorwil || isKorcam;
+  const canManageCms =
+    platformOrigin !== 'Kelola Operasi Lapangan' && isAllowedCmsRole(staffUser.role);
   const hasGoogleSuperAdmin = Boolean(authUser && isSuperAdminEmail(authUser.email));
   const resolvedSupervisors = useMemo(
     () => resolveUserSupervisors(staffUser, userAccounts),
@@ -487,7 +496,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     }
   };
 
-  // Proteksi rute: Relawan dilarang mengakses Monitoring Relawan; Non-SuperAdmin dilarang mengakses Simulasi Dummy
+  // Proteksi rute: Relawan dilarang mengakses Monitoring Relawan; Non-SuperAdmin dilarang mengakses Simulasi Dummy; hanya Superadmin/Admin Pusat yang dapat mengakses CMS Informasi
   useEffect(() => {
     if (activeTab === 'monitoring_kader' && !canAccessMonitoringMenu) {
       setActiveTab('beranda');
@@ -495,7 +504,10 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     if (activeTab === 'simulasi_dummy' && !isSuperAdminOnly) {
       setActiveTab('beranda');
     }
-  }, [activeTab, canAccessMonitoringMenu, isSuperAdminOnly]);
+    if (activeTab === 'cms_informasi' && !canManageCms) {
+      setActiveTab('beranda');
+    }
+  }, [activeTab, canAccessMonitoringMenu, isSuperAdminOnly, canManageCms]);
 
   // Global Role & Territorial Data Scoping (Berlaku pada Dashboard, Database, & Peta Suara)
   const scopedVoters = useMemo(
@@ -787,6 +799,16 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
       });
     }
 
+    if (canManageCms) {
+      items.push({
+        id: 'cms_informasi',
+        label: 'Kelola Berita & Artikel',
+        shortLabel: 'CMS',
+        group: 'MANAJEMEN',
+        icon: <Newspaper className="w-[17px] h-[17px]" />,
+      });
+    }
+
     items.push({
       id: 'komunikasi_tim',
       label: 'Komunikasi Tim',
@@ -825,6 +847,7 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
     aspirasiScoped.mySubmitted.length,
     userAccounts.length,
     isSuperAdminOnly,
+    canManageCms,
     voterOcrRecords,
     internalUnreadCount,
   ]);
@@ -2064,6 +2087,20 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               userAccounts={userAccounts}
               onRefreshUsers={onRefreshUsers}
               onNotify={onNotify}
+            />
+          )}
+
+          {/* 11d. CMS KELOLA BERITA & ARTIKEL WEBSITE (SUPERADMIN / ADMIN PUSAT ONLY) */}
+          {activeTab === 'cms_informasi' && canManageCms && (
+            <CmsInformasiManager
+              db={db}
+              auth={auth}
+              currentUser={{
+                id: staffUser.id,
+                name: staffUser.nama,
+                email: staffUser.email,
+                role: staffUser.role,
+              }}
             />
           )}
 
