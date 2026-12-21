@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import { SwarakuLogo } from '../common/SwarakuLogo';
 import { WilayahSelector, type WilayahValue } from '../common/WilayahSelector';
+import {
+  HumanVerificationWidget,
+  useLoginSecurityGuard,
+} from '../common/HumanVerificationWidget';
 import type { SignUpAccountPayload } from '../../services/userApiService';
 import type { AuthPortalMode, RoleMismatchInfo } from '../../utils/portalRoleGuard';
 
@@ -80,6 +84,7 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [localMismatch, setLocalMismatch] = useState<RoleMismatchInfo | null>(null);
 
+  const security = useLoginSecurityGuard('apps');
   const busy = isSigningIn || localBusy;
   const activeMismatch = localMismatch || externalMismatch;
   const activeError = activeMismatch ? null : localError || authError;
@@ -93,6 +98,9 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
+    if (!security.ensureVerified()) {
+      return;
+    }
     if (!identifier.trim() || !password.trim()) {
       setLocalError('Mohon isi Email/Username dan Kata Sandi terlebih dahulu.');
       return;
@@ -102,17 +110,22 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
       const res = await onLogin(identifier.trim(), password.trim());
       if (res.roleMismatch) {
         setLocalMismatch(res.roleMismatch);
+        security.recordFailedAttempt();
         return;
       }
       if (!res.success) {
         setLocalError(
           res.message || 'Username dan Password Tidak Terdaftar'
         );
+        security.recordFailedAttempt();
+        return;
       }
+      security.recordSuccess();
     } catch (err) {
       setLocalError(
         err instanceof Error ? err.message : 'Terjadi kendala koneksi ke server. Silakan coba lagi.'
       );
+      security.recordFailedAttempt();
     } finally {
       setLocalBusy(false);
     }
@@ -120,22 +133,30 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
 
   const handleGoogleSubmit = async () => {
     clearFeedback();
+    if (!security.ensureVerified()) {
+      return;
+    }
     setLocalBusy(true);
     try {
       const res = await onGoogleLogin();
       if (res.roleMismatch) {
         setLocalMismatch(res.roleMismatch);
+        security.recordFailedAttempt();
         return;
       }
       if (!res.success) {
         setLocalError(
           res.message || 'Username dan Password Tidak Terdaftar'
         );
+        security.recordFailedAttempt();
+        return;
       }
+      security.recordSuccess();
     } catch (err) {
       setLocalError(
         err instanceof Error ? err.message : 'Login Google dibatalkan atau gagal.'
       );
+      security.recordFailedAttempt();
     } finally {
       setLocalBusy(false);
     }
@@ -650,9 +671,19 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
                 </div>
               </div>
 
+              <HumanVerificationWidget
+                theme="apps"
+                resetSignal={security.resetSignal}
+                shakeSignal={security.shakeSignal}
+                errorMessage={security.verifyError}
+                cooldownSeconds={security.cooldownSeconds}
+                disabled={busy}
+                onVerifiedChange={security.onVerifiedChange}
+              />
+
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || security.isCoolingDown}
                 style={{
                   background: 'linear-gradient(135deg, #0284C7 0%, #06B6D4 100%)',
                 }}
@@ -664,7 +695,11 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
                   <LogIn className="w-4 h-4 shrink-0" />
                 )}
                 <span>
-                  {busy ? 'Memverifikasi Akun...' : 'Masuk Kelola Operasi Lapangan'}
+                  {busy
+                    ? 'Memverifikasi Akun...'
+                    : security.isCoolingDown
+                      ? `Tunggu ${security.cooldownSeconds} detik...`
+                      : 'Masuk Kelola Operasi Lapangan'}
                 </span>
               </button>
             </form>
@@ -681,7 +716,7 @@ export const LoginApps: React.FC<LoginAppsProps> = ({
             <button
               type="button"
               onClick={handleGoogleSubmit}
-              disabled={busy}
+              disabled={busy || security.isCoolingDown}
               className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-white hover:bg-sky-50/70 disabled:opacity-60 border border-slate-300 text-slate-800 font-bold text-sm shadow-2xs flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

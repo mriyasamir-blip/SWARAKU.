@@ -17,6 +17,10 @@ import { loginAgentPortal } from '../../helpdesk/helpdeskService';
 import type { AgentPortalSession } from '../../helpdesk/types';
 import { SwarakuLogo } from '../common/SwarakuLogo';
 import {
+  HumanVerificationWidget,
+  useLoginSecurityGuard,
+} from '../common/HumanVerificationWidget';
+import {
   createRoleMismatchInfo,
   isRoleAllowedForPortal,
   type AuthPortalMode,
@@ -38,6 +42,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roleMismatch, setRoleMismatch] = useState<RoleMismatchInfo | null>(null);
+  const security = useLoginSecurityGuard('agent');
 
   const handleNavigate = (mode: AuthPortalMode) => {
     if (onNavigatePortal) {
@@ -56,6 +61,9 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
     e.preventDefault();
     setError(null);
     setRoleMismatch(null);
+    if (!security.ensureVerified()) {
+      return;
+    }
     if (!username.trim() || !password.trim()) {
       setError('Mohon isi Email/Username dan Kata Sandi terlebih dahulu.');
       return;
@@ -65,15 +73,19 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
       const res = await loginAgentPortal(username, password);
       if (!res.success || !res.session) {
         setError(res.message || 'Username dan Password Tidak Terdaftar');
+        security.recordFailedAttempt();
         return;
       }
       if (!isRoleAllowedForPortal(res.session.role, 'agent')) {
         setRoleMismatch(createRoleMismatchInfo(res.session.role));
+        security.recordFailedAttempt();
         return;
       }
+      security.recordSuccess();
       onLoginSuccess(res.session);
     } catch {
       setError('Terjadi kendala koneksi saat verifikasi akun Agent.');
+      security.recordFailedAttempt();
     } finally {
       setIsLoading(false);
     }
@@ -253,9 +265,19 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
               </div>
             </div>
 
+            <HumanVerificationWidget
+              theme="agent"
+              resetSignal={security.resetSignal}
+              shakeSignal={security.shakeSignal}
+              errorMessage={security.verifyError}
+              cooldownSeconds={security.cooldownSeconds}
+              disabled={isLoading}
+              onVerifiedChange={security.onVerifiedChange}
+            />
+
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || security.isCoolingDown}
               style={{
                 background: 'linear-gradient(135deg, #4F46E5 0%, #2563EB 100%)',
               }}
@@ -266,7 +288,13 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
               ) : (
                 <LogIn className="w-4 h-4 shrink-0" />
               )}
-              <span>{isLoading ? 'Memverifikasi Akses...' : 'Masuk Ruang Kerja Agen'}</span>
+              <span>
+                {isLoading
+                  ? 'Memverifikasi Akses...'
+                  : security.isCoolingDown
+                    ? `Tunggu ${security.cooldownSeconds} detik...`
+                    : 'Masuk Ruang Kerja Agen'}
+              </span>
             </button>
           </form>
 

@@ -13,6 +13,10 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { SwarakuLogo } from '../common/SwarakuLogo';
+import {
+  HumanVerificationWidget,
+  useLoginSecurityGuard,
+} from '../common/HumanVerificationWidget';
 import type { AuthPortalMode, RoleMismatchInfo } from '../../utils/portalRoleGuard';
 import type { PortalAuthResult } from './LoginApps';
 
@@ -47,6 +51,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [localMismatch, setLocalMismatch] = useState<RoleMismatchInfo | null>(null);
 
+  const security = useLoginSecurityGuard('pusat');
   const busy = isSigningIn || localBusy;
   const activeMismatch = localMismatch || externalMismatch;
   const activeError = activeMismatch ? null : localError || authError;
@@ -60,6 +65,9 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
+    if (!security.ensureVerified()) {
+      return;
+    }
     if (!identifier.trim() || !password.trim()) {
       setLocalError('Mohon isi Email/Username dan Kata Sandi terlebih dahulu.');
       return;
@@ -69,6 +77,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
       const res = await onLogin(identifier.trim(), password.trim());
       if (res.roleMismatch) {
         setLocalMismatch(res.roleMismatch);
+        security.recordFailedAttempt();
         return;
       }
       if (!res.success) {
@@ -76,11 +85,15 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
           res.message ||
             'Akun Anda belum terdaftar atau tidak memiliki akses Platform Kelola Partai.'
         );
+        security.recordFailedAttempt();
+        return;
       }
+      security.recordSuccess();
     } catch (err) {
       setLocalError(
         err instanceof Error ? err.message : 'Terjadi kendala koneksi ke server. Silakan coba lagi.'
       );
+      security.recordFailedAttempt();
     } finally {
       setLocalBusy(false);
     }
@@ -88,11 +101,15 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
 
   const handleGoogleSubmit = async () => {
     clearFeedback();
+    if (!security.ensureVerified()) {
+      return;
+    }
     setLocalBusy(true);
     try {
       const res = await onGoogleLogin();
       if (res.roleMismatch) {
         setLocalMismatch(res.roleMismatch);
+        security.recordFailedAttempt();
         return;
       }
       if (!res.success) {
@@ -100,11 +117,15 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
           res.message ||
             'Akun Google Anda belum terdaftar atau tidak memiliki akses Platform Kelola Partai.'
         );
+        security.recordFailedAttempt();
+        return;
       }
+      security.recordSuccess();
     } catch (err) {
       setLocalError(
         err instanceof Error ? err.message : 'Login Google dibatalkan atau gagal.'
       );
+      security.recordFailedAttempt();
     } finally {
       setLocalBusy(false);
     }
@@ -339,9 +360,19 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
               </div>
             </div>
 
+            <HumanVerificationWidget
+              theme="pusat"
+              resetSignal={security.resetSignal}
+              shakeSignal={security.shakeSignal}
+              errorMessage={security.verifyError}
+              cooldownSeconds={security.cooldownSeconds}
+              disabled={busy}
+              onVerifiedChange={security.onVerifiedChange}
+            />
+
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || security.isCoolingDown}
               className="group relative w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0B1E4A] hover:bg-[#132C66] disabled:bg-slate-400 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition-all duration-200 hover:ring-2 hover:ring-[#C89B3C]/60 overflow-hidden cursor-pointer"
             >
               <span
@@ -358,7 +389,13 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
                 ) : (
                   <LogIn className="w-4 h-4 shrink-0" />
                 )}
-                <span>{busy ? 'Memverifikasi Akses...' : 'Masuk Kelola Partai'}</span>
+                <span>
+                  {busy
+                    ? 'Memverifikasi Akses...'
+                    : security.isCoolingDown
+                      ? `Tunggu ${security.cooldownSeconds} detik...`
+                      : 'Masuk Kelola Partai'}
+                </span>
               </span>
             </button>
           </form>
@@ -375,7 +412,7 @@ export const LoginPusat: React.FC<LoginPusatProps> = ({
           <button
             type="button"
             onClick={handleGoogleSubmit}
-            disabled={busy}
+            disabled={busy || security.isCoolingDown}
             className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 border border-slate-300 text-slate-800 font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
