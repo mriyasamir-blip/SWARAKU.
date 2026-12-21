@@ -64,6 +64,10 @@ import {
   playNewMessagePop,
   playNewTicketChime,
 } from '../helpdesk/soundNotifications';
+import {
+  NotificationCenter,
+  type HelpdeskNotificationAlert,
+} from '../components/common/NotificationCenter';
 
 interface AgentWorkspaceProps {
   session: AgentPortalSession;
@@ -351,10 +355,33 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
   }, [messages.length, selectedTicketId]);
 
   useEffect(() => {
-    if (selectedTicket && selectedTicket.unreadByAgent > 0 && selectedTicket.assignedAgentId === session.id) {
+    if (
+      selectedTicket &&
+      selectedTicket.unreadByAgent > 0 &&
+      (selectedTicket.assignedAgentId === session.id || session.role !== 'agent')
+    ) {
       markTicketRead(selectedTicket.id, 'agent');
     }
-  }, [selectedTicket, session.id]);
+  }, [selectedTicket, session.id, session.role]);
+
+  const helpdeskTicketAlerts = useMemo<HelpdeskNotificationAlert[]>(() => {
+    return tickets
+      .filter(
+        (t) =>
+          (t.unreadByAgent || 0) > 0 &&
+          (t.assignedAgentId === session.id || session.role !== 'agent')
+      )
+      .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0))
+      .slice(0, 10)
+      .map((t) => ({
+        id: t.id,
+        ticketNumber: t.ticketNumber,
+        reporterName: t.reporterName,
+        preview: t.lastMessagePreview || t.initialMessage || 'Pesan baru masuk',
+        unreadCount: t.unreadByAgent || 0,
+        updatedAtMs: t.updatedAtMs || Date.now(),
+      }));
+  }, [tickets, session.id, session.role]);
 
   // Real-time KPI calculations
   const kpis = useMemo(() => {
@@ -832,6 +859,20 @@ export const AgentWorkspace: React.FC<AgentWorkspaceProps> = ({
               <BellRing className="w-3.5 h-3.5 text-amber-600" />
               <span className="hidden md:inline">Tes Suara</span>
             </button>
+
+            <NotificationCenter
+              userId={session.id}
+              userName={session.nama}
+              userRole={session.role}
+              audience="agent"
+              canPublish={session.role === 'super_admin' || session.role === 'admin'}
+              helpdeskTicketAlerts={helpdeskTicketAlerts}
+              onJumpToHelpdeskTicket={(ticketId) => {
+                setSelectedTicketId(ticketId);
+              }}
+              onNotify={(msg) => showToast('success', msg)}
+              compact
+            />
 
             <button
               type="button"

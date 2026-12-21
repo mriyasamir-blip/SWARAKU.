@@ -701,19 +701,24 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'category', 'title', 'body', 'targetPlatform', 'priority',
-          'createdByUid', 'createdByName', 'createdByRole', 'wilayah', 'actionTab', 'createdAtMs'
+          'createdByUid', 'createdByName', 'createdByRole', 'recipientUid',
+          'wilayah', 'actionTab', 'isRead', 'readAt', 'readBy', 'createdAtMs'
         ])
         && data.id is string && isValidId(data.id) && data.id == notifId
         && data.category in ['berita', 'kegiatan', 'instruksi']
         && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
         && data.body is string && data.body.size() >= 2 && data.body.size() <= 1500
-        && data.targetPlatform in ['all', 'apps', 'pusat']
+        && data.targetPlatform in ['all', 'apps', 'pusat', 'agent']
         && data.priority in ['normal', 'penting', 'mendesak']
         && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
         && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120
         && (!('createdByRole' in data) || (data.createdByRole is string && data.createdByRole.size() <= 40))
+        && (!('recipientUid' in data) || data.recipientUid == null || (data.recipientUid is string && data.recipientUid.size() <= 128))
         && (!('wilayah' in data) || (data.wilayah is string && data.wilayah.size() <= 160))
         && (!('actionTab' in data) || (data.actionTab is string && data.actionTab.size() <= 60))
+        && (!('isRead' in data) || data.isRead is bool)
+        && (!('readAt' in data) || data.readAt == null || data.readAt is timestamp || (data.readAt is string && data.readAt.size() <= 80))
+        && (!('readBy' in data) || isValidStringList(data.readBy, 200))
         && data.createdAtMs is number && data.createdAtMs > 0;
     }
 
@@ -1191,7 +1196,23 @@ service cloud.firestore {
           isSuperAdmin()
           || accountHasRoleById(incoming().createdByUid, ['super_admin', 'superadmin', 'zuper_admin', 'zuperadmin', 'admin'])
         );
-      allow update: if false;
+      allow update: if isValidId(notifId)
+        && isValidSwarakuNotification(incoming(), notifId)
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'readAt', 'readBy'])
+        && (
+          !('readBy' in incoming().diff(existing()).affectedKeys())
+          || (
+            !('readBy' in existing())
+            || incoming().readBy.size() >= existing().readBy.size()
+          )
+        )
+        && (
+          !('isRead' in incoming().diff(existing()).affectedKeys())
+          || incoming().isRead == true
+        );
       allow delete: if isAdminOrSuperAdmin() && isValidId(notifId);
     }
 

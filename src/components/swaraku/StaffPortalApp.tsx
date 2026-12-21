@@ -941,7 +941,11 @@ export const StaffPortalApp: React.FC<StaffPortalAppProps> = ({
               Swaraku
             </p>
             <p className="text-[11px] font-medium text-slate-500 mt-0.5 leading-none">
-              {isRelawan ? 'Portal Relawan' : 'Portal Tim Support'}
+              {isRelawan
+                ? 'Portal Relawan'
+                : isKorwil || isKorcam
+                ? 'Tim Support'
+                : 'Portal Tim Support'}
             </p>
           </div>
         </div>

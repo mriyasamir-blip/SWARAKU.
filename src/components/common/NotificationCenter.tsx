@@ -4,7 +4,9 @@ import {
   BellRing,
   Calendar,
   CheckCheck,
+  CheckCircle2,
   ChevronRight,
+  Headphones,
   Megaphone,
   MessageSquare,
   MessageSquareText,
@@ -18,11 +20,19 @@ import {
   createSwarakuNotification,
   deleteSwarakuNotification,
   filterNotificationsForAudience,
+  getActivityAckState,
+  getClearedHistoryIds,
   getNotificationCategoryLabel,
   getNotificationPriorityLabel,
   getReadNotificationIds,
+  isNotificationReadByUser,
+  markAllNotificationsReadOnCloud,
+  markNotificationReadOnCloud,
+  saveActivityAckState,
+  saveClearedHistoryIds,
   saveReadNotificationIds,
   subscribeSwarakuNotifications,
+  type ActivityAckState,
   type NotificationCategory,
   type NotificationPriority,
   type NotificationTarget,
@@ -36,16 +46,29 @@ import {
   type DeviceNotificationPermission,
 } from '../../utils/appBadge';
 
+export interface HelpdeskNotificationAlert {
+  id: string;
+  ticketNumber: string;
+  reporterName: string;
+  preview: string;
+  unreadCount: number;
+  updatedAtMs: number;
+}
+
 export interface NotificationCenterProps {
   userId: string;
   userName: string;
   userRole?: string;
   userWilayah?: string;
-  audience: 'apps' | 'pusat' | 'voter';
+  audience: 'apps' | 'pusat' | 'voter' | 'agent';
   canPublish?: boolean;
   internalUnreadCount?: number;
   aspirasiPendingCount?: number;
-  onJumpToTab?: (tab: 'komunikasi_tim' | 'aspirasi' | 'agenda_reward') => void;
+  helpdeskTicketAlerts?: HelpdeskNotificationAlert[];
+  onJumpToTab?: (
+    tab: 'komunikasi_tim' | 'aspirasi' | 'agenda_reward' | 'operasi_lapangan' | 'kelola_akun'
+  ) => void;
+  onJumpToHelpdeskTicket?: (ticketId: string) => void;
   onNotify?: (msg: string) => void;
   /** Set false on duplicate hidden header instance (e.g. mobile vs desktop) to avoid double side-effects */
   enableDeviceSync?: boolean;
@@ -53,6 +76,10 @@ export interface NotificationCenterProps {
 }
 
 type CategoryFilter = 'all' | NotificationCategory;
+type PanelViewTab = 'baru' | 'riwayat';
+
+const FADE_OUT_MS = 220;
+const MAX_HISTORY_ITEMS = 15;
 
 function formatRelativeTime(tsMs: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - tsMs) / 1000));
@@ -102,6 +129,30 @@ function getPriorityTone(priority: NotificationPriority): string {
   }
 }
 
+function resolveActionTab(
+  actionTab?: string
+): {
+  tab: 'komunikasi_tim' | 'aspirasi' | 'agenda_reward' | 'operasi_lapangan' | 'kelola_akun';
+  label: string;
+} | null {
+  switch ((actionTab || '').trim().toLowerCase()) {
+    case 'komunikasi_tim':
+      return { tab: 'komunikasi_tim', label: 'Buka Komunikasi Tim' };
+    case 'operasi_lapangan':
+      return { tab: 'operasi_lapangan', label: 'Buka Operasi Lapangan' };
+    case 'aspirasi':
+      return { tab: 'aspirasi', label: 'Lihat Aspirasi' };
+    case 'agenda_reward':
+      return { tab: 'agenda_reward', label: 'Lihat Agenda' };
+    case 'kelola_akun':
+    case 'manajemen_akun':
+    case 'approval_akun':
+      return { tab: 'kelola_akun', label: 'Kelola Akun' };
+    default:
+      return null;
+  }
+}
+
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   userId,
   userName,
@@ -111,7 +162,9 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   canPublish = false,
   internalUnreadCount = 0,
   aspirasiPendingCount = 0,
+  helpdeskTicketAlerts = [],
   onJumpToTab,
+  onJumpToHelpdeskTicket,
   onNotify,
   enableDeviceSync = true,
   compact = false,
@@ -119,6 +172,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [items, setItems] = useState<SwarakuNotification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(() => getReadNotificationIds(userId));
+  const [clearedHistoryIds, setClearedHistoryIds] = useState<Set<string>>(() =>
+    getClearedHistoryIds(userId)
+  );
+  const [ackState, setAckState] = useState<ActivityAckState>(() => getActivityAckState(userId));
+  const [dismissingIds, setDismissingIds] = useState<Set<string>>(new Set());
+  const [panelTab, setPanelTab] = useState<PanelViewTab>('baru');
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all');
   const [permissionState, setPermissionState] = useState<DeviceNotificationPermission>(() =>
     getNotificationPermissionState()
@@ -137,17 +196,70 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const initialLoadDoneRef = useRef(false);
   const seenIdsRef = useRef<Set<string>>(new Set());
   const containerRef = useRef<HTMLDivElement>(null);
+  const fadeTimersRef = useRef<number[]>([]);
 
-  // Sync read state when user changes
+  // Cleanup fade timers on unmount
+  useEffect(() => {
+    return () => {
+      fadeTimersRef.current.forEach((t) => window.clearTimeout(t));
+      fadeTimersRef.current = [];
+    };
+  }, []);
+
+  // Sync per-user state when user changes
   useEffect(() => {
     setReadIds(getReadNotificationIds(userId));
+    setClearedHistoryIds(getClearedHistoryIds(userId));
+    setAckState(getActivityAckState(userId));
+    setDismissingIds(new Set());
   }, [userId]);
 
-  // Listen to real-time updates from Firestore (bounded limit 50)
+  const totalHelpdeskUnread = useMemo(
+    () =>
+      helpdeskTicketAlerts.reduce((sum, t) => sum + Math.max(0, Number(t.unreadCount) || 0), 0),
+    [helpdeskTicketAlerts]
+  );
+
+  // Auto-reset ack counters whenever real counts drop below acknowledged baseline
+  // so future incoming items always notify cleanly
+  useEffect(() => {
+    if (!userId) return;
+    let changed = false;
+    const next: ActivityAckState = { ...ackState };
+
+    if (
+      typeof next.internalUnreadCount === 'number' &&
+      internalUnreadCount < next.internalUnreadCount
+    ) {
+      next.internalUnreadCount = internalUnreadCount > 0 ? internalUnreadCount : undefined;
+      changed = true;
+    }
+    if (
+      typeof next.aspirasiPendingCount === 'number' &&
+      aspirasiPendingCount < next.aspirasiPendingCount
+    ) {
+      next.aspirasiPendingCount = aspirasiPendingCount > 0 ? aspirasiPendingCount : undefined;
+      changed = true;
+    }
+    if (
+      typeof next.helpdeskUnreadCount === 'number' &&
+      totalHelpdeskUnread < next.helpdeskUnreadCount
+    ) {
+      next.helpdeskUnreadCount = totalHelpdeskUnread > 0 ? totalHelpdeskUnread : undefined;
+      changed = true;
+    }
+
+    if (changed) {
+      setAckState(next);
+      saveActivityAckState(userId, next);
+    }
+  }, [userId, internalUnreadCount, aspirasiPendingCount, totalHelpdeskUnread, ackState]);
+
+  // Listen to real-time updates from Firestore (bounded limit 80, client-side sorted)
   useEffect(() => {
     const unsub = subscribeSwarakuNotifications(
       (rows) => {
-        const scoped = filterNotificationsForAudience(rows, audience);
+        const scoped = filterNotificationsForAudience(rows, audience, userId);
         setItems(scoped);
 
         if (!initialLoadDoneRef.current) {
@@ -159,7 +271,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         const currentRead = getReadNotificationIds(userId);
         if (enableDeviceSync) {
           scoped.forEach((item) => {
-            if (!seenIdsRef.current.has(item.id) && !currentRead.has(item.id)) {
+            const alreadyRead = isNotificationReadByUser(item, userId, currentRead);
+            if (!seenIdsRef.current.has(item.id) && !alreadyRead) {
               seenIdsRef.current.add(item.id);
               void showServiceWorkerNotification(
                 `${getNotificationCategoryLabel(item.category)}: ${item.title}`,
@@ -182,10 +295,12 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     };
   }, [audience, userId, enableDeviceSync]);
 
-  // Keep read state in sync across mobile & desktop header instances
+  // Keep read/history/ack state synced across mobile & desktop header instances
   useEffect(() => {
     const handleStorageSync = () => {
       setReadIds(getReadNotificationIds(userId));
+      setClearedHistoryIds(getClearedHistoryIds(userId));
+      setAckState(getActivityAckState(userId));
     };
     window.addEventListener('swaraku:notif-read-updated', handleStorageSync);
     window.addEventListener('storage', handleStorageSync);
@@ -202,10 +317,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       if (e.key === 'Escape') setIsOpen(false);
     };
     const handleOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -217,15 +329,48 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     };
   }, [isOpen]);
 
-  const unreadAnnouncementCount = useMemo(
-    () => items.filter((item) => !readIds.has(item.id)).length,
-    [items, readIds]
+  // Partition announcements into Unread ("Baru") vs Read ("Riwayat", capped at 15)
+  const unreadAnnouncements = useMemo(
+    () => items.filter((item) => !isNotificationReadByUser(item, userId, readIds)),
+    [items, userId, readIds]
+  );
+
+  const readHistoryAnnouncements = useMemo(
+    () =>
+      items
+        .filter(
+          (item) =>
+            isNotificationReadByUser(item, userId, readIds) && !clearedHistoryIds.has(item.id)
+        )
+        .slice(0, MAX_HISTORY_ITEMS),
+    [items, userId, readIds, clearedHistoryIds]
+  );
+
+  // Compute active unacknowledged live activity counts for bell badge
+  const visibleInternalUnread =
+    internalUnreadCount > (ackState.internalUnreadCount ?? 0) ? internalUnreadCount : 0;
+  const visibleAspirasiUnread =
+    aspirasiPendingCount > (ackState.aspirasiPendingCount ?? 0) ? aspirasiPendingCount : 0;
+  const visibleHelpdeskAlerts = useMemo(() => {
+    if (totalHelpdeskUnread <= (ackState.helpdeskUnreadCount ?? 0)) return [];
+    return helpdeskTicketAlerts.filter((t) => t.unreadCount > 0 && !readIds.has(`hd_${t.id}_${t.updatedAtMs}`));
+  }, [helpdeskTicketAlerts, totalHelpdeskUnread, ackState.helpdeskUnreadCount, readIds]);
+  const visibleHelpdeskUnread = useMemo(
+    () => visibleHelpdeskAlerts.reduce((sum, t) => sum + Math.max(0, t.unreadCount), 0),
+    [visibleHelpdeskAlerts]
   );
 
   const totalBadgeCount =
-    unreadAnnouncementCount +
-    Math.max(0, internalUnreadCount) +
-    Math.max(0, aspirasiPendingCount);
+    unreadAnnouncements.length +
+    visibleInternalUnread +
+    visibleAspirasiUnread +
+    visibleHelpdeskUnread;
+
+  const hasAnyActiveUnread =
+    unreadAnnouncements.length > 0 ||
+    visibleInternalUnread > 0 ||
+    visibleAspirasiUnread > 0 ||
+    visibleHelpdeskAlerts.length > 0;
 
   // Sync PWA home screen icon badge, favicon badge & tab title
   useEffect(() => {
@@ -233,29 +378,125 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     syncAppIconBadge(totalBadgeCount);
   }, [totalBadgeCount, enableDeviceSync]);
 
-  const filteredItems = useMemo(() => {
-    if (activeFilter === 'all') return items;
-    return items.filter((item) => item.category === activeFilter);
-  }, [items, activeFilter]);
+  const categoryCounts = useMemo(() => {
+    const counts = { all: 0, berita: 0, kegiatan: 0, instruksi: 0 };
+    unreadAnnouncements.forEach((item) => {
+      counts.all += 1;
+      counts[item.category] += 1;
+    });
+    return counts;
+  }, [unreadAnnouncements]);
+
+  const displayedList = useMemo(() => {
+    const source = panelTab === 'baru' ? unreadAnnouncements : readHistoryAnnouncements;
+    if (activeFilter === 'all') return source;
+    return source.filter((item) => item.category === activeFilter);
+  }, [panelTab, unreadAnnouncements, readHistoryAnnouncements, activeFilter]);
 
   const badgeLabel = totalBadgeCount > 99 ? '99+' : String(totalBadgeCount);
 
-  const markRead = (id: string) => {
-    if (readIds.has(id)) return;
-    const next = new Set(readIds);
-    next.add(id);
-    setReadIds(next);
-    saveReadNotificationIds(userId, next);
+  const broadcastSync = () => {
     window.dispatchEvent(new Event('swaraku:notif-read-updated'));
   };
 
-  const markAllRead = () => {
+  const persistLocalRead = (idsToAdd: string[]) => {
+    if (!userId || idsToAdd.length === 0) return;
     const next = new Set(readIds);
-    items.forEach((item) => next.add(item.id));
+    idsToAdd.forEach((id) => next.add(id));
     setReadIds(next);
     saveReadNotificationIds(userId, next);
-    window.dispatchEvent(new Event('swaraku:notif-read-updated'));
-    if (onNotify) onNotify('Semua pembaruan ditandai sudah dibaca.');
+    broadcastSync();
+  };
+
+  const handleClickNotification = (item: SwarakuNotification, navigate = true) => {
+    const isUnread = !isNotificationReadByUser(item, userId, readIds);
+    const route = resolveActionTab(item.actionTab);
+
+    if (isUnread) {
+      // Smooth brief fade-out before permanently removing from "Baru" list
+      setDismissingIds((prev) => {
+        const next = new Set(prev);
+        next.add(item.id);
+        return next;
+      });
+      void markNotificationReadOnCloud(item, userId);
+
+      const timer = window.setTimeout(() => {
+        persistLocalRead([item.id]);
+        setDismissingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(item.id);
+          return next;
+        });
+      }, FADE_OUT_MS);
+      fadeTimersRef.current.push(timer);
+    }
+
+    if (navigate && route && onJumpToTab) {
+      setIsOpen(false);
+      onJumpToTab(route.tab);
+    }
+  };
+
+  const handleOpenInternalChat = () => {
+    const nextAck: ActivityAckState = {
+      ...ackState,
+      internalUnreadCount,
+    };
+    setAckState(nextAck);
+    saveActivityAckState(userId, nextAck);
+    broadcastSync();
+    setIsOpen(false);
+    onJumpToTab?.('komunikasi_tim');
+  };
+
+  const handleOpenAspirasi = () => {
+    const nextAck: ActivityAckState = {
+      ...ackState,
+      aspirasiPendingCount,
+    };
+    setAckState(nextAck);
+    saveActivityAckState(userId, nextAck);
+    broadcastSync();
+    setIsOpen(false);
+    onJumpToTab?.('aspirasi');
+  };
+
+  const handleOpenHelpdeskTicket = (alert: HelpdeskNotificationAlert) => {
+    const key = `hd_${alert.id}_${alert.updatedAtMs}`;
+    persistLocalRead([key]);
+    setIsOpen(false);
+    onJumpToHelpdeskTicket?.(alert.id);
+  };
+
+  const handleMarkAllRead = () => {
+    const unreadIds = unreadAnnouncements.map((item) => item.id);
+    const helpdeskKeys = visibleHelpdeskAlerts.map((t) => `hd_${t.id}_${t.updatedAtMs}`);
+    persistLocalRead([...unreadIds, ...helpdeskKeys]);
+
+    const nextAck: ActivityAckState = {
+      internalUnreadCount: internalUnreadCount > 0 ? internalUnreadCount : undefined,
+      aspirasiPendingCount: aspirasiPendingCount > 0 ? aspirasiPendingCount : undefined,
+      helpdeskUnreadCount: totalHelpdeskUnread > 0 ? totalHelpdeskUnread : undefined,
+    };
+    setAckState(nextAck);
+    saveActivityAckState(userId, nextAck);
+    broadcastSync();
+
+    if (unreadAnnouncements.length > 0) {
+      void markAllNotificationsReadOnCloud(unreadAnnouncements, userId);
+    }
+    if (onNotify) onNotify('Semua notifikasi ditandai sudah dibaca.');
+  };
+
+  const handleClearHistory = () => {
+    if (readHistoryAnnouncements.length === 0) return;
+    const next = new Set(clearedHistoryIds);
+    readHistoryAnnouncements.forEach((item) => next.add(item.id));
+    setClearedHistoryIds(next);
+    saveClearedHistoryIds(userId, next);
+    broadcastSync();
+    if (onNotify) onNotify('Riwayat notifikasi berhasil dibersihkan.');
   };
 
   const handleRequestPermission = async () => {
@@ -336,16 +577,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     }
   };
 
-  const categoryCounts = useMemo(() => {
-    const counts = { all: 0, berita: 0, kegiatan: 0, instruksi: 0 };
-    items.forEach((item) => {
-      if (!readIds.has(item.id)) {
-        counts.all += 1;
-        counts[item.category] += 1;
-      }
-    });
-    return counts;
-  }, [items, readIds]);
+  const hasLiveAlertsInBaru =
+    panelTab === 'baru' &&
+    (visibleInternalUnread > 0 ||
+      visibleAspirasiUnread > 0 ||
+      visibleHelpdeskAlerts.length > 0);
 
   const panelContent = (
     <div className="flex flex-col h-full max-h-[82vh] sm:max-h-[560px] bg-white">
@@ -355,33 +591,26 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           <div className="w-8 h-8 rounded-xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
             <Bell className="w-4 h-4" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-sm font-bold text-slate-900 truncate">
-                Notifikasi & Update
-              </h3>
-              {totalBadgeCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full bg-red-500 text-white text-[10px] font-extrabold font-mono tabular-nums">
-                  {badgeLabel}
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-500 truncate">
-              Berita Swaraku, kegiatan partai & instruksi
-            </p>
+          <div className="min-w-0 flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 truncate">Notifikasi</h3>
+            {totalBadgeCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full bg-red-500 text-white text-[10px] font-extrabold font-mono tabular-nums">
+                {badgeLabel}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {unreadAnnouncementCount > 0 && (
+          {hasAnyActiveUnread && (
             <button
               type="button"
-              onClick={markAllRead}
-              className="px-2 py-1.5 rounded-lg text-[11px] font-semibold text-blue-700 hover:bg-blue-50 inline-flex items-center gap-1 cursor-pointer transition-colors"
-              title="Tandai semua sudah dibaca"
+              onClick={handleMarkAllRead}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-blue-700 hover:bg-blue-50 inline-flex items-center gap-1 cursor-pointer transition-colors"
+              title="Tandai semua notifikasi sudah dibaca"
             >
-              <CheckCheck className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Baca Semua</span>
+              <CheckCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>Tandai Semua Dibaca</span>
             </button>
           )}
           <button
@@ -395,13 +624,57 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         </div>
       </div>
 
+      {/* Mode Switch Tabs: Baru (Unread only) & Riwayat (Max 15 read) */}
+      <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60 shrink-0">
+        <div className="inline-flex p-0.5 rounded-lg bg-slate-200/70">
+          <button
+            type="button"
+            onClick={() => setPanelTab('baru')}
+            className={`px-3 py-1 rounded-md text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              panelTab === 'baru'
+                ? 'bg-white text-slate-900 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>Baru</span>
+            {totalBadgeCount > 0 && (
+              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-extrabold font-mono tabular-nums inline-flex items-center justify-center">
+                {badgeLabel}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanelTab('riwayat')}
+            className={`px-3 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+              panelTab === 'riwayat'
+                ? 'bg-white text-slate-900 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Riwayat
+          </button>
+        </div>
+
+        {panelTab === 'riwayat' && readHistoryAnnouncements.length > 0 && (
+          <button
+            type="button"
+            onClick={handleClearHistory}
+            className="px-2 py-1 rounded-md text-[11px] font-semibold text-rose-600 hover:bg-rose-50 inline-flex items-center gap-1 cursor-pointer transition-colors"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Hapus Riwayat</span>
+          </button>
+        )}
+      </div>
+
       {/* Opt-in Phone Notification Banner */}
       {permissionState === 'default' && (
         <div className="px-4 py-2.5 bg-sky-50 border-b border-sky-100 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <BellRing className="w-4 h-4 text-sky-600 shrink-0" />
             <p className="text-[11px] text-sky-900 font-medium leading-snug">
-              Aktifkan notifikasi HP agar angka & info terbaru muncul langsung.
+              Aktifkan notifikasi perangkat agar pemberitahuan baru muncul langsung.
             </p>
           </div>
           <button
@@ -462,6 +735,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 <option value="all">Target: Semua Platform & Pemilih</option>
                 <option value="apps">Target: Platform Kelola Operasi Lapangan</option>
                 <option value="pusat">Target: Platform Kelola Partai</option>
+                <option value="agent">Target: Platform Helpdesk Agent</option>
               </select>
 
               <input
@@ -482,9 +756,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
               />
 
-              {formError && (
-                <p className="text-[11px] font-medium text-red-600">{formError}</p>
-              )}
+              {formError && <p className="text-[11px] font-medium text-red-600">{formError}</p>}
 
               <button
                 type="submit"
@@ -499,110 +771,148 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         </div>
       )}
 
-      {/* Quick Live Activity Counters */}
-      {(internalUnreadCount > 0 || aspirasiPendingCount > 0) && (
+      {/* Quick Live Activity Notifications (Only on "Baru" tab when unacknowledged) */}
+      {hasLiveAlertsInBaru && (
         <div className="px-4 py-2.5 border-b border-slate-100 space-y-1.5 shrink-0">
-          {internalUnreadCount > 0 && (
+          {visibleInternalUnread > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setIsOpen(false);
-                onJumpToTab?.('komunikasi_tim');
-              }}
+              onClick={handleOpenInternalChat}
               className="w-full px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <MessageSquareText className="w-4 h-4 text-blue-600 shrink-0" />
                 <span className="text-xs font-semibold text-blue-900 truncate">
-                  {internalUnreadCount} pesan baru di Komunikasi Tim
+                  {visibleInternalUnread} pesan baru di Komunikasi Tim
                 </span>
               </span>
               <ChevronRight className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             </button>
           )}
-          {aspirasiPendingCount > 0 && (
+
+          {visibleAspirasiUnread > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setIsOpen(false);
-                onJumpToTab?.('aspirasi');
-              }}
+              onClick={handleOpenAspirasi}
               className="w-full px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <MessageSquare className="w-4 h-4 text-amber-600 shrink-0" />
                 <span className="text-xs font-semibold text-amber-900 truncate">
-                  {aspirasiPendingCount} aspirasi menunggu tindak lanjut
+                  {visibleAspirasiUnread} aspirasi menunggu tindak lanjut
                 </span>
               </span>
               <ChevronRight className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             </button>
           )}
+
+          {visibleHelpdeskAlerts.map((alert) => (
+            <button
+              key={`${alert.id}_${alert.updatedAtMs}`}
+              type="button"
+              onClick={() => handleOpenHelpdeskTicket(alert)}
+              className="w-full px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <Headphones className="w-4 h-4 text-teal-700 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-teal-950 truncate">
+                    {alert.reporterName} · {alert.ticketNumber}
+                  </span>
+                  <span className="block text-[11px] text-teal-800/80 truncate">
+                    {alert.unreadCount} pesan baru: {alert.preview}
+                  </span>
+                </span>
+              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Category Filter Tabs */}
-      <div className="px-3 py-2 border-b border-slate-100 flex items-center gap-1 overflow-x-auto shrink-0">
-        {(
-          [
-            { id: 'all', label: 'Semua' },
-            { id: 'berita', label: 'Berita' },
-            { id: 'kegiatan', label: 'Kegiatan' },
-            { id: 'instruksi', label: 'Instruksi' },
-          ] as { id: CategoryFilter; label: string }[]
-        ).map((tab) => {
-          const active = activeFilter === tab.id;
-          const tabUnread = categoryCounts[tab.id];
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveFilter(tab.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
-                active
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {tabUnread > 0 && (
-                <span
-                  className={`min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono tabular-nums inline-flex items-center justify-center ${
-                    active ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {tabUnread > 99 ? '99+' : tabUnread}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Category Filter Tabs (only when announcements exist for active tab) */}
+      {(panelTab === 'baru' ? unreadAnnouncements.length > 0 : readHistoryAnnouncements.length > 0) && (
+        <div className="px-3 py-2 border-b border-slate-100 flex items-center gap-1 overflow-x-auto shrink-0">
+          {(
+            [
+              { id: 'all', label: 'Semua' },
+              { id: 'berita', label: 'Berita' },
+              { id: 'kegiatan', label: 'Kegiatan' },
+              { id: 'instruksi', label: 'Instruksi' },
+            ] as { id: CategoryFilter; label: string }[]
+          ).map((tab) => {
+            const active = activeFilter === tab.id;
+            const tabUnread = panelTab === 'baru' ? categoryCounts[tab.id] : 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveFilter(tab.id)}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                  active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tabUnread > 0 && (
+                  <span
+                    className={`min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-extrabold font-mono tabular-nums inline-flex items-center justify-center ${
+                      active ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {tabUnread > 99 ? '99+' : tabUnread}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Scrollable Feed */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-        {filteredItems.length === 0 ? (
-          <div className="px-6 py-10 text-center space-y-2">
-            <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              <Bell className="w-5 h-5" />
+        {displayedList.length === 0 ? (
+          panelTab === 'baru' ? (
+            !hasLiveAlertsInBaru ? (
+              <div className="px-6 py-10 text-center space-y-2">
+                <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <p className="text-xs font-bold text-slate-800">
+                  Semua notifikasi sudah terbaca
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Tidak ada pemberitahuan baru saat ini.
+                </p>
+              </div>
+            ) : (
+              <div className="px-6 py-6 text-center text-[11px] text-slate-500">
+                Tidak ada pengumuman baru pada kategori ini.
+              </div>
+            )
+          ) : (
+            <div className="px-6 py-10 text-center space-y-2">
+              <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <Bell className="w-5 h-5" />
+              </div>
+              <p className="text-xs font-semibold text-slate-700">Riwayat notifikasi kosong</p>
+              <p className="text-[11px] text-slate-500">
+                Notifikasi yang sudah Anda baca akan tersimpan singkat di sini.
+              </p>
             </div>
-            <p className="text-xs font-semibold text-slate-700">
-              Belum ada pembaruan pada kategori ini
-            </p>
-            <p className="text-[11px] text-slate-500">
-              Berita Swaraku, kegiatan partai, dan instruksi baru akan muncul otomatis dengan angka badge merah.
-            </p>
-          </div>
+          )
         ) : (
-          filteredItems.map((item) => {
-            const isUnread = !readIds.has(item.id);
+          displayedList.map((item) => {
+            const isUnread = panelTab === 'baru';
+            const isFading = dismissingIds.has(item.id);
+            const route = resolveActionTab(item.actionTab);
+
             return (
               <div
                 key={item.id}
-                onClick={() => markRead(item.id)}
-                className={`px-4 py-3.5 transition-colors cursor-pointer ${
-                  isUnread ? 'bg-red-50/35 hover:bg-red-50/60' : 'bg-white hover:bg-slate-50'
-                }`}
+                onClick={() => handleClickNotification(item, true)}
+                className={`px-4 py-3.5 transition-all duration-200 cursor-pointer ${
+                  isFading ? 'opacity-0 -translate-x-2 scale-[0.98] pointer-events-none' : 'opacity-100'
+                } ${isUnread ? 'bg-red-50/30 hover:bg-red-50/60' : 'bg-white hover:bg-slate-50'}`}
               >
                 <div className="flex items-start gap-3">
                   <div
@@ -660,22 +970,22 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                           ? ' · Operasi Lapangan'
                           : item.targetPlatform === 'pusat'
                             ? ' · Kelola Partai'
-                            : ''}
+                            : item.targetPlatform === 'agent'
+                              ? ' · Helpdesk Agent'
+                              : ''}
                       </span>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        {item.actionTab === 'agenda_reward' && onJumpToTab && (
+                        {route && onJumpToTab && (
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              markRead(item.id);
-                              setIsOpen(false);
-                              onJumpToTab('agenda_reward');
+                              handleClickNotification(item, true);
                             }}
                             className="px-2 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold cursor-pointer"
                           >
-                            Lihat Agenda
+                            {route.label}
                           </button>
                         )}
                         {canPublish && (
@@ -709,13 +1019,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={
-          totalBadgeCount > 0
-            ? `Notifikasi (${totalBadgeCount} belum dibaca)`
-            : 'Notifikasi dan pembaruan'
+          totalBadgeCount > 0 ? `Notifikasi (${totalBadgeCount} belum dibaca)` : 'Notifikasi'
         }
-        title="Notifikasi & Update"
+        title="Notifikasi"
         className={`relative ${
-          compact ? 'min-h-[40px] min-w-[40px]' : 'min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px]'
+          compact
+            ? 'min-h-[40px] min-w-[40px]'
+            : 'min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px]'
         } rounded-xl text-slate-700 hover:bg-slate-100 active:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer`}
       >
         <Bell className={compact ? 'w-5 h-5' : 'w-5 h-5 lg:w-[19px] lg:h-[19px]'} />

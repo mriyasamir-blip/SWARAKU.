@@ -315,12 +315,32 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
   }, [selectedChatId]);
 
   // Clear unread count whenever the active thread has unread messages for current user
+  const activeThreadUnreadForMe = useMemo(() => {
+    const t = selectedContact?.thread;
+    if (!t) return 0;
+    const ids =
+      Array.isArray(t.participants) && t.participants.length === 2
+        ? t.participants
+        : t.participantIds;
+    const myKey = ids.includes(currentUserId)
+      ? currentUserId
+      : (() => {
+          if (!currentUserEmail || !Array.isArray(t.participantEmails)) return currentUserId;
+          const idx = t.participantEmails.findIndex(
+            (em) => normalizeChatEmail(em) === currentUserEmail
+          );
+          return idx !== -1 && ids[idx] ? ids[idx] : currentUserId;
+        })();
+    return Number(t.unreadCounts?.[myKey]) || 0;
+  }, [selectedContact?.thread, currentUserId, currentUserEmail]);
+
   useEffect(() => {
-    if (!selectedContact?.thread) return;
+    if (!selectedContact?.thread || activeThreadUnreadForMe <= 0) return;
     const t = selectedContact.thread;
-    const ids = Array.isArray(t.participants) && t.participants.length === 2
-      ? t.participants
-      : t.participantIds;
+    const ids =
+      Array.isArray(t.participants) && t.participants.length === 2
+        ? t.participants
+        : t.participantIds;
     const myKey = ids.includes(currentUserId)
       ? currentUserId
       : (() => {
@@ -331,10 +351,14 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
           return idx !== -1 && ids[idx] ? ids[idx] : currentUserId;
         })();
 
-    if ((Number(t.unreadCounts?.[myKey]) || 0) > 0) {
-      markInternalChatRead(t.id, myKey, t.unreadCounts).catch(() => {});
-    }
-  }, [selectedContact?.thread?.id, selectedContact?.thread?.lastMessageAtMs, currentUserId, currentUserEmail]);
+    markInternalChatRead(t.id, myKey, t.unreadCounts).catch(() => {});
+  }, [
+    selectedContact?.thread?.id,
+    selectedContact?.thread?.lastMessageAtMs,
+    activeThreadUnreadForMe,
+    currentUserId,
+    currentUserEmail,
+  ]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -426,7 +450,28 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
                   <button
                     key={contact.targetId}
                     type="button"
-                    onClick={() => setSelectedTargetId(contact.targetId)}
+                    onClick={() => {
+                      setSelectedTargetId(contact.targetId);
+                      const t = contact.thread;
+                      if (t && contact.unreadCount > 0) {
+                        const ids =
+                          Array.isArray(t.participants) && t.participants.length === 2
+                            ? t.participants
+                            : t.participantIds;
+                        const myKey = ids.includes(currentUserId)
+                          ? currentUserId
+                          : (() => {
+                              if (!currentUserEmail || !Array.isArray(t.participantEmails)) {
+                                return currentUserId;
+                              }
+                              const idx = t.participantEmails.findIndex(
+                                (em) => normalizeChatEmail(em) === currentUserEmail
+                              );
+                              return idx !== -1 && ids[idx] ? ids[idx] : currentUserId;
+                            })();
+                        markInternalChatRead(t.id, myKey, t.unreadCounts).catch(() => {});
+                      }
+                    }}
                     className={`w-full px-3.5 py-3 flex items-start gap-3 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-sky-50/90 border-l-[3px] border-l-sky-600'

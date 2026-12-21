@@ -427,13 +427,17 @@
         "category": { "type": "string", "enum": ["berita", "kegiatan", "instruksi"] },
         "title": { "type": "string", "minLength": 2, "maxLength": 160 },
         "body": { "type": "string", "minLength": 2, "maxLength": 1500 },
-        "targetPlatform": { "type": "string", "enum": ["all", "apps", "pusat"] },
+        "targetPlatform": { "type": "string", "enum": ["all", "apps", "pusat", "agent"] },
         "priority": { "type": "string", "enum": ["normal", "penting", "mendesak"] },
         "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "createdByRole": { "type": "string", "maxLength": 40 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
         "wilayah": { "type": "string", "maxLength": 160 },
         "actionTab": { "type": "string", "maxLength": 60 },
+        "isRead": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "readBy": { "type": "array", "maxLength": 200 },
         "createdAtMs": { "type": "number" }
       },
       "required": ["id", "category", "title", "body", "targetPlatform", "priority", "createdByUid", "createdByName", "createdAtMs"]
