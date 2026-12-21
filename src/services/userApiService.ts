@@ -10,7 +10,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { firestore } from '../lib/firebase';
+import { ensureFirebaseAuthSession, firestore } from '../lib/firebase';
 import { PRESET_ACCOUNTS } from '../data/accountsData';
 import { formatWilayahLabel, getProvinsiByKota } from '../data/wilayahIndonesia';
 import { isAreaMatch, isKorcamRole, isKorwilRole } from '../utils/hierarchyAccess';
@@ -607,7 +607,11 @@ export async function loginUserOnCloud(
     });
 
     if (matchedUser) {
-      return validateMatchedUser(matchedUser);
+      const check = validateMatchedUser(matchedUser);
+      if (check.success) {
+        await ensureFirebaseAuthSession();
+      }
+      return check;
     }
   } catch (err: any) {
     console.warn('[UserApi] Validasi Firestore notice:', err);
@@ -648,6 +652,7 @@ export async function loginUserOnCloud(
       // ignore
     }
 
+    await ensureFirebaseAuthSession();
     return { success: true, user: presetFound };
   }
 

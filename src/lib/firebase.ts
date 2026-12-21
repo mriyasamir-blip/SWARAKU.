@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   connectAuthEmulator,
+  signInAnonymously,
+  type User,
 } from 'firebase/auth';
 import {
   initializeFirestore,
@@ -34,6 +36,46 @@ export const app =
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
+
+let pendingAnonymousAuth: Promise<User | null> | null = null;
+
+/**
+ * Memastikan sesi Firebase Auth aktif sebelum memasang listener atau operasi Firestore
+ * pada akun login manual (tanpa menimpa sesi Google SSO yang sedang dipulihkan).
+ */
+export async function ensureFirebaseAuthSession(): Promise<User | null> {
+  try {
+    if (typeof auth.authStateReady === 'function') {
+      await auth.authStateReady();
+    }
+  } catch {
+    // Abaikan jika authStateReady tidak tersedia pada runtime lama
+  }
+
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+
+  if (!pendingAnonymousAuth) {
+    pendingAnonymousAuth = signInAnonymously(auth)
+      .then((cred) => cred.user)
+      .catch((err: unknown) => {
+        const msg =
+          err && typeof err === 'object' && 'code' in err
+            ? String((err as { code?: unknown }).code || '')
+            : err instanceof Error
+              ? err.message
+              : String(err);
+        console.warn('[Firebase] Anonymous sign-in tidak tersedia:', msg);
+        return null;
+      })
+      .finally(() => {
+        pendingAnonymousAuth = null;
+      });
+  }
+
+  return pendingAnonymousAuth;
+}
 
 // Hanya tampilkan log tingkat error agar warning retry WebChannel sementara tidak memicu alarm palsu
 setLogLevel('error');

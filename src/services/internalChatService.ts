@@ -11,7 +11,7 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, ensureFirebaseAuthSession } from '../lib/firebase';
 import type { UserAccount } from '../types/vore';
 import {
   isAreaMatch,
@@ -57,7 +57,14 @@ export interface InternalChatMessage {
   createdAtMs: number;
 }
 
-export type ChatRoleTier = 'superadmin' | 'admin' | 'korwil' | 'korcam' | 'relawan' | 'other';
+export type ChatRoleTier =
+  | 'superadmin'
+  | 'admin'
+  | 'tim_support'
+  | 'korwil'
+  | 'korcam'
+  | 'relawan'
+  | 'other';
 
 /**
  * Helper tunggal penentu identitas unik user komunikasi tim di ?mode=apps & ?mode=pusat.
@@ -134,6 +141,9 @@ export function getChatRoleTier(role?: string | null): ChatRoleTier {
   ) {
     return 'admin';
   }
+  if (raw === 'timsupport' || raw.includes('timsupport')) {
+    return 'tim_support';
+  }
   if (raw === 'korwil' || raw === 'timsukses' || raw.includes('korwil')) {
     return 'korwil';
   }
@@ -157,6 +167,8 @@ export function getChatRoleLabel(role?: string | null): string {
       if (lower.includes('pusat')) return 'Admin Pusat';
       return 'Admin';
     }
+    case 'tim_support':
+      return 'Tim Support';
     case 'korwil':
       return 'Korwil';
     case 'korcam':
@@ -346,18 +358,39 @@ export function canInitiateInternalChat(
   }
 
   if (vTier === 'korwil') {
-    if (tTier === 'superadmin' || tTier === 'admin') return true;
+    if (tTier === 'superadmin' || tTier === 'admin' || tTier === 'tim_support') return true;
     if (tTier === 'korcam') return isSameKorwilForKorcam(target, viewer);
     return false;
   }
 
+  if (vTier === 'tim_support') {
+    return (
+      tTier === 'superadmin' ||
+      tTier === 'admin' ||
+      tTier === 'tim_support' ||
+      tTier === 'korwil' ||
+      tTier === 'korcam'
+    );
+  }
+
   if (vTier === 'admin') {
-    return tTier === 'superadmin' || tTier === 'admin' || tTier === 'korwil';
+    return (
+      tTier === 'superadmin' ||
+      tTier === 'admin' ||
+      tTier === 'tim_support' ||
+      tTier === 'korwil'
+    );
   }
 
   if (vTier === 'superadmin') {
     if (tTier === 'relawan') return false;
-    return tTier === 'superadmin' || tTier === 'admin' || tTier === 'korwil' || tTier === 'korcam';
+    return (
+      tTier === 'superadmin' ||
+      tTier === 'admin' ||
+      tTier === 'tim_support' ||
+      tTier === 'korwil' ||
+      tTier === 'korcam'
+    );
   }
 
   return false;
@@ -381,6 +414,11 @@ export function canAccessExistingThread(
   const vTier = getChatRoleTier(viewer.role);
   const oTier = getChatRoleTier(thread.participantRoles?.[otherId]);
 
+  // Akun ber-role Tim Support (case-insensitive) selalu diizinkan membaca ruang di mana ID/emailnya tercantum
+  if (vTier === 'tim_support' || oTier === 'tim_support') {
+    return true;
+  }
+
   // Hard block Superadmin / Admin / Korwil <-> Relawan
   if (
     ((vTier === 'superadmin' || vTier === 'admin' || vTier === 'korwil') && oTier === 'relawan') ||
@@ -399,10 +437,11 @@ export function getAllowedContactsForUser(
   const rank: Record<ChatRoleTier, number> = {
     superadmin: 1,
     admin: 2,
-    korwil: 3,
-    korcam: 4,
-    relawan: 5,
-    other: 6,
+    tim_support: 3,
+    korwil: 4,
+    korcam: 5,
+    relawan: 6,
+    other: 7,
   };
 
   return allUsers
@@ -476,6 +515,7 @@ export function subscribeUserInternalChats(
 
   const bucketBySource: Record<string, Map<string, InternalChatThread>> = {
     participants: new Map(),
+    participantsEmail: new Map(),
     participantIds: new Map(),
     participantEmails: new Map(),
   };
@@ -506,9 +546,11 @@ export function subscribeUserInternalChats(
     onUpdate(visible);
   };
 
+  let cancelled = false;
   const unsubs: Unsubscribe[] = [];
+
   const attachListener = (
-    sourceKey: 'participants' | 'participantIds' | 'participantEmails',
+    sourceKey: 'participants' | 'participantsEmail' | 'participantIds' | 'participantEmails',
     field: 'participants' | 'participantIds' | 'participantEmails',
     value: string
   ) => {
@@ -520,6 +562,7 @@ export function subscribeUserInternalChats(
     const unsub = onSnapshot(
       q,
       (snap) => {
+        if (cancelled) return;
         const nextMap = new Map<string, InternalChatThread>();
         snap.forEach((docSnap) => {
           const parsed = normalizeThreadDoc(
@@ -534,6 +577,7 @@ export function subscribeUserInternalChats(
         emitMerged();
       },
       (error) => {
+        if (cancelled) return;
         console.warn(`[KomunikasiTim] Listener (${field}) error:`, error);
         onError?.(error.message || 'Gagal memuat daftar percakapan.');
       }
@@ -541,15 +585,24 @@ export function subscribeUserInternalChats(
     unsubs.push(unsub);
   };
 
-  if (userId) {
-    attachListener('participants', 'participants', userId);
-    attachListener('participantIds', 'participantIds', userId);
-  }
-  if (userEmail) {
-    attachListener('participantEmails', 'participantEmails', userEmail);
-  }
+  void (async () => {
+    await ensureFirebaseAuthSession();
+    if (cancelled) return;
+
+    if (userId) {
+      attachListener('participants', 'participants', userId);
+      attachListener('participantIds', 'participantIds', userId);
+    }
+    if (userEmail) {
+      if (userEmail !== userId) {
+        attachListener('participantsEmail', 'participants', userEmail);
+      }
+      attachListener('participantEmails', 'participantEmails', userEmail);
+    }
+  })();
 
   return () => {
+    cancelled = true;
     unsubs.forEach((u) => u());
   };
 }
@@ -568,36 +621,51 @@ export function subscribeInternalChatMessages(
     return () => {};
   }
 
-  const q = query(
-    collection(db, INTERNAL_CHATS_COLLECTION, chatId, 'messages'),
-    limit(200)
-  );
+  let cancelled = false;
+  let unsub: Unsubscribe | null = null;
 
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: InternalChatMessage[] = [];
-      snap.forEach((docSnap) => {
-        const raw = docSnap.data() as Record<string, unknown>;
-        if (!raw || !raw.text) return;
-        list.push({
-          id: String(raw.id || docSnap.id),
-          chatId: String(raw.chatId || chatId),
-          senderId: String(raw.senderId || ''),
-          senderName: String(raw.senderName || 'Pengguna'),
-          senderRole: raw.senderRole ? String(raw.senderRole) : undefined,
-          text: String(raw.text),
-          createdAtMs: getSafeTimestampMs(raw.createdAt, raw.createdAtMs),
+  void (async () => {
+    await ensureFirebaseAuthSession();
+    if (cancelled) return;
+
+    const q = query(
+      collection(db, INTERNAL_CHATS_COLLECTION, chatId, 'messages'),
+      limit(200)
+    );
+
+    unsub = onSnapshot(
+      q,
+      (snap) => {
+        if (cancelled) return;
+        const list: InternalChatMessage[] = [];
+        snap.forEach((docSnap) => {
+          const raw = docSnap.data() as Record<string, unknown>;
+          if (!raw || !raw.text) return;
+          list.push({
+            id: String(raw.id || docSnap.id),
+            chatId: String(raw.chatId || chatId),
+            senderId: String(raw.senderId || ''),
+            senderName: String(raw.senderName || 'Pengguna'),
+            senderRole: raw.senderRole ? String(raw.senderRole) : undefined,
+            text: String(raw.text),
+            createdAtMs: getSafeTimestampMs(raw.createdAt, raw.createdAtMs),
+          });
         });
-      });
-      list.sort((a, b) => a.createdAtMs - b.createdAtMs);
-      onUpdate(list);
-    },
-    (error) => {
-      console.warn('[KomunikasiTim] Messages listener error:', error);
-      onError?.(error.message || 'Gagal memuat isi percakapan.');
-    }
-  );
+        list.sort((a, b) => a.createdAtMs - b.createdAtMs);
+        onUpdate(list);
+      },
+      (error) => {
+        if (cancelled) return;
+        console.warn('[KomunikasiTim] Messages listener error:', error);
+        onError?.(error.message || 'Gagal memuat isi percakapan.');
+      }
+    );
+  })();
+
+  return () => {
+    cancelled = true;
+    unsub?.();
+  };
 }
 
 export async function markInternalChatRead(
@@ -607,6 +675,7 @@ export async function markInternalChatRead(
 ): Promise<void> {
   if (!chatId || !userId || !currentUnreadCounts[userId]) return;
   try {
+    await ensureFirebaseAuthSession();
     const nextUnread: Record<string, number> = {
       ...currentUnreadCounts,
       [userId]: 0,
@@ -644,6 +713,8 @@ export async function sendInternalChatMessage(params: {
   if (!senderId || !targetId || senderId === targetId) {
     throw new Error('Identitas pengirim atau penerima tidak valid.');
   }
+
+  await ensureFirebaseAuthSession();
 
   // Hard security guard before writing
   const senderTier = getChatRoleTier(sender.role);

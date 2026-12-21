@@ -56,6 +56,8 @@ function roleBadgeClass(tier: ChatRoleTier): string {
       return 'bg-[#0B1E4A] text-amber-200 border-[#0B1E4A]';
     case 'admin':
       return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+    case 'tim_support':
+      return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'korwil':
       return 'bg-sky-50 text-sky-700 border-sky-200';
     case 'korcam':
@@ -105,6 +107,8 @@ function getHierarchyScopeHint(roleTier: ChatRoleTier): string {
       return 'Jalur komunikasi: Korwil wilayah Anda & seluruh Relawan kecamatan Anda.';
     case 'korwil':
       return 'Jalur komunikasi: Admin, Superadmin, dan seluruh Korcam wilayah Anda.';
+    case 'tim_support':
+      return 'Jalur komunikasi: koordinasi langsung dengan seluruh kontak tim Anda.';
     case 'admin':
       return 'Jalur komunikasi: Korwil, sesama Admin, dan Superadmin.';
     case 'superadmin':
@@ -294,16 +298,17 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
     [unifiedContacts, selectedTargetId]
   );
 
-  const selectedChatId = selectedContact?.chatId || '';
+  const selectedThreadId = selectedContact?.thread?.id || '';
 
-  // Subscribe messages directly on the deterministic chatId (real-time even before first thread snapshot arrives)
+  // Subscribe messages ONLY when the parent internal_chats document exists
+  // (avoids Firestore permission-denied when firestore.rules checks exists(internal_chats/{chatId}))
   useEffect(() => {
-    if (!selectedChatId) {
+    if (!selectedThreadId) {
       setMessages([]);
       return;
     }
     const unsub = subscribeInternalChatMessages(
-      selectedChatId,
+      selectedThreadId,
       (list) => {
         setMessages(list);
       },
@@ -312,7 +317,7 @@ export const KomunikasiTim: React.FC<KomunikasiTimProps> = ({
       }
     );
     return () => unsub();
-  }, [selectedChatId]);
+  }, [selectedThreadId]);
 
   // Clear unread count whenever the active thread has unread messages for current user
   const activeThreadUnreadForMe = useMemo(() => {
