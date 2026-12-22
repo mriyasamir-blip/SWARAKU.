@@ -855,6 +855,55 @@ async function bootstrap() {
     app.use(express.static(path.resolve(__dirname, 'public')));
     app.use('/images', express.static(path.resolve(__dirname, 'public', 'images')));
 
+    // Provide a safe no-WebSocket @vite/client module in dev mode (hmr is disabled)
+    // so Vite's injected client script never logs "failed to connect to websocket".
+    app.get('/@vite/client', (_req, res) => {
+      res
+        .status(200)
+        .set({
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-store, must-revalidate',
+        })
+        .end(
+          [
+            'export class ErrorOverlay extends HTMLElement {}',
+            'if (typeof customElements !== "undefined" && !customElements.get("vite-error-overlay")) { customElements.define("vite-error-overlay", ErrorOverlay); }',
+            'export function createHotContext() {',
+            '  return {',
+            '    data: {},',
+            '    accept() {},',
+            '    acceptExports() {},',
+            '    dispose() {},',
+            '    prune() {},',
+            '    decline() {},',
+            '    invalidate() {},',
+            '    on() {},',
+            '    off() {},',
+            '    send() {},',
+            '  };',
+            '}',
+            'export function injectQuery(url) { return url; }',
+            'export function updateStyle(id, content) {',
+            '  if (typeof document === "undefined") return;',
+            '  let style = document.querySelector(`style[data-vite-dev-id="${id}"]`);',
+            '  if (!style) {',
+            '    style = document.createElement("style");',
+            '    style.setAttribute("type", "text/css");',
+            '    style.setAttribute("data-vite-dev-id", id);',
+            '    document.head.appendChild(style);',
+            '  }',
+            '  style.textContent = content;',
+            '}',
+            'export function removeStyle(id) {',
+            '  if (typeof document === "undefined") return;',
+            '  const style = document.querySelector(`style[data-vite-dev-id="${id}"]`);',
+            '  if (style) style.remove();',
+            '}',
+            '',
+          ].join('\n')
+        );
+    });
+
     app.use(vite.middlewares);
     app.use('*', async (req, res, next) => {
       // Skip API routes
