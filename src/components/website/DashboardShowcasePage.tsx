@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { AnimatedNumberCounter } from './AnimatedNumberCounter';
+import { ProductPillSwitcher, type ProductPageKey } from './ProductPillSwitcher';
 
 const PAGE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -289,12 +290,14 @@ interface DashboardShowcasePageProps {
   onBackHome: () => void;
   onViewPackages: () => void;
   onOpenLogin: () => void;
+  onSelectProductPage?: (page: ProductPageKey) => void;
 }
 
 export const DashboardShowcasePage: React.FC<DashboardShowcasePageProps> = ({
   onBackHome,
   onViewPackages,
   onOpenLogin,
+  onSelectProductPage,
 }) => {
   const [activeTab, setActiveTab] = useState<'center' | 'database'>('center');
   const [dbSubTab, setDbSubTab] = useState<'voter' | 'relawan' | 'kelurahan' | 'quickcount'>(
@@ -355,14 +358,22 @@ export const DashboardShowcasePage: React.FC<DashboardShowcasePageProps> = ({
       {/* Top Quick Navigation Bar */}
       <div className="border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-[#071B2C] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Beranda</span>
-          </button>
+          <div className="flex items-center gap-4 flex-wrap">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-[#071B2C] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Kembali ke Beranda</span>
+            </button>
+            {onSelectProductPage && (
+              <>
+                <div className="hidden md:block h-5 w-px bg-slate-200" />
+                <ProductPillSwitcher active="dashboard" onSelect={onSelectProductPage} />
+              </>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">

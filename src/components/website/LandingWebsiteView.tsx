@@ -36,21 +36,20 @@ import {
 import { db } from '../../lib/firebase';
 import { APP_IMAGES } from '../../assets/images';
 import { SwarakuLogo } from '../common/SwarakuLogo';
-import { LandingVoiceMapPreview } from './LandingVoiceMapPreview';
-import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
 import { LandingAmbientBackground } from './LandingAmbientBackground';
 import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
-import { LandingFaqSection } from './LandingFaqSection';
 import {
   InformasiDedicatedPage,
-  InformasiTeaserSection,
   type InformasiDedicatedTab,
   type WebsitePageKey,
 } from './InformasiDedicatedPage';
-import {
-  DashboardShowcasePage,
-  DashboardPreviewBanner,
-} from './DashboardShowcasePage';
+import { DashboardShowcasePage } from './DashboardShowcasePage';
+import { TentangKamiPage } from './TentangKamiPage';
+import { ProdukModulPage } from './ProdukModulPage';
+import { PetaSuaraGisPage } from './PetaSuaraGisPage';
+import { PaketLayananPage } from './PaketLayananPage';
+import { KalkulatorSuaraPage } from './KalkulatorSuaraPage';
+import { FaqDedicatedPage } from './FaqDedicatedPage';
 import { AnimatedNumberCounter } from './AnimatedNumberCounter';
 import { WelcomeDoorOverlay } from './WelcomeDoorOverlay';
 import {
@@ -121,8 +120,21 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
     const raw = (new URLSearchParams(window.location.search).get('page') || '')
       .toLowerCase()
       .trim();
-    if (raw === 'dashboard' || raw === 'berita' || raw === 'artikel' || raw === 'tutorial') {
-      return raw;
+    const validPages: WebsitePageKey[] = [
+      'beranda',
+      'tentang',
+      'produk',
+      'dashboard',
+      'peta-suara',
+      'paket',
+      'kalkulator',
+      'faq',
+      'berita',
+      'artikel',
+      'tutorial',
+    ];
+    if (validPages.includes(raw as WebsitePageKey)) {
+      return raw as WebsitePageKey;
     }
     return 'beranda';
   };
@@ -139,7 +151,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
     if (pageBarTimerRef.current) window.clearTimeout(pageBarTimerRef.current);
     pageBarTimerRef.current = window.setTimeout(() => {
       setPageLoadingBar(false);
-    }, 320);
+    }, 280);
   };
 
   const navigateWebsitePage = (nextPage: WebsitePageKey) => {
@@ -435,7 +447,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             initial={{ scaleX: 0, opacity: 1 }}
             animate={{ scaleX: 1, opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="fixed top-0 left-0 right-0 h-[2px] origin-left z-[100] bg-gradient-to-r from-cyan-400 via-teal-400 to-[#D4AF37] pointer-events-none"
           />
         )}
@@ -484,83 +496,27 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             <nav className="hidden lg:flex items-center gap-6 text-[15px] font-medium text-slate-600">
               <button
                 type="button"
-                onClick={() => {
-                  setOpenDropdownMenu(null);
-                  scrollToSection('beranda');
-                }}
-                className="text-slate-800 hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
+                onClick={() => navigateWebsitePage('beranda')}
+                className={`font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                  websitePage === 'beranda'
+                    ? 'text-cyan-700'
+                    : 'text-slate-700 hover:text-cyan-700'
+                }`}
               >
                 Beranda
               </button>
 
-              {/* Sub Menu 1: Tentang Kami */}
-              <div
-                className="relative"
-                onMouseEnter={() => setOpenDropdownMenu('tentang_kami')}
-                onMouseLeave={() => setOpenDropdownMenu(null)}
+              <button
+                type="button"
+                onClick={() => navigateWebsitePage('tentang')}
+                className={`font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                  websitePage === 'tentang'
+                    ? 'text-cyan-700'
+                    : 'text-slate-700 hover:text-cyan-700'
+                }`}
               >
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenDropdownMenu(
-                      openDropdownMenu === 'tentang_kami' ? null : 'tentang_kami'
-                    )
-                  }
-                  className="flex items-center gap-1.5 text-slate-700 hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
-                >
-                  <span>Tentang Kami</span>
-                  <ChevronDown
-                    className={`w-4 h-4 transition-transform duration-200 ${
-                      openDropdownMenu === 'tentang_kami'
-                        ? 'rotate-180 text-cyan-600'
-                        : 'text-slate-400'
-                    }`}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {openDropdownMenu === 'tentang_kami' && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                      transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                      className="absolute top-full left-0 mt-1 w-60 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          scrollToSection('profil-swaraku');
-                          setOpenDropdownMenu(null);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-800 hover:text-cyan-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                      >
-                        Profil SWARAKU
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          scrollToSection('komparasi');
-                          setOpenDropdownMenu(null);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-cyan-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                      >
-                        Keunggulan Sistem
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          scrollToSection('struktur-komando');
-                          setOpenDropdownMenu(null);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-cyan-700 hover:bg-slate-50 transition-colors cursor-pointer"
-                      >
-                        Struktur Komando
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                Tentang Kami
+              </button>
 
               {/* Sub Menu 2: Produk & Paket */}
               <div
@@ -577,7 +533,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   }
                   aria-expanded={openDropdownMenu === 'tentang_produk'}
                   aria-haspopup="menu"
-                  className="flex items-center gap-1.5 text-slate-700 hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
+                  className={`flex items-center gap-1.5 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                    websitePage === 'produk' ||
+                    websitePage === 'dashboard' ||
+                    websitePage === 'peta-suara' ||
+                    websitePage === 'paket'
+                      ? 'text-cyan-700'
+                      : 'text-slate-700 hover:text-cyan-700'
+                  }`}
                 >
                   <span>Produk &amp; Paket</span>
                   <ChevronDown
@@ -596,32 +559,14 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
                       transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                      className="absolute top-full left-0 mt-1 w-76 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 z-50"
+                      className="absolute top-full left-0 mt-1 w-80 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 z-50"
                     >
                       <button
                         type="button"
-                        onClick={() => navigateWebsitePage('dashboard')}
-                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
-                      >
-                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
-                          <BarChart3 className="w-4 h-4 text-cyan-700" />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-cyan-700">
-                            Dashboard
-                          </span>
-                          <span className="block text-[11px] text-slate-500 leading-snug">
-                            Simulasi Dashboard Center &amp; Database Voter
-                          </span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenDropdownMenu(null);
-                          scrollToSection('fitur');
-                        }}
-                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
+                        onClick={() => navigateWebsitePage('produk')}
+                        className={`w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group ${
+                          websitePage === 'produk' ? 'bg-sky-50/80' : ''
+                        }`}
                       >
                         <span className="mt-0.5 w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
                           <Layers className="w-4 h-4 text-sky-700" />
@@ -637,11 +582,48 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setOpenDropdownMenu(null);
-                          scrollToSection('paket');
-                        }}
-                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
+                        onClick={() => navigateWebsitePage('dashboard')}
+                        className={`w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group ${
+                          websitePage === 'dashboard' ? 'bg-cyan-50/80' : ''
+                        }`}
+                      >
+                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
+                          <BarChart3 className="w-4 h-4 text-cyan-700" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-cyan-700">
+                            Dashboard
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-snug">
+                            Simulasi Dashboard Center &amp; Database Voter
+                          </span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateWebsitePage('peta-suara')}
+                        className={`w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group ${
+                          websitePage === 'peta-suara' ? 'bg-emerald-50/80' : ''
+                        }`}
+                      >
+                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+                          <MapPin className="w-4 h-4 text-emerald-700" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-emerald-700">
+                            Peta Kantong Suara (GIS)
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-snug">
+                            Pemetaan Zona Hijau, Kuning &amp; Merah
+                          </span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateWebsitePage('paket')}
+                        className={`w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group ${
+                          websitePage === 'paket' ? 'bg-amber-50/70' : ''
+                        }`}
                       >
                         <span className="mt-0.5 w-8 h-8 rounded-lg bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
                           <PackageCheck className="w-4 h-4 text-teal-700" />
@@ -662,11 +644,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  setOpenDropdownMenu(null);
-                  scrollToSection('kalkulator');
-                }}
-                className="hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
+                onClick={() => navigateWebsitePage('kalkulator')}
+                className={`font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                  websitePage === 'kalkulator'
+                    ? 'text-cyan-700'
+                    : 'text-slate-700 hover:text-cyan-700'
+                }`}
               >
                 Kalkulator Suara
               </button>
@@ -686,7 +669,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   }
                   aria-expanded={openDropdownMenu === 'informasi'}
                   aria-haspopup="menu"
-                  className="flex items-center gap-1.5 text-slate-700 hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
+                  className={`flex items-center gap-1.5 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                    websitePage === 'berita' ||
+                    websitePage === 'artikel' ||
+                    websitePage === 'tutorial'
+                      ? 'text-cyan-700'
+                      : 'text-slate-700 hover:text-cyan-700'
+                  }`}
                 >
                   <span>Informasi</span>
                   <ChevronDown
@@ -765,11 +754,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => {
-                  setOpenDropdownMenu(null);
-                  scrollToSection('faq');
-                }}
-                className="hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
+                onClick={() => navigateWebsitePage('faq')}
+                className={`font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap ${
+                  websitePage === 'faq'
+                    ? 'text-cyan-700'
+                    : 'text-slate-700 hover:text-cyan-700'
+                }`}
               >
                 FAQ
               </button>
@@ -859,33 +849,25 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               >
                 <button
                   type="button"
-                  onClick={() => {
-                    scrollToSection('beranda');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-bold text-cyan-900 bg-cyan-50/60 rounded-xl transition-colors"
+                  onClick={() => navigateWebsitePage('beranda')}
+                  className={`w-full text-left py-2.5 px-3.5 text-base font-bold rounded-xl transition-colors ${
+                    websitePage === 'beranda'
+                      ? 'text-cyan-900 bg-cyan-50/80'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   Beranda
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    scrollToSection('profil-swaraku');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
+                  onClick={() => navigateWebsitePage('tentang')}
+                  className={`w-full text-left py-2.5 px-3.5 text-base font-semibold rounded-xl transition-colors ${
+                    websitePage === 'tentang'
+                      ? 'text-cyan-900 bg-cyan-50/80'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
-                  Apa itu SWARAKU?
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollToSection('komparasi');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                >
-                  Keunggulan Sistem
+                  Tentang Kami
                 </button>
                 <div className="pt-1 pb-1 px-2 border-y border-slate-100 space-y-0.5">
                   <p className="px-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -893,30 +875,48 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   </p>
                   <button
                     type="button"
-                    onClick={() => navigateWebsitePage('dashboard')}
-                    className="w-full text-left py-2 px-2.5 text-sm font-semibold text-cyan-800 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
-                  >
-                    <BarChart3 className="w-4 h-4 text-cyan-700 shrink-0" />
-                    <span>Dashboard</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      scrollToSection('fitur');
-                      setMobileMenuOpen(false);
-                    }}
-                    className="w-full text-left py-2 px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
+                    onClick={() => navigateWebsitePage('produk')}
+                    className={`w-full text-left py-2 px-2.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2.5 ${
+                      websitePage === 'produk'
+                        ? 'text-cyan-900 bg-sky-50 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
                     <Layers className="w-4 h-4 text-sky-700 shrink-0" />
                     <span>Produk &amp; Modul</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      scrollToSection('paket');
-                      setMobileMenuOpen(false);
-                    }}
-                    className="w-full text-left py-2 px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
+                    onClick={() => navigateWebsitePage('dashboard')}
+                    className={`w-full text-left py-2 px-2.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2.5 ${
+                      websitePage === 'dashboard'
+                        ? 'text-cyan-900 bg-cyan-50 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <BarChart3 className="w-4 h-4 text-cyan-700 shrink-0" />
+                    <span>Dashboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateWebsitePage('peta-suara')}
+                    className={`w-full text-left py-2 px-2.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2.5 ${
+                      websitePage === 'peta-suara'
+                        ? 'text-emerald-900 bg-emerald-50 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span>Peta Kantong Suara (GIS)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateWebsitePage('paket')}
+                    className={`w-full text-left py-2 px-2.5 text-sm font-medium rounded-lg transition-colors flex items-center gap-2.5 ${
+                      websitePage === 'paket'
+                        ? 'text-cyan-900 bg-amber-50/70 font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
                     <PackageCheck className="w-4 h-4 text-teal-700 shrink-0" />
                     <span>Paket Layanan</span>
@@ -924,21 +924,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    scrollToSection('struktur-komando');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                >
-                  Struktur Komando
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollToSection('kalkulator');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
+                  onClick={() => navigateWebsitePage('kalkulator')}
+                  className={`w-full text-left py-2.5 px-3.5 text-base font-medium rounded-xl transition-colors ${
+                    websitePage === 'kalkulator'
+                      ? 'text-cyan-900 bg-cyan-50/80 font-semibold'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   Kalkulator Suara
                 </button>
@@ -973,11 +964,12 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    scrollToSection('faq');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
+                  onClick={() => navigateWebsitePage('faq')}
+                  className={`w-full text-left py-2.5 px-3.5 text-base font-medium rounded-xl transition-colors ${
+                    websitePage === 'faq'
+                      ? 'text-cyan-900 bg-cyan-50/80 font-semibold'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   FAQ
                 </button>
@@ -1026,10 +1018,69 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </AnimatePresence>
         </header>
 
-        {websitePage === 'dashboard' ? (
+        {websitePage === 'tentang' ? (
+          <TentangKamiPage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onExploreProduk={() => navigateWebsitePage('produk')}
+            onViewPackages={() => navigateWebsitePage('paket')}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'produk' ? (
+          <ProdukModulPage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onSelectProductPage={(p) => navigateWebsitePage(p)}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'dashboard' ? (
           <DashboardShowcasePage
             onBackHome={() => navigateWebsitePage('beranda')}
-            onViewPackages={() => scrollToSection('paket')}
+            onViewPackages={() => navigateWebsitePage('paket')}
+            onSelectProductPage={(p) => navigateWebsitePage(p)}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'peta-suara' ? (
+          <PetaSuaraGisPage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onSelectProductPage={(p) => navigateWebsitePage(p)}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'paket' ? (
+          <PaketLayananPage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onSelectProductPage={(p) => navigateWebsitePage(p)}
+            onSelectKalkulator={() => navigateWebsitePage('kalkulator')}
+            onConsultPackage={(pkgName) => {
+              setFormData((prev) => ({ ...prev, kontestasi: pkgName }));
+              scrollToSection('inquire');
+            }}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'kalkulator' ? (
+          <KalkulatorSuaraPage
+            calcLevel={calcLevel}
+            calcDptTotal={calcDptTotal}
+            calcTargetKursi={calcTargetKursi}
+            calcSafetyMargin={calcSafetyMargin}
+            onChangeLevel={handleCalcLevelChange}
+            onChangeDptTotal={setCalcDptTotal}
+            onChangeTargetKursi={setCalcTargetKursi}
+            onChangeSafetyMargin={setCalcSafetyMargin}
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onViewPackages={() => navigateWebsitePage('paket')}
+            onConsultSimulation={({ kontestasi, estimasiDpt }) => {
+              setFormData((prev) => ({
+                ...prev,
+                kontestasi,
+                estimasiDpt,
+              }));
+              scrollToSection('inquire');
+            }}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage === 'faq' ? (
+          <FaqDedicatedPage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onOpenConsultation={() => scrollToSection('inquire')}
             onOpenLogin={() => setLoginModalOpen(true)}
           />
         ) : websitePage !== 'beranda' ? (
@@ -1168,940 +1219,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
-        {/* Profil SWARAKU: Apa itu SWARAKU? */}
+        {/* JELAJAHI EKOSISTEM SWARAKU — 1-Klik ke Seluruh Halaman Khusus SPA */}
         <section
-          id="profil-swaraku"
-          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#EDF4FF]/28 to-[#F8FAFC]/40 border-b border-sky-100/60"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            {/* Section Header */}
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              durationMs={700}
-              className="text-center max-w-3xl mx-auto space-y-4"
-            >
-              <NusantaraSectionBadge>Profil Platform</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                Apa itu SWARAKU?
-              </h2>
-              <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                SWARAKU adalah platform digital terpadu yang dirancang khusus untuk mengoptimalkan
-                kinerja tim pemenangan. Seluruh basis data pemilih, koordinasi relawan, hingga
-                pengawalan suara di TPS terintegrasi rapi dalam satu sistem—menjadikan setiap
-                langkah di lapangan lebih terarah dan terukur.
-              </p>
-
-              {/* Interactive Profile Tabs */}
-              <div className="pt-3 inline-flex flex-wrap justify-center gap-1.5 p-1.5 bg-slate-100 rounded-xl border border-slate-200/80">
-                <button
-                  type="button"
-                  onClick={() => setActiveProfileTab('definisi')}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                    activeProfileTab === 'definisi'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  1. Pengenalan Sistem
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveProfileTab('pilar')}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                    activeProfileTab === 'pilar'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  2. 4 Pilar Keunggulan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveProfileTab('alur')}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
-                    activeProfileTab === 'alur'
-                      ? 'bg-white text-teal-800 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  3. Alur Kerja Lapangan
-                </button>
-              </div>
-            </ScrollRevealBidirectional>
-
-            {/* Main Profile Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              {/* Left: Clean Brand Summary Card */}
-              <ScrollRevealBidirectional
-                variant="slide-left"
-                durationMs={720}
-                className="lg:col-span-5 flex flex-col items-center"
-              >
-                <div className="w-full max-w-md bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-5 text-center">
-                  <div className="flex justify-center">
-                    <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 inline-flex items-center justify-center">
-                      <SwarakuLogo variant="full" size={88} showSubtitle={true} />
-                    </div>
-                  </div>
-
-                  {/* Minimalist Contestation Line */}
-                  <div className="flex flex-wrap justify-center items-center gap-x-2.5 gap-y-1 text-sm font-semibold text-slate-600 pt-1">
-                    <span>DPR RI</span>
-                    <span className="text-slate-300" aria-hidden="true">
-                      /
-                    </span>
-                    <span>DPRD Provinsi</span>
-                    <span className="text-slate-300" aria-hidden="true">
-                      /
-                    </span>
-                    <span>DPRD Kab/Kota</span>
-                    <span className="text-slate-300" aria-hidden="true">
-                      /
-                    </span>
-                    <span>Pilkada</span>
-                  </div>
-
-                  {/* Mini Stats */}
-                  <div className="w-full grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-left">
-                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                      <div className="text-xs text-slate-500 font-medium">Validasi Data KPU</div>
-                      <div className="text-base font-extrabold text-slate-900 font-mono mt-0.5">
-                        100% Real DPT
-                      </div>
-                      <div className="text-xs text-emerald-700 font-semibold mt-0.5">
-                        Tanpa data ganda
-                      </div>
-                    </div>
-                    <div className="p-3.5 bg-cyan-50/60 rounded-xl border border-cyan-100">
-                      <div className="text-xs text-cyan-800 font-medium">Pengawalan Suara</div>
-                      <div className="text-base font-extrabold text-cyan-950 font-mono mt-0.5">
-                        C1 &amp; D1 Plano
-                      </div>
-                      <div className="text-xs text-cyan-700 font-semibold mt-0.5">
-                        Bukti foto dari TPS
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-center gap-2 text-sm text-slate-500 pt-1">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Enkripsi 256-Bit &middot; Database terpisah tiap kandidat</span>
-                  </div>
-                </div>
-              </ScrollRevealBidirectional>
-
-              {/* Right: Detailed Narrative according to active tab */}
-              <ScrollRevealBidirectional
-                variant="slide-right"
-                delayMs={80}
-                durationMs={720}
-                className="lg:col-span-7 space-y-5"
-              >
-                <AnimatePresence mode="wait">
-                  {/* TAB 1: Definisi & Pengenalan */}
-                  {activeProfileTab === 'definisi' && (
-                    <motion.div
-                      key="tab-definisi"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.25, ease: EASE_SMOOTH }}
-                      className="space-y-4"
-                    >
-                      <div className="p-6 sm:p-7 bg-white rounded-2xl border border-slate-200 space-y-3.5">
-                        <div className="flex items-center gap-3 text-slate-900">
-                          <Building2 className="w-6 h-6 text-teal-700 shrink-0" />
-                          <h3 className="text-xl font-extrabold tracking-tight">
-                            Satu Kendali dari Pendataan Warga hingga Rekap TPS
-                          </h3>
-                        </div>
-                        <p className="text-base text-slate-600 leading-relaxed">
-                          Tim pemenangan sering terkendala oleh catatan relawan yang tidak sinkron,
-                          duplikasi data KTP, hingga lambatnya laporan hasil pencoblosan dari TPS.
-                        </p>
-                        <p className="text-base text-slate-600 leading-relaxed">
-                          SWARAKU menyatukan seluruh alur kerja tersebut agar kandidat dan
-                          koordinator tim langsung melihat kondisi nyata di setiap kecamatan, desa,
-                          sampai bilik TPS.
-                        </p>
-                      </div>
-
-                      {/* 3 Core Highlights */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <motion.div
-                          whileHover={{ y: -3 }}
-                          transition={{ duration: 0.18 }}
-                          className="p-5 bg-white rounded-xl border border-slate-200 space-y-2"
-                        >
-                          <div className="w-10 h-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center mb-1">
-                            <Camera className="w-5 h-5" />
-                          </div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Scan e-KTP Otomatis
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed">
-                            Relawan cukup memotret e-KTP warga; nama, NIK, dan alamat langsung
-                            terisi otomatis dalam 2 detik tanpa perlu mengetik ulang.
-                          </p>
-                        </motion.div>
-
-                        <motion.div
-                          whileHover={{ y: -3 }}
-                          transition={{ duration: 0.18 }}
-                          className="p-5 bg-white rounded-xl border border-slate-200 space-y-2"
-                        >
-                          <div className="w-10 h-10 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center mb-1">
-                            <Send className="w-5 h-5" />
-                          </div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            WhatsApp Blast Terarah
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed">
-                            Kirim pesan sapaan personal dengan nama dan nomor TPS warga, sekaligus
-                            arahan cepat ke seluruh saksi.
-                          </p>
-                        </motion.div>
-
-                        <motion.div
-                          whileHover={{ y: -3 }}
-                          transition={{ duration: 0.18 }}
-                          className="p-5 bg-white rounded-xl border border-slate-200 space-y-2"
-                        >
-                          <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center mb-1">
-                            <BarChart3 className="w-5 h-5" />
-                          </div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Real Count C1 &amp; D1
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed">
-                            Foto lembar C1 Plano diunggah langsung dari TPS dan langsung terhitung
-                            rapi di layar Pusat Komando.
-                          </p>
-                        </motion.div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {/* TAB 2: 4 Pilar Keunggulan Sistem */}
-                  {activeProfileTab === 'pilar' && (
-                    <motion.div
-                      key="tab-pilar"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.25, ease: EASE_SMOOTH }}
-                      className="space-y-3.5"
-                    >
-                      <div className="p-5 bg-white rounded-xl border border-slate-200 flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                          01
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Data Pemilih Bersih Tanpa Ganda
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed mt-1">
-                            Setiap NIK langsung dicocokkan dengan DPT KPU resmi. Sistem otomatis
-                            menolak entri ganda dan data fiktif agar target kerja relawan
-                            benar-benar valid.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-5 bg-white rounded-xl border border-slate-200 flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                          02
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Pemetaan Isu &amp; Kekuatan Wilayah
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed mt-1">
-                            Rekap aspirasi warga dan peta dukungan per desa membantu tim menyusun
-                            agenda kunjungan serta pesan kampanye yang sesuai kebutuhan tiap
-                            kecamatan.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-5 bg-white rounded-xl border border-slate-200 flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                          03
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Pembagian Peran Tim yang Rapi
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed mt-1">
-                            Hak akses dipisah tegas antara Admin/Caleg, Korwil, Korcam, hingga
-                            Relawan dan Saksi TPS sehingga tiap orang fokus pada wilayah tugasnya
-                            masing-masing.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="p-5 bg-white rounded-xl border border-slate-200 flex items-start gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                          04
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-base">
-                            Arsip Bukti C1 &amp; D1 Siap Audit
-                          </h4>
-                          <p className="text-sm text-slate-600 leading-relaxed mt-1">
-                            Seluruh foto C1 Plano dan Form D1 tersimpan rapi di server cadangan
-                            sebagai pegangan tim saksi saat rekapitulasi PPK tingkat kecamatan
-                            maupun pleno.
-                          </p>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {/* TAB 3: Alur Kerja Lapangan */}
-                  {activeProfileTab === 'alur' && (
-                    <motion.div
-                      key="tab-alur"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.25, ease: EASE_SMOOTH }}
-                      className="p-6 bg-white rounded-2xl border border-slate-200 space-y-4"
-                    >
-                      <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                        <Activity className="w-5 h-5 text-teal-600" />
-                        <h3 className="text-lg font-extrabold text-slate-900">
-                          4 Tahap Kerja Tim Bersama SWARAKU
-                        </h3>
-                      </div>
-
-                      <div className="space-y-3.5 text-sm">
-                        <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-xl">
-                          <span className="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                            1
-                          </span>
-                          <div>
-                            <strong className="text-slate-900 block text-base">
-                              Tahap 1: Penyiapan Wilayah &amp; Struktur Tim
-                            </strong>
-                            <p className="text-slate-600 mt-0.5 leading-relaxed">
-                              Pengaturan Dapil, muat data DPT KPU resmi, serta aktivasi akun Admin,
-                              Korwil, dan Korcam.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-xl">
-                          <span className="w-7 h-7 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                            2
-                          </span>
-                          <div>
-                            <strong className="text-slate-900 block text-base">
-                              Tahap 2: Pendataan Warga &amp; Scan e-KTP
-                            </strong>
-                            <p className="text-slate-600 mt-0.5 leading-relaxed">
-                              Relawan turun lapangan menggunakan HP, scan e-KTP otomatis, dan
-                              langsung mencocokkan lokasi TPS warga.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-xl">
-                          <span className="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                            3
-                          </span>
-                          <div>
-                            <strong className="text-slate-900 block text-base">
-                              Tahap 3: Penguatan Basis &amp; WhatsApp Blast
-                            </strong>
-                            <p className="text-slate-600 mt-0.5 leading-relaxed">
-                              Kirim pengingat jadwal pencoblosan, info nomor TPS, dan koordinasi
-                              serentak kepada seluruh relawan serta saksi.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-xl">
-                          <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                            4
-                          </span>
-                          <div>
-                            <strong className="text-slate-900 block text-base">
-                              Tahap 4: Hari-H Pencoblosan &amp; Rekap C1 Plano
-                            </strong>
-                            <p className="text-slate-600 mt-0.5 leading-relaxed">
-                              Saksi memotret lembar C1 Plano dan Form D1 selesai penghitungan, angka
-                              langsung masuk ke layar Pusat Komando secara real-time.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Action Row */}
-                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setLoginModalOpen(true)}
-                    className="px-7 py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <LogIn className="w-4 h-4" />
-                    <span>Login Sistem</span>
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => scrollToSection('inquire')}
-                    className="px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
-                  >
-                    <MessageSquare className="w-4 h-4 text-teal-700" />
-                    <span>Jadwalkan Demo</span>
-                  </motion.button>
-                </div>
-              </ScrollRevealBidirectional>
-            </div>
-          </div>
-        </section>
-
-        <NusantaraSectionDivider />
-
-        {/* 2A. KOMPARASI STRATEGIS */}
-        <section id="komparasi" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#F8FAFC]/40 via-[#EDF4FF]/28 to-white/35">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              durationMs={700}
-              className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
-            >
-              <NusantaraSectionBadge>Komparasi Strategis</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                Mengapa Tim Pemenangan Beralih ke SWARAKU?
-              </h2>
-              <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Mencegah data ganda, laporan fiktif di lapangan, dan rekap suara yang terlambat
-                lewat satu sistem terpusat.
-              </p>
-            </ScrollRevealBidirectional>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {/* Metode Konvensional */}
-              <ScrollRevealBidirectional
-                variant="slide-left"
-                durationMs={720}
-                className="h-full"
-              >
-              <div className="relative overflow-hidden h-full bg-white p-7 sm:p-8 rounded-2xl border border-rose-200/80 shadow-xs space-y-6">
-                <NusantaraCardAccent
-                  variant="kawung"
-                  accentClass="bg-gradient-to-r from-rose-500/80 via-rose-400/70 to-[#C89B3C]/70"
-                />
-                <div className="flex items-center gap-3.5 pb-4 border-b border-rose-100">
-                  <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-lg">
-                    &times;
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-xl">Cara Kerja Manual</h3>
-                    <p className="text-sm text-rose-700">
-                      Data tercecer, rawan selisih &amp; sulit dikontrol
-                    </p>
-                  </div>
-                </div>
-
-                <ul className="space-y-4 text-sm sm:text-base text-slate-600 leading-relaxed">
-                  <li className="flex items-start gap-3">
-                    <span className="text-rose-500 font-bold text-lg leading-none shrink-0 mt-0.5">
-                      &times;
-                    </span>
-                    <span>
-                      <strong className="text-slate-900">Data pemilih di Excel terpisah:</strong>{' '}
-                      NIK sering ganda dan banyak warga belum dicek keterdaftarannya di DPT KPU.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-rose-500 font-bold text-lg leading-none shrink-0 mt-0.5">
-                      &times;
-                    </span>
-                    <span>
-                      <strong className="text-slate-900">Pergerakan relawan sulit dipantau:</strong>{' '}
-                      Laporan kunjungan lapangan tidak dilengkapi bukti titik koordinat GPS nyata.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-rose-500 font-bold text-lg leading-none shrink-0 mt-0.5">
-                      &times;
-                    </span>
-                    <span>
-                      <strong className="text-slate-900">
-                        Kirim pesan WA manual rawan diblokir:
-                      </strong>{' '}
-                      Kirim satu per satu memakan waktu lama dan nomor cepat terkena blokir
-                      WhatsApp.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="text-rose-500 font-bold text-lg leading-none shrink-0 mt-0.5">
-                      &times;
-                    </span>
-                    <span>
-                      <strong className="text-slate-900">Rekap C1 terlambat berhari-hari:</strong>{' '}
-                      Foto C1 menumpuk di grup chat dan selisih suara tingkat kecamatan terlambat
-                      diketahui.
-                    </span>
-                  </li>
-                </ul>
-              </div>
-              </ScrollRevealBidirectional>
-
-              {/* Solusi SWARAKU */}
-              <ScrollRevealBidirectional
-                variant="slide-right"
-                delayMs={80}
-                durationMs={720}
-                className="h-full"
-              >
-              <div className="relative overflow-hidden h-full bg-white p-7 sm:p-8 rounded-2xl border-2 border-cyan-600 shadow-sm space-y-6">
-                <NusantaraCardAccent variant="sulur" />
-                <div className="flex items-center justify-between gap-3 pb-4 border-b border-cyan-100">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-800 flex items-center justify-center font-bold text-lg">
-                      ✓
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-xl">Sistem Kerja SWARAKU</h3>
-                      <p className="text-sm text-cyan-700">
-                        Tervalidasi, real-time, terpantau GPS &amp; aman
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs sm:text-sm font-bold text-teal-700 whitespace-nowrap">
-                    Direkomendasikan
-                  </span>
-                </div>
-
-                <ul className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-slate-900">
-                        Validasi DPT &amp; Scan e-KTP Otomatis:
-                      </strong>{' '}
-                      NIK dicek instan dan langsung dipetakan ke nomor TPS resmi KPU di kelurahan
-                      terkait.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-slate-900">
-                        Pantauan GPS Relawan &amp; Saksi TPS:
-                      </strong>{' '}
-                      Kehadiran saksi dan aktivitas pendataan lapangan tercatat lengkap dengan
-                      lokasi GPS nyata.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-slate-900">WhatsApp Blast Multi-Session:</strong>{' '}
-                      Personalisasi sapaan pemilih berdasarkan nama dan lokasi TPS dengan
-                      pengaturan jeda kirim tanpa risiko terblokir.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>
-                      <strong className="text-slate-900">Real Count C1 Plano Langsung:</strong>{' '}
-                      Foto formulir C1 diunggah segera setelah penghitungan di TPS, tabulasi suara
-                      langsung terbaca dalam hitungan menit.
-                    </span>
-                  </li>
-                </ul>
-              </div>
-              </ScrollRevealBidirectional>
-            </div>
-          </div>
-        </section>
-
-        <NusantaraSectionDivider />
-
-        {/* 2B. 7 MODUL UTAMA (+ PREVIEW VISUAL & GOOGLE MAPS PETA SUARA) */}
-        <section
-          id="fitur"
-          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F8FBFF]/40 to-[#F8FBFF]/80 border-t border-sky-100/60"
-        >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              durationMs={700}
-              className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
-            >
-              <NusantaraSectionBadge>Fitur Unggulan</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                7 Modul Utama Pemenangan Terpadu SWARAKU
-              </h2>
-              <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Dirancang sesuai ritme kerja lapangan tim sukses untuk kontestasi legislatif maupun
-                Pilkada di seluruh Indonesia.
-              </p>
-            </ScrollRevealBidirectional>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  icon: <Database className="w-6 h-6" />,
-                  iconBg: 'bg-cyan-100 text-cyan-800',
-                  title: '01. Database DPT & Auto Cek NIK',
-                  desc: 'Sinkronisasi data DPT KPU per Dapil. Periksa keabsahan NIK 16 digit, nomor TPS, dan status keterdaftaran pemilih dalam hitungan detik.',
-                  footer: 'Filter usia, gender, dan TPS',
-                  footerColor: 'text-cyan-700',
-                },
-                {
-                  icon: <UserCheck className="w-6 h-6" />,
-                  iconBg: 'bg-teal-100 text-teal-800',
-                  title: '02. Scan e-KTP Otomatis',
-                  desc: 'Relawan cukup memotret e-KTP warga; nama, NIK, dan alamat langsung terisi otomatis dalam 2 detik tanpa perlu mengetik ulang.',
-                  footer: 'Baca otomatis + titik GPS lapangan',
-                  footerColor: 'text-teal-700',
-                },
-                {
-                  icon: <Send className="w-6 h-6" />,
-                  iconBg: 'bg-emerald-100 text-emerald-800',
-                  title: '03. WhatsApp Blast Multi-Device',
-                  desc: 'Kirim pesan ajakan mencoblos, info nomor TPS, dan program kerja secara personal: “Halo Bpk. Budi, jangan lupa ke TPS 047 Sukamaju...”',
-                  footer: 'Jeda kirim aman & jadwal otomatis',
-                  footerColor: 'text-emerald-700',
-                },
-                {
-                  icon: <FileCheck2 className="w-6 h-6" />,
-                  iconBg: 'bg-indigo-100 text-indigo-800',
-                  title: '04. Real Count C1 Plano & D1 Kecamatan',
-                  desc: 'Foto formulir C1 Plano dari saksi TPS langsung diverifikasi tim pusat. Suara sah, tidak sah, dan perolehan kandidat terhitung transparan.',
-                  footer: 'Arsip bukti foto asli dari TPS',
-                  footerColor: 'text-indigo-700',
-                },
-                {
-                  icon: <MapPin className="w-6 h-6" />,
-                  iconBg: 'bg-amber-100 text-amber-800',
-                  title: '05. Peta Geospasial Suara (GIS)',
-                  desc: 'Pantau kekuatan suara per desa/kelurahan: Zona Hijau (Basis Kuat), Zona Kuning (Perlu Penguatan), dan Zona Merah (Prioritas Penetrasi).',
-                  footer: 'Fokuskan tenaga tim di titik prioritas',
-                  footerColor: 'text-amber-700',
-                },
-                {
-                  icon: <Smartphone className="w-6 h-6" />,
-                  iconBg: 'bg-rose-100 text-rose-800',
-                  title: '06. Aplikasi Pemilih & Relawan',
-                  desc: 'Ringan dibuka di HP Android maupun iPhone tanpa memakan memori besar. Dilengkapi catatan tugas relawan, serap aspirasi warga, dan cek nomor TPS.',
-                  footer: 'Tetap jalan saat sinyal lemah',
-                  footerColor: 'text-rose-700',
-                },
-              ].map((modul, idx) => (
-                <ScrollRevealBidirectional
-                  key={modul.title}
-                  variant="card-scale"
-                  delayMs={idx * 80}
-                  durationMs={680}
-                  className="h-full"
-                >
-                <motion.div
-                  whileHover={{ y: -6 }}
-                  className="group relative overflow-hidden h-full p-7 bg-white rounded-2xl border border-slate-200/90 space-y-3.5 shadow-2xs hover:border-cyan-300 hover:shadow-md transition-all"
-                >
-                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
-                  <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${modul.iconBg}`}
-                  >
-                    {modul.icon}
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900">{modul.title}</h3>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                    {modul.desc}
-                  </p>
-                  <div
-                    className={`pt-1 text-sm font-semibold flex items-center gap-1 ${modul.footerColor}`}
-                  >
-                    <span>{modul.footer}</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </div>
-                </motion.div>
-                </ScrollRevealBidirectional>
-              ))}
-            </div>
-
-            {/* Modul 07 - Full Width Callout */}
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              delayMs={80}
-              durationMs={700}
-              className="mt-8 p-8 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-sm"
-            >
-              <div className="space-y-2.5">
-                <div className="text-sm text-cyan-400 font-bold tracking-wide">
-                  07. Pusat Komando Pimpinan
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-bold">
-                  Dashboard Strategis Khusus Caleg &amp; Kepala Tim Sukses
-                </h3>
-                <p className="text-base text-slate-300 max-w-2xl leading-relaxed">
-                  Pantau pergerakan dukungan harian, evaluasi kinerja tim per kecamatan, cek
-                  distribusi logistik dan kegiatan lapangan, serta unduh laporan berkala ke format
-                  Excel atau PDF.
-                </p>
-              </div>
-              <div className="shrink-0">
-                <span className="text-sm bg-cyan-900/60 text-cyan-200 font-semibold px-4 py-2.5 rounded-xl border border-cyan-700/50 inline-block whitespace-nowrap">
-                  Akses Khusus Caleg &amp; Kepala Timses
-                </span>
-              </div>
-            </ScrollRevealBidirectional>
-
-            {/* Preview Visual Tampilan Aplikasi (Login Mockup + Google Maps Peta Suara Preview) */}
-            <ScrollRevealBidirectional
-              variant="zoom-fade"
-              durationMs={740}
-              className="mt-14 pt-14 border-t border-slate-200 space-y-6"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-teal-700 tracking-wide">
-                    Pratinjau Antarmuka Kerja
-                  </p>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    Gambaran Tampilan Aplikasi
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLoginModalOpen(true)}
-                  className="text-sm sm:text-base font-bold text-teal-700 hover:text-teal-900 inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                >
-                  <LogIn className="w-4 h-4" />
-                  <span>Login Sistem</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                {/* Mini UI Mockup 1: Tampilan Login Aplikasi */}
-                <div className="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5">
-                  <div className="space-y-1.5">
-                    <h4 className="text-lg font-bold text-slate-900">Tampilan Login Aplikasi</h4>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      Halaman kerja relawan, saksi TPS, dan pusat komando hanya terbuka setelah
-                      pengguna login dengan akun aktif.
-                    </p>
-                  </div>
-
-                  {/* Stylized Phone Frame - Login UI */}
-                  <div className="mx-auto w-full max-w-[320px] bg-slate-900 rounded-[28px] p-3 shadow-md">
-                    <div className="bg-white rounded-[22px] overflow-hidden border border-slate-200">
-                      {/* Phone Top Bar */}
-                      <div className="bg-teal-700 text-white px-4 py-3 flex items-center justify-between text-xs font-bold">
-                        <span>Swaraku.online</span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-100">
-                          <Lock className="w-3.5 h-3.5" /> Akses Aman
-                        </span>
-                      </div>
-
-                      <div className="p-4 space-y-3">
-                        {/* Login Header */}
-                        <div className="text-center space-y-0.5">
-                          <div className="text-sm font-extrabold text-slate-900 tracking-tight">
-                            Masuk ke SWARAKU
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            Pilih jalur akses sesuai peran tim Anda
-                          </div>
-                        </div>
-
-                        {/* Role Tabs */}
-                        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg text-xs font-bold">
-                          <div className="bg-white text-teal-700 py-1.5 rounded-md text-center shadow-2xs border border-slate-200/80">
-                            Tim Support
-                          </div>
-                          <div className="text-slate-500 py-1.5 rounded-md text-center">
-                            Relawan
-                          </div>
-                        </div>
-
-                        {/* Google Sign In Mock */}
-                        <div className="w-full py-2 px-3 rounded-lg border border-slate-200 bg-white flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
-                          <span className="w-4 h-4 rounded-full bg-teal-50 text-teal-700 font-black flex items-center justify-center text-[10px] border border-teal-200">
-                            G
-                          </span>
-                          <span>Masuk dengan Akun Google</span>
-                        </div>
-
-                        {/* Email & Password Fields Mock */}
-                        <div className="space-y-2">
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 font-mono truncate">
-                            korcam@swaraku.online
-                          </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 tracking-widest">
-                            ••••••••••
-                          </div>
-                        </div>
-
-                        {/* Login Submit Button Mock */}
-                        <div className="w-full py-2.5 rounded-lg bg-gradient-to-r from-teal-600 to-cyan-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
-                          <LogIn className="w-3.5 h-3.5" />
-                          <span>Masuk Aplikasi</span>
-                        </div>
-
-                        <div className="text-center text-xs text-slate-500">
-                          Belum punya akun?{' '}
-                          <span className="font-bold text-teal-700">Sign Up / Daftar</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mini UI Mockup 2: Layar Dashboard Pusat Komando & Peta Suara Google Maps */}
-                <div className="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5">
-                  <div className="space-y-1.5">
-                    <h4 className="text-lg font-bold text-slate-900">
-                      Layar Dashboard Pusat Komando &amp; Peta Kantong Suara (GIS)
-                    </h4>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      Pantau peta sebaran dukungan tiap wilayah lewat Google Maps interaktif,
-                      progres tim kecamatan, dan rekap C1 masuk secara langsung.
-                    </p>
-                  </div>
-
-                  {/* Stylized Browser Dashboard Frame */}
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1 flex flex-col">
-                    {/* Browser Top Chrome */}
-                    <div className="bg-slate-100 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                      </div>
-                      <span className="font-mono text-xs font-semibold text-slate-600">
-                        Swaraku.online
-                      </span>
-                      <span className="text-xs font-semibold text-teal-700">Dapil 1</span>
-                    </div>
-
-                    {/* Dashboard Inner Body */}
-                    <div className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 flex-1">
-                      {/* Interactive Google Maps API Voice Map Preview (Gambaran Saja) */}
-                      <LandingVoiceMapPreview />
-
-                      {/* Right Side Live Command Metrics */}
-                      <div className="sm:col-span-5 flex flex-col justify-between gap-3.5">
-                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                          <div className="flex items-center justify-between text-xs sm:text-sm">
-                            <span className="font-bold text-slate-800">Rekap C1 Masuk</span>
-                            <span className="font-mono font-bold text-teal-700 tabular-nums">
-                              <AnimatedNumberCounter value={89.1} decimals={1} suffix="%" />
-                            </span>
-                          </div>
-                          <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                            <motion.div
-                              initial={{ scaleX: 0 }}
-                              whileInView={{ scaleX: 1 }}
-                              viewport={{ once: false, amount: 0.15 }}
-                              transition={{ duration: 0.7, ease: EASE_SMOOTH }}
-                              style={{ originX: 0 }}
-                              className="h-full bg-teal-600 rounded-full w-[89%]"
-                            />
-                          </div>
-                          <div className="text-xs text-slate-500 font-mono tabular-nums">
-                            <AnimatedNumberCounter value={312} /> dari{' '}
-                            <AnimatedNumberCounter value={350} /> TPS terverifikasi
-                          </div>
-                        </div>
-
-                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                          <div className="text-xs sm:text-sm font-bold text-slate-800">
-                            Kinerja Tim Kecamatan
-                          </div>
-                          <div className="space-y-2.5 text-xs">
-                            <div>
-                              <div className="flex justify-between text-slate-700 mb-1 font-medium">
-                                <span>Korcam Penjaringan</span>
-                                <span className="font-mono font-bold text-slate-900 tabular-nums">
-                                  <AnimatedNumberCounter value={94} suffix="%" />
-                                </span>
-                              </div>
-                              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <motion.div
-                                  initial={{ scaleX: 0 }}
-                                  whileInView={{ scaleX: 1 }}
-                                  viewport={{ once: false, amount: 0.15 }}
-                                  transition={{ duration: 0.7, delay: 0.08, ease: EASE_SMOOTH }}
-                                  style={{ originX: 0 }}
-                                  className="h-full bg-cyan-600 rounded-full w-[94%]"
-                                />
-                              </div>
-                            </div>
-                            <div>
-                              <div className="flex justify-between text-slate-700 mb-1 font-medium">
-                                <span>Korcam Tanjung Priok</span>
-                                <span className="font-mono font-bold text-slate-900 tabular-nums">
-                                  <AnimatedNumberCounter value={82} suffix="%" />
-                                </span>
-                              </div>
-                              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <motion.div
-                                  initial={{ scaleX: 0 }}
-                                  whileInView={{ scaleX: 1 }}
-                                  viewport={{ once: false, amount: 0.15 }}
-                                  transition={{ duration: 0.7, delay: 0.16, ease: EASE_SMOOTH }}
-                                  style={{ originX: 0 }}
-                                  className="h-full bg-teal-600 rounded-full w-[82%]"
-                                />
-                              </div>
-                            </div>
-                            <div>
-                              <div className="flex justify-between text-slate-700 mb-1 font-medium">
-                                <span>Korcam Kelapa Gading</span>
-                                <span className="font-mono font-bold text-slate-900 tabular-nums">
-                                  <AnimatedNumberCounter value={68} suffix="%" />
-                                </span>
-                              </div>
-                              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <motion.div
-                                  initial={{ scaleX: 0 }}
-                                  whileInView={{ scaleX: 1 }}
-                                  viewport={{ once: false, amount: 0.15 }}
-                                  transition={{ duration: 0.7, delay: 0.24, ease: EASE_SMOOTH }}
-                                  style={{ originX: 0 }}
-                                  className="h-full bg-amber-500 rounded-full w-[68%]"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </ScrollRevealBidirectional>
-          </div>
-        </section>
-
-        {/* 2C. EKOSISTEM & STRUKTUR HIERARKI SWARAKU (DIAGRAM RADIAL INTERAKTIF) */}
-        <div className="relative z-10 overflow-x-hidden">
-          <ScrollRevealBidirectional variant="zoom-fade" durationMs={760}>
-            <SwarakuEcosystemHierarchySection />
-          </ScrollRevealBidirectional>
-        </div>
-
-        {/* 3. STRUKTUR KOMANDO & KEAMANAN AKSES BERTINGKAT */}
-        <section
-          id="struktur-komando"
-          className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#E6F2FF]/65 via-[#EDF4FF]/30 to-white/35 border-b border-sky-100/60"
+          id="ekosistem"
+          className="relative z-10 overflow-x-hidden py-20 md:py-24 bg-gradient-to-b from-white/45 via-[#F4F8FF]/55 to-white/45 border-b border-sky-100/60"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <ScrollRevealBidirectional
@@ -2109,617 +1230,153 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               durationMs={700}
               className="text-center max-w-3xl mx-auto space-y-3.5"
             >
-              <NusantaraSectionBadge>Hierarki &amp; Pengamanan Data</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                Struktur Komando &amp; Keamanan Akses Bertingkat
+              <NusantaraSectionBadge>Navigasi Ekosistem</NusantaraSectionBadge>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight text-balance">
+                Jelajahi Ekosistem SWARAKU
               </h2>
               <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Setiap jenjang tim hanya melihat data sesuai wilayah tugasnya. Kerja lapangan rapi,
-                database pemilih tetap aman dari kebocoran.
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Seluruh modul, simulasi data, pemetaan wilayah GIS, kalkulator suara, hingga pusat
+                regulasi tersedia pada halaman khusus yang cepat dan fokus.
               </p>
             </ScrollRevealBidirectional>
 
-            {/* 4 Kartu Bertingkat */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
                 {
-                  level: 'Level 01',
-                  levelColor: 'text-teal-700',
-                  icon: <ShieldCheck className="w-6 h-6 text-teal-700" />,
-                  title: 'Admin / Caleg',
-                  role: 'Pusat Komando',
-                  desc: 'Akses penuh satu Dapil untuk memantau peta kekuatan suara, progres tim, dan laporan lapangan.',
-                  scope: 'Cakupan: Seluruh Dapil',
-                  scopeColor: 'text-slate-600',
+                  page: "tentang" as WebsitePageKey,
+                  title: "Tentang Kami",
+                  badge: "Profil & RBAC",
+                  desc: "4 pilar keunggulan, 4 platform terintegrasi, arsitektur 6 tingkat peran, serta komitmen NDA & UU PDP.",
+                  icon: ShieldCheck,
+                  iconClass: "bg-[#0B1E4A] text-[#F4D675]",
+                  borderHover: "hover:border-[#D4AF37]/70",
+                  accent: "from-[#0B1E4A] via-[#17326B] to-[#D4AF37]",
                 },
                 {
-                  level: 'Level 02',
-                  levelColor: 'text-cyan-700',
-                  icon: <MapPin className="w-6 h-6 text-cyan-700" />,
-                  title: 'Korwil',
-                  role: 'Koordinator Wilayah',
-                  desc: 'Memantau kerja seluruh kecamatan di zonanya agar target tiap wilayah berjalan sesuai rencana.',
-                  scope: 'Cakupan: Zona / Kota penugasan',
-                  scopeColor: 'text-slate-600',
+                  page: "produk" as WebsitePageKey,
+                  title: "Produk & Modul",
+                  badge: "7 Modul Utama",
+                  desc: "Rangkaian lengkap modul operasional lapangan hingga komparasi metode manual vs SWARAKU.",
+                  icon: Layers,
+                  iconClass: "bg-sky-100 text-sky-800",
+                  borderHover: "hover:border-sky-300",
+                  accent: "from-[#0C2D57] to-[#0284C7]",
                 },
                 {
-                  level: 'Level 03',
-                  levelColor: 'text-indigo-700',
-                  icon: <Users className="w-6 h-6 text-indigo-700" />,
-                  title: 'Korcam',
-                  role: 'Koordinator Kecamatan',
-                  desc: 'Mengatur target per desa/kelurahan, mengoordinasi relawan, dan membagi tugas saksi TPS.',
-                  scope: 'Cakupan: Kecamatan penugasan',
-                  scopeColor: 'text-slate-600',
+                  page: "dashboard" as WebsitePageKey,
+                  title: "Dashboard Center",
+                  badge: "Simulasi Interaktif",
+                  desc: "Uji tampilan Dashboard Center Result Utama dan filter Database Voter & Relawan (100% data dummy).",
+                  icon: BarChart3,
+                  iconClass: "bg-cyan-100 text-cyan-800",
+                  borderHover: "hover:border-cyan-400",
+                  accent: "from-[#071B2C] to-[#0F4C5C]",
                 },
                 {
-                  level: 'Level 04',
-                  levelColor: 'text-emerald-700',
-                  icon: <Lock className="w-6 h-6 text-emerald-700" />,
-                  title: 'Relawan & Saksi TPS',
-                  role: 'Ujung Tombak Lapangan',
-                  desc: 'Fokus mendata warga dan mengunggah foto C1 Plano di TPS masing-masing. Data wilayah lain terkunci otomatis.',
-                  scope: 'Cakupan: Data inputan sendiri & TPS tugas',
-                  scopeColor: 'text-emerald-700',
+                  page: "peta-suara" as WebsitePageKey,
+                  title: "Peta Kantong Suara (GIS)",
+                  badge: "Geospasial Interaktif",
+                  desc: "Eksplorasi sebaran Zona Hijau, Kuning, dan Merah pada 12 kecamatan dengan mode Peta Panas (Heatmap).",
+                  icon: MapPin,
+                  iconClass: "bg-emerald-100 text-emerald-800",
+                  borderHover: "hover:border-emerald-400",
+                  accent: "from-[#064E3B] to-[#0E7490]",
                 },
-              ].map((item, idx) => (
-                <ScrollRevealBidirectional
-                  key={item.level}
-                  variant="card-scale"
-                  delayMs={idx * 80}
-                  durationMs={680}
-                  className="h-full"
-                >
-                <motion.div
-                  whileHover={{ y: -4 }}
-                  className="relative overflow-hidden h-full bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs hover:shadow-md transition-shadow"
-                >
-                  <NusantaraCardAccent variant={idx % 2 === 0 ? 'sulur' : 'kawung'} />
-                  <div className="space-y-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className={`text-sm font-mono font-bold ${item.levelColor}`}>
-                        {item.level}
-                      </span>
-                      {item.icon}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-extrabold text-slate-900">{item.title}</h3>
-                      <p className="text-sm font-semibold text-cyan-700 mt-0.5">{item.role}</p>
-                    </div>
-                    <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <div
-                    className={`pt-3.5 border-t border-slate-100 text-xs sm:text-sm font-semibold ${item.scopeColor}`}
+                {
+                  page: "paket" as WebsitePageKey,
+                  title: "Paket Layanan",
+                  badge: "Starter • Pro • Enterprise",
+                  desc: "Bandingkan seluruh fitur pada matriks cakupan paket layanan sesuai skala kontestasi Dapil Anda.",
+                  icon: PackageCheck,
+                  iconClass: "bg-amber-100 text-amber-800",
+                  borderHover: "hover:border-amber-300",
+                  accent: "from-[#0B1E4A] to-[#D4AF37]",
+                },
+                {
+                  page: "kalkulator" as WebsitePageKey,
+                  title: "Kalkulator Suara",
+                  badge: "Simulator Dapil",
+                  desc: "Hitung proyeksi target suara aman, saksi TPS utama/cadangan, relawan kader, dan sasaran WA Blast.",
+                  icon: Calculator,
+                  iconClass: "bg-indigo-100 text-indigo-800",
+                  borderHover: "hover:border-indigo-300",
+                  accent: "from-[#0C4A6E] to-[#0891B2]",
+                },
+                {
+                  page: "berita" as WebsitePageKey,
+                  title: "Berita & Regulasi",
+                  badge: "PKPU & UU PDP",
+                  desc: "Kumpulan berita resmi regulasi KPU, tahapan Pemilu/Pilkada, serta dokumen PDF acuan hukum.",
+                  icon: Newspaper,
+                  iconClass: "bg-teal-100 text-teal-800",
+                  borderHover: "hover:border-teal-300",
+                  accent: "from-[#0B1E4A] to-[#B89124]",
+                },
+                {
+                  page: "artikel" as WebsitePageKey,
+                  title: "Artikel & Tutorial",
+                  badge: "Panduan Strategis",
+                  desc: "Langkah strategis pemenangan lapangan, manajemen relawan, analisis data, dan panduan platform.",
+                  icon: BookOpen,
+                  iconClass: "bg-emerald-50 text-emerald-700",
+                  borderHover: "hover:border-emerald-300",
+                  accent: "from-[#064E3B] to-[#0D9488]",
+                },
+                {
+                  page: "faq" as WebsitePageKey,
+                  title: "FAQ & Bantuan",
+                  badge: "11 Jawaban Lengkap",
+                  desc: "Jawaban cepat seputar aktivasi sistem, akses relawan, Offline Sync, keamanan data, dan dukungan teknis.",
+                  icon: MessageSquare,
+                  iconClass: "bg-slate-100 text-slate-800",
+                  borderHover: "hover:border-slate-300",
+                  accent: "from-slate-700 to-cyan-700",
+                },
+              ].map((card, idx) => {
+                const Icon = card.icon;
+                return (
+                  <ScrollRevealBidirectional
+                    key={card.page}
+                    variant="card-scale"
+                    delayMs={idx * 45}
+                    durationMs={620}
+                    className="h-full"
                   >
-                    {item.scope}
-                  </div>
-                </motion.div>
-                </ScrollRevealBidirectional>
-              ))}
-            </div>
-
-            {/* Catatan fleksibilitas */}
-            <ScrollRevealBidirectional variant="direction-fade" delayMs={80} durationMs={660}>
-            <p className="text-center text-sm sm:text-base text-slate-600 max-w-3xl mx-auto bg-white border border-slate-200 rounded-xl px-6 py-4 leading-relaxed">
-              Catatan: Struktur bersifat fleksibel menyesuaikan luas Dapil. Untuk wilayah yang
-              lebih ringkas, level Korwil dapat dinonaktifkan agar alur kerja semakin simpel.
-            </p>
-            </ScrollRevealBidirectional>
-          </div>
-        </section>
-
-        <NusantaraSectionDivider />
-
-        {/* 4. KALKULATOR KEBUTUHAN SUARA & SAKSI TPS */}
-        <section id="kalkulator" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-white/35 via-[#F9FBFF]/30 to-[#EDF4FF]/28 border-b border-sky-100/60">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              durationMs={700}
-              className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
-            >
-              <NusantaraSectionBadge>Simulator Pemenangan</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                Kalkulator Kebutuhan Suara &amp; Saksi TPS
-              </h2>
-              <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Hitung estimasi target suara aman, jumlah saksi TPS, kebutuhan relawan, dan sasaran
-                broadcast di Dapil Anda.
-              </p>
-            </ScrollRevealBidirectional>
-
-            <ScrollRevealBidirectional
-              variant="zoom-fade"
-              durationMs={740}
-              className="bg-slate-50 rounded-2xl border border-slate-200 p-6 md:p-9"
-            >
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Inputs */}
-                <div className="lg:col-span-6 space-y-6">
-                  <div>
-                    <label className="block text-sm font-bold text-slate-800 mb-2.5">
-                      1. Tingkat Kontestasi Pemilu
-                    </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleCalcLevelChange('dprd_kota')}
-                        className={`py-3 px-3 text-sm font-bold rounded-xl border transition-colors cursor-pointer ${
-                          calcLevel === 'dprd_kota'
-                            ? 'bg-cyan-700 text-white border-cyan-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        DPRD Kab/Kota
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCalcLevelChange('dprd_prov')}
-                        className={`py-3 px-3 text-sm font-bold rounded-xl border transition-colors cursor-pointer ${
-                          calcLevel === 'dprd_prov'
-                            ? 'bg-cyan-700 text-white border-cyan-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        DPRD Provinsi
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCalcLevelChange('dpr_ri')}
-                        className={`py-3 px-3 text-sm font-bold rounded-xl border transition-colors cursor-pointer ${
-                          calcLevel === 'dpr_ri'
-                            ? 'bg-cyan-700 text-white border-cyan-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        DPR RI
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCalcLevelChange('pilkada')}
-                        className={`py-3 px-3 text-sm font-bold rounded-xl border transition-colors cursor-pointer ${
-                          calcLevel === 'pilkada'
-                            ? 'bg-cyan-700 text-white border-cyan-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                        }`}
-                      >
-                        Pilkada Paslon
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between items-center mb-2">
-                      <label className="text-sm font-bold text-slate-800">
-                        2. Total DPT di Wilayah Dapil
-                      </label>
-                      <span className="text-sm font-mono font-bold text-slate-900 tabular-nums">
-                        {calcDptTotal.toLocaleString('id-ID')} Pemilih
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={50000}
-                      max={2500000}
-                      step={25000}
-                      value={calcDptTotal}
-                      onChange={(e) => setCalcDptTotal(Number(e.target.value))}
-                      className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-cyan-600"
-                    />
-                    <div className="flex justify-between text-xs text-slate-500 mt-1.5 font-mono tabular-nums">
-                      <span>50.000</span>
-                      <span>1.250.000</span>
-                      <span>2.500.000 DPT</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-bold text-slate-800 mb-2">
-                        3. Target Perolehan Kursi
-                      </label>
-                      <select
-                        value={calcTargetKursi}
-                        onChange={(e) => setCalcTargetKursi(Number(e.target.value))}
-                        className="w-full py-3 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800"
-                      >
-                        <option value={1}>1 Kursi Aman</option>
-                        <option value={2}>2 Kursi Target</option>
-                        <option value={3}>3 Kursi Fraksi</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-bold text-slate-800 mb-2">
-                        4. Safety Margin Suara
-                      </label>
-                      <select
-                        value={calcSafetyMargin}
-                        onChange={(e) => setCalcSafetyMargin(Number(e.target.value))}
-                        className="w-full py-3 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800"
-                      >
-                        <option value={110}>110% (Margin Tipis)</option>
-                        <option value={120}>120% (Margin Direkomendasikan)</option>
-                        <option value={135}>135% (Margin Kemenangan Mutlak)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-white rounded-xl border border-slate-200 flex items-center justify-between text-sm">
-                    <div>
-                      <div className="font-bold text-slate-900">
-                        Estimasi Sasaran WhatsApp Blast
-                      </div>
-                      <div className="text-slate-600 mt-0.5 text-xs sm:text-sm">
-                        85% dari target suara aman untuk pengingat H-7 &amp; Hari-H
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0 pl-3">
-                      <div className="text-lg sm:text-xl font-extrabold text-teal-800 font-mono tabular-nums">
-                        <AnimatedNumberCounter value={estimasiKontakWa} durationMs={1100} />
-                      </div>
-                      <div className="text-xs text-slate-500">Nomor Pemilih</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Outputs + Horizontal Comparison Bar Charts */}
-                <div className="lg:col-span-6 bg-white p-6 sm:p-7 rounded-xl border border-slate-200 shadow-xs space-y-5">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-2.5">
-                      <Calculator className="w-5 h-5 text-cyan-600" />
-                      <span className="font-bold text-slate-900 text-base">
-                        Hasil Rekomendasi Mesin Suara
-                      </span>
-                    </div>
-                    <span className="text-sm font-mono font-semibold text-emerald-700">
-                      Margin <AnimatedNumberCounter value={calcSafetyMargin} suffix="%" durationMs={900} />
-                    </span>
-                  </div>
-
-                  {/* Numeric Summary Strip */}
-                  <div className="grid grid-cols-2 gap-3.5">
-                    <div className="p-4 bg-cyan-50/60 rounded-xl border border-cyan-100">
-                      <div className="text-xs sm:text-sm text-cyan-900 font-semibold">
-                        Target Suara Aman
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-cyan-950 font-mono tabular-nums mt-0.5">
-                        <AnimatedNumberCounter value={targetSuaraAman} durationMs={1150} />
-                      </div>
-                      <div className="text-xs text-slate-600 mt-0.5">
-                        Dasar <AnimatedNumberCounter value={targetSuaraDasar} durationMs={1100} /> suara sah
-                      </div>
-                    </div>
-
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                      <div className="text-xs sm:text-sm text-slate-600 font-semibold">
-                        Estimasi Total TPS
-                      </div>
-                      <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums mt-0.5">
-                        <AnimatedNumberCounter value={estimasiTotalTps} suffix=" TPS" durationMs={1100} />
-                      </div>
-                      <div className="text-xs text-slate-600 mt-0.5">Rata-rata ~275 DPT / TPS</div>
-                    </div>
-                  </div>
-
-                  {/* Visualisasi Grafik Batang Horizontal */}
-                  <div className="space-y-4 pt-1">
-                    {/* Bar 1 */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-bold text-slate-800">Target Suara Aman</span>
-                        <span className="font-mono font-bold text-cyan-800 tabular-nums text-xs sm:text-sm">
-                          <AnimatedNumberCounter value={targetSuaraAman} durationMs={1100} /> suara (
-                          <AnimatedNumberCounter value={persenTargetDariDpt} suffix="% DPT" durationMs={1000} />)
-                        </span>
-                      </div>
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
-                        <div
-                          className="h-full bg-gradient-to-r from-teal-600 to-cyan-500 rounded-full transition-all duration-300"
-                          style={{ width: `${persenTargetDariDpt}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bar 2 */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-bold text-slate-800">Kebutuhan Saksi TPS</span>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums text-xs sm:text-sm">
-                          <AnimatedNumberCounter value={kebutuhanSaksiUtama} durationMs={1050} /> Utama +{' '}
-                          <AnimatedNumberCounter value={kebutuhanSaksiCadangan} durationMs={1050} /> Cadangan
-                        </span>
-                      </div>
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200/70">
-                        <div
-                          className="h-full bg-indigo-600 transition-all duration-300"
-                          style={{ width: `${persenSaksiUtama}%` }}
-                          title="Saksi Utama"
-                        />
-                        <div
-                          className="h-full bg-indigo-300 transition-all duration-300"
-                          style={{ width: `${persenSaksiCadangan}%` }}
-                          title="Saksi Cadangan (25%)"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span>Cakupan 100% TPS aktif</span>
-                        <span>+25% cadangan siap ganti</span>
-                      </div>
-                    </div>
-
-                    {/* Bar 3 */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-bold text-slate-800">Target Relawan Kader</span>
-                        <span className="font-mono font-bold text-emerald-800 tabular-nums text-xs sm:text-sm">
-                          <AnimatedNumberCounter value={kebutuhanKaderLapangan} durationMs={1050} /> Orang (~
-                          <AnimatedNumberCounter value={suaraPerRelawan} durationMs={950} /> suara/orang)
-                        </span>
-                      </div>
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
-                        <div
-                          className="h-full bg-emerald-600 rounded-full transition-all duration-300"
-                          style={{ width: `${persenKapasitasRelawan}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Bar 4 */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-bold text-slate-800">Jangkauan WhatsApp Blast</span>
-                        <span className="font-mono font-bold text-teal-800 tabular-nums text-xs sm:text-sm">
-                          <AnimatedNumberCounter value={estimasiKontakWa} durationMs={1100} /> Pemilih (
-                          <AnimatedNumberCounter value={persenKontakWa} suffix="% target" durationMs={1000} />)
-                        </span>
-                      </div>
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
-                        <div
-                          className="h-full bg-teal-500 rounded-full transition-all duration-300"
-                          style={{ width: `${persenKontakWa}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <motion.button
+                    <button
                       type="button"
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.99 }}
-                      onClick={() => {
-                        setFormData((prev) => ({
-                          ...prev,
-                          kontestasi:
-                            calcLevel === 'dprd_kota'
-                              ? 'Paket Starter'
-                              : calcLevel === 'dprd_prov' || calcLevel === 'dpr_ri'
-                              ? 'Paket Pro'
-                              : 'Paket Enterprise',
-                          estimasiDpt: `${calcDptTotal.toLocaleString(
-                            'id-ID'
-                          )} Pemilih (${estimasiTotalTps} TPS)`,
-                        }));
-                        scrollToSection('inquire');
-                      }}
-                      className="swaraku-btn-nusantara w-full py-3.5 bg-cyan-700 hover:bg-cyan-800 text-white text-sm sm:text-base font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
+                      onClick={() => navigateWebsitePage(card.page)}
+                      className={`group text-left w-full h-full relative overflow-hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between gap-4 cursor-pointer ${card.borderHover}`}
                     >
-                      <span>Konsultasikan Sistem Sesuai Simulasi Ini</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </motion.button>
-                  </div>
-                </div>
-              </div>
-            </ScrollRevealBidirectional>
-          </div>
-        </section>
-
-        <NusantaraSectionDivider />
-
-        {/* 5. PAKET LAYANAN (3 KARTU RINGKAS TANPA HARGA) */}
-        <section id="paket" className="relative z-10 overflow-x-hidden py-20 md:py-28 bg-gradient-to-b from-[#EDF4FF]/30 via-[#F8FAFC]/35 to-white/40 border-b border-sky-100/60">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ScrollRevealBidirectional
-              variant="direction-fade"
-              durationMs={700}
-              className="text-center max-w-3xl mx-auto mb-14 space-y-3.5"
-            >
-              <NusantaraSectionBadge>Paket Layanan</NusantaraSectionBadge>
-              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight text-balance">
-                Pilihan Paket Layanan Sesuai Skala Kontestasi
-              </h2>
-              <NusantaraTitleDivider />
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Cakupan jelas, pendampingan teknis penuh, dan sistem siap pakai hingga seluruh tahap
-                pencoblosan selesai.
-              </p>
-            </ScrollRevealBidirectional>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-7 items-stretch">
-              {/* Paket 1: Starter */}
-              <ScrollRevealBidirectional variant="card-scale" delayMs={0} durationMs={680} className="h-full">
-              <motion.div
-                whileHover={{ y: -5 }}
-                className="relative overflow-hidden h-full bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
-              >
-                <NusantaraCardAccent variant="sulur" />
-                <div className="space-y-6">
-                  <div className="space-y-2 pb-5 border-b border-slate-100">
-                    <div className="text-sm font-semibold text-slate-500">Tingkat Dasar</div>
-                    <h3 className="text-2xl sm:text-[28px] font-extrabold text-slate-900">
-                      Paket Starter
-                    </h3>
-                    <p className="text-sm font-semibold text-teal-800 leading-snug">
-                      Ideal untuk Caleg DPRD Kabupaten/Kota &amp; Dapil Ringkas
-                    </p>
-                  </div>
-
-                  <ul className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed">
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Database DPT KPU &amp; Scan e-KTP Otomatis anti data ganda</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Pemetaan kantong suara tingkat kecamatan &amp; kelurahan</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Koordinasi relawan terpusat &amp; survei dukungan berkala</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Panduan penggunaan &amp; dukungan teknis via email</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      kontestasi: 'Paket Starter',
-                    }));
-                    scrollToSection('inquire');
-                  }}
-                  className="swaraku-btn-nusantara w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
-                >
-                  Pilih Paket Starter
-                </button>
-              </motion.div>
-              </ScrollRevealBidirectional>
-
-              {/* Paket 2: Pro (Rekomendasi Utama) */}
-              <ScrollRevealBidirectional variant="card-scale" delayMs={80} durationMs={680} className="h-full">
-              <motion.div
-                whileHover={{ y: -5 }}
-                className="overflow-hidden h-full bg-white p-8 rounded-2xl border-2 border-cyan-600 shadow-lg flex flex-col justify-between gap-6 relative"
-              >
-                <NusantaraCardAccent
-                  variant="kawung"
-                  accentClass="bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#D97706]"
-                />
-                <div className="space-y-6">
-                  <div className="space-y-2 pb-5 border-b border-cyan-100">
-                    <div className="text-sm font-bold text-cyan-700">
-                      Paling Diminati &middot; Rekomendasi Utama
-                    </div>
-                    <h3 className="text-2xl sm:text-[28px] font-extrabold text-slate-900">
-                      Paket Pro
-                    </h3>
-                    <p className="text-sm font-semibold text-teal-800 leading-snug">
-                      Ideal untuk Caleg DPRD Provinsi, DPR RI &amp; Calon Bupati/Walikota
-                    </p>
-                  </div>
-
-                  <ul className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed">
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Seluruh fitur Paket Starter + survei dukungan tanpa batas</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Peta kekuatan suara presisi hingga tingkat desa/kelurahan</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>WhatsApp Blast personal &amp; manajemen saksi lintas kecamatan</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Real Count &amp; rekap foto C1 Plano langsung di Hari-H</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Dukungan teknis respons cepat via WhatsApp tim ahli</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      kontestasi: 'Paket Pro',
-                    }));
-                    scrollToSection('inquire');
-                  }}
-                  className="swaraku-btn-nusantara w-full py-3.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-all cursor-pointer active:scale-98"
-                >
-                  Pilih Paket Pro
-                </button>
-              </motion.div>
-              </ScrollRevealBidirectional>
-
-              {/* Paket 3: Enterprise */}
-              <ScrollRevealBidirectional variant="card-scale" delayMs={160} durationMs={680} className="h-full">
-              <motion.div
-                whileHover={{ y: -5 }}
-                className="relative overflow-hidden h-full bg-white p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-6 transition-shadow hover:shadow-md"
-              >
-                <NusantaraCardAccent variant="sulur" />
-                <div className="space-y-6">
-                  <div className="space-y-2 pb-5 border-b border-slate-100">
-                    <div className="text-sm font-semibold text-slate-500">Skala Penuh</div>
-                    <h3 className="text-2xl sm:text-[28px] font-extrabold text-slate-900">
-                      Paket Enterprise
-                    </h3>
-                    <p className="text-sm font-semibold text-teal-800 leading-snug">
-                      Ideal untuk Calon Gubernur, Partai Politik &amp; Kontestasi Multi-Wilayah
-                    </p>
-                  </div>
-
-                  <ul className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed">
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Seluruh fitur Paket Pro dengan pemetaan detail hingga level TPS</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Pendampingan War Room intensif 3 hari penuh saat Hari-H</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Kapasitas ribuan saksi TPS dengan infrastruktur server khusus</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Dukungan prioritas telepon &amp; WhatsApp 24 jam (SLA 99,5%)</span>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
-                      <span>Pelatihan langsung tim Korwil, Korcam, dan Koordinator Saksi</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      kontestasi: 'Paket Enterprise',
-                    }));
-                    scrollToSection('inquire');
-                  }}
-                  className="swaraku-btn-nusantara w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer"
-                >
-                  Pilih Paket Enterprise
-                </button>
-              </motion.div>
-              </ScrollRevealBidirectional>
+                      <NusantaraCardAccent
+                        variant={idx % 2 === 0 ? "kawung" : "sulur"}
+                        accentClass={`bg-gradient-to-r ${card.accent}`}
+                      />
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${card.iconClass}`}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                            {card.badge}
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-cyan-800 transition-colors">
+                          {card.title}
+                        </h3>
+                        <p className="text-sm text-slate-600 leading-relaxed">{card.desc}</p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 group-hover:translate-x-1 transition-transform">
+                        <span>Buka Halaman</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </span>
+                    </button>
+                  </ScrollRevealBidirectional>
+                );
+              })}
             </div>
-
-            <DashboardPreviewBanner
-              onOpenDashboard={() => navigateWebsitePage('dashboard')}
-            />
           </div>
         </section>
 
@@ -3021,15 +1678,6 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </div>
         </section>
 
-        <NusantaraSectionDivider />
-
-        {/* Teaser Ringkas Pusat Informasi SWARAKU (3 Kartu Pintas: Berita, Artikel, Tutorial) */}
-        <InformasiTeaserSection onNavigate={navigateWebsitePage} />
-
-        <NusantaraSectionDivider />
-
-        {/* Frequently Asked Questions (FAQ) */}
-        <LandingFaqSection onOpenConsultation={() => scrollToSection('inquire')} />
         </>
         )}
 
@@ -3069,29 +1717,49 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </div>
                 <ul className="space-y-2.5 text-sm">
                   <li>
-                    <a href="#fitur" className="hover:text-white transition-colors">
-                      Database DPT KPU
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('produk')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      Produk &amp; Modul Utama
+                    </button>
                   </li>
                   <li>
-                    <a href="#fitur" className="hover:text-white transition-colors">
-                      Scan e-KTP Otomatis
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('dashboard')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      Simulasi Dashboard Center
+                    </button>
                   </li>
                   <li>
-                    <a href="#fitur" className="hover:text-white transition-colors">
-                      WhatsApp Blast Multi-Device
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('peta-suara')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      Peta Kantong Suara (GIS)
+                    </button>
                   </li>
                   <li>
-                    <a href="#fitur" className="hover:text-white transition-colors">
-                      Real Count &amp; C1 Plano
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('kalkulator')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      Kalkulator Suara &amp; Saksi
+                    </button>
                   </li>
                   <li>
-                    <a href="#fitur" className="hover:text-white transition-colors">
-                      Peta Geospasial Suara
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('faq')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      FAQ &amp; Pusat Bantuan
+                    </button>
                   </li>
                 </ul>
               </div>
@@ -3102,29 +1770,49 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 </div>
                 <ul className="space-y-2.5 text-sm">
                   <li>
-                    <a href="#paket" className="hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('paket')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
                       DPRD Kabupaten / Kota
-                    </a>
+                    </button>
                   </li>
                   <li>
-                    <a href="#paket" className="hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('paket')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
                       DPRD Provinsi
-                    </a>
+                    </button>
                   </li>
                   <li>
-                    <a href="#paket" className="hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('paket')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
                       DPR RI
-                    </a>
+                    </button>
                   </li>
                   <li>
-                    <a href="#paket" className="hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('paket')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
                       Pilkada Bupati &amp; Walikota
-                    </a>
+                    </button>
                   </li>
                   <li>
-                    <a href="#paket" className="hover:text-white transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => navigateWebsitePage('paket')}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
                       Pilkada Gubernur
-                    </a>
+                    </button>
                   </li>
                 </ul>
               </div>

@@ -8,27 +8,27 @@ import {
 } from './NusantaraOrnamentKit';
 import { ScrollRevealBidirectional } from './ScrollRevealBidirectional';
 
-type FaqCategory =
+export type FaqCategory =
   | 'Semua'
   | 'Cara Kerja & Akses'
   | 'Paket & Kustomisasi'
   | 'Keamanan & Dukungan';
 
-interface FaqItem {
+export interface FaqItem {
   id: number;
   category: Exclude<FaqCategory, 'Semua'>;
   q: string;
   a: string;
 }
 
-const FAQ_CATEGORIES: FaqCategory[] = [
+export const FAQ_CATEGORIES: FaqCategory[] = [
   'Semua',
   'Cara Kerja & Akses',
   'Paket & Kustomisasi',
   'Keamanan & Dukungan',
 ];
 
-const FAQ_ITEMS: FaqItem[] = [
+export const FAQ_ITEMS: FaqItem[] = [
   // Kategori: Cara Kerja & Akses
   {
     id: 1,

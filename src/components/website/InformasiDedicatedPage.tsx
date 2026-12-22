@@ -35,8 +35,19 @@ import {
   formatTanggalIndonesia,
 } from '../../data/informasiDefaultData';
 
-export type WebsitePageKey = 'beranda' | 'dashboard' | 'berita' | 'artikel' | 'tutorial';
-export type InformasiDedicatedTab = Exclude<WebsitePageKey, 'beranda' | 'dashboard'>;
+export type WebsitePageKey =
+  | 'beranda'
+  | 'tentang'
+  | 'produk'
+  | 'dashboard'
+  | 'peta-suara'
+  | 'paket'
+  | 'kalkulator'
+  | 'faq'
+  | 'berita'
+  | 'artikel'
+  | 'tutorial';
+export type InformasiDedicatedTab = 'berita' | 'artikel' | 'tutorial';
 
 const COLLECTION_NAME = 'website_informasi';
 const BERITA_FILTER_CATEGORIES = [
