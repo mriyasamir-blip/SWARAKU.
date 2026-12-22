@@ -30,6 +30,8 @@ import {
   Newspaper,
   BookOpen,
   Compass,
+  Layers,
+  PackageCheck,
 } from 'lucide-react';
 import { db } from '../../lib/firebase';
 import { APP_IMAGES } from '../../assets/images';
@@ -45,13 +47,16 @@ import {
   type InformasiDedicatedTab,
   type WebsitePageKey,
 } from './InformasiDedicatedPage';
-import { WebsiteProductPreviewShowcase } from './WebsiteProductPreviewShowcase';
+import {
+  DashboardShowcasePage,
+  DashboardPreviewBanner,
+} from './DashboardShowcasePage';
+import { AnimatedNumberCounter } from './AnimatedNumberCounter';
 import { WelcomeDoorOverlay } from './WelcomeDoorOverlay';
 import {
   useNusantaraGamelanAudio,
   NusantaraAudioFloatingControl,
 } from './NusantaraGamelanAudio';
-import { CountUpStat } from './ScrollReveal';
 import {
   ScrollRevealBidirectional,
   WebsiteScrollProgressBar,
@@ -116,7 +121,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
     const raw = (new URLSearchParams(window.location.search).get('page') || '')
       .toLowerCase()
       .trim();
-    if (raw === 'berita' || raw === 'artikel' || raw === 'tutorial') return raw;
+    if (raw === 'dashboard' || raw === 'berita' || raw === 'artikel' || raw === 'tutorial') {
+      return raw;
+    }
     return 'beranda';
   };
 
@@ -568,6 +575,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       openDropdownMenu === 'tentang_produk' ? null : 'tentang_produk'
                     )
                   }
+                  aria-expanded={openDropdownMenu === 'tentang_produk'}
+                  aria-haspopup="menu"
                   className="flex items-center gap-1.5 text-slate-700 hover:text-cyan-700 font-semibold transition-colors cursor-pointer px-2 py-1.5 whitespace-nowrap"
                 >
                   <span>Produk &amp; Paket</span>
@@ -587,27 +596,64 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
                       transition={{ duration: 0.16, ease: EASE_SMOOTH }}
-                      className="absolute top-full left-0 mt-1 w-60 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50"
+                      className="absolute top-full left-0 mt-1 w-76 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 z-50"
                     >
                       <button
                         type="button"
-                        onClick={() => {
-                          scrollToSection('fitur');
-                          setOpenDropdownMenu(null);
-                        }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-cyan-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                        onClick={() => navigateWebsitePage('dashboard')}
+                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
                       >
-                        7 Modul Utama
+                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center shrink-0">
+                          <BarChart3 className="w-4 h-4 text-cyan-700" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-cyan-700">
+                            Dashboard
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-snug">
+                            Simulasi Dashboard Center &amp; Database Voter
+                          </span>
+                        </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          scrollToSection('paket');
                           setOpenDropdownMenu(null);
+                          scrollToSection('fitur');
                         }}
-                        className="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-800 hover:text-cyan-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
                       >
-                        Paket Layanan
+                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center shrink-0">
+                          <Layers className="w-4 h-4 text-sky-700" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-cyan-700">
+                            Produk &amp; Modul
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-snug">
+                            7 Modul Utama Pemenangan Terpadu
+                          </span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenDropdownMenu(null);
+                          scrollToSection('paket');
+                        }}
+                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer flex items-start gap-3 group"
+                      >
+                        <span className="mt-0.5 w-8 h-8 rounded-lg bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
+                          <PackageCheck className="w-4 h-4 text-teal-700" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-slate-800 group-hover:text-cyan-700">
+                            Paket Layanan
+                          </span>
+                          <span className="block text-[11px] text-slate-500 leading-snug">
+                            Pilihan Paket Starter, Pro &amp; Enterprise
+                          </span>
+                        </span>
                       </button>
                     </motion.div>
                   )}
@@ -841,16 +887,41 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 >
                   Keunggulan Sistem
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollToSection('fitur');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                >
-                  7 Modul Utama
-                </button>
+                <div className="pt-1 pb-1 px-2 border-y border-slate-100 space-y-0.5">
+                  <p className="px-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Produk &amp; Paket
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigateWebsitePage('dashboard')}
+                    className="w-full text-left py-2 px-2.5 text-sm font-semibold text-cyan-800 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
+                  >
+                    <BarChart3 className="w-4 h-4 text-cyan-700 shrink-0" />
+                    <span>Dashboard</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      scrollToSection('fitur');
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-left py-2 px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
+                  >
+                    <Layers className="w-4 h-4 text-sky-700 shrink-0" />
+                    <span>Produk &amp; Modul</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      scrollToSection('paket');
+                      setMobileMenuOpen(false);
+                    }}
+                    className="w-full text-left py-2 px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-2.5"
+                  >
+                    <PackageCheck className="w-4 h-4 text-teal-700 shrink-0" />
+                    <span>Paket Layanan</span>
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -870,16 +941,6 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                   className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
                 >
                   Kalkulator Suara
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    scrollToSection('paket');
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-left py-2.5 px-3.5 text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl transition-colors"
-                >
-                  Paket Layanan
                 </button>
                 <div className="pt-1 pb-1 px-2 border-y border-slate-100 space-y-0.5">
                   <p className="px-2 pt-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -965,7 +1026,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </AnimatePresence>
         </header>
 
-        {websitePage !== 'beranda' ? (
+        {websitePage === 'dashboard' ? (
+          <DashboardShowcasePage
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onViewPackages={() => scrollToSection('paket')}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : websitePage !== 'beranda' ? (
           <InformasiDedicatedPage
             db={db}
             activeTab={websitePage}
@@ -1087,20 +1154,15 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                 { value: '< 2 Detik', label: 'Baca e-KTP Otomatis' },
                 { value: '99,8%', label: 'Akurasi Verifikasi C1 Plano' },
                 { value: '24 / 7', label: 'Pantauan Pusat Komando' },
-              ].map((stat, idx) => (
-                <ScrollRevealBidirectional
-                  key={stat.label}
-                  variant="direction-fade"
-                  delayMs={idx * 90}
-                  durationMs={660}
-                >
+              ].map((stat) => (
+                <div key={stat.label}>
                   <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono tabular-nums">
-                    <CountUpStat value={stat.value} />
+                    <AnimatedNumberCounter textValue={stat.value} durationMs={1250} />
                   </div>
                   <div className="text-sm sm:text-base text-slate-600 mt-1.5 font-medium">
                     {stat.label}
                   </div>
-                </ScrollRevealBidirectional>
+                </div>
               ))}
             </div>
           </div>
@@ -1940,7 +2002,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                           <div className="flex items-center justify-between text-xs sm:text-sm">
                             <span className="font-bold text-slate-800">Rekap C1 Masuk</span>
                             <span className="font-mono font-bold text-teal-700 tabular-nums">
-                              89,1%
+                              <AnimatedNumberCounter value={89.1} decimals={1} suffix="%" />
                             </span>
                           </div>
                           <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
@@ -1954,7 +2016,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             />
                           </div>
                           <div className="text-xs text-slate-500 font-mono tabular-nums">
-                            312 dari 350 TPS terverifikasi
+                            <AnimatedNumberCounter value={312} /> dari{' '}
+                            <AnimatedNumberCounter value={350} /> TPS terverifikasi
                           </div>
                         </div>
 
@@ -1966,7 +2029,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             <div>
                               <div className="flex justify-between text-slate-700 mb-1 font-medium">
                                 <span>Korcam Penjaringan</span>
-                                <span className="font-mono font-bold text-slate-900">94%</span>
+                                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                                  <AnimatedNumberCounter value={94} suffix="%" />
+                                </span>
                               </div>
                               <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                                 <motion.div
@@ -1982,7 +2047,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             <div>
                               <div className="flex justify-between text-slate-700 mb-1 font-medium">
                                 <span>Korcam Tanjung Priok</span>
-                                <span className="font-mono font-bold text-slate-900">82%</span>
+                                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                                  <AnimatedNumberCounter value={82} suffix="%" />
+                                </span>
                               </div>
                               <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                                 <motion.div
@@ -1998,7 +2065,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                             <div>
                               <div className="flex justify-between text-slate-700 mb-1 font-medium">
                                 <span>Korcam Kelapa Gading</span>
-                                <span className="font-mono font-bold text-slate-900">68%</span>
+                                <span className="font-mono font-bold text-slate-900 tabular-nums">
+                                  <AnimatedNumberCounter value={68} suffix="%" />
+                                </span>
                               </div>
                               <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                                 <motion.div
@@ -2291,7 +2360,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                     </div>
                     <div className="text-right shrink-0 pl-3">
                       <div className="text-lg sm:text-xl font-extrabold text-teal-800 font-mono tabular-nums">
-                        {estimasiKontakWa.toLocaleString('id-ID')}
+                        <AnimatedNumberCounter value={estimasiKontakWa} durationMs={1100} />
                       </div>
                       <div className="text-xs text-slate-500">Nomor Pemilih</div>
                     </div>
@@ -2308,7 +2377,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       </span>
                     </div>
                     <span className="text-sm font-mono font-semibold text-emerald-700">
-                      Margin {calcSafetyMargin}%
+                      Margin <AnimatedNumberCounter value={calcSafetyMargin} suffix="%" durationMs={900} />
                     </span>
                   </div>
 
@@ -2319,10 +2388,10 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                         Target Suara Aman
                       </div>
                       <div className="text-2xl sm:text-3xl font-black text-cyan-950 font-mono tabular-nums mt-0.5">
-                        {targetSuaraAman.toLocaleString('id-ID')}
+                        <AnimatedNumberCounter value={targetSuaraAman} durationMs={1150} />
                       </div>
                       <div className="text-xs text-slate-600 mt-0.5">
-                        Dasar {targetSuaraDasar.toLocaleString('id-ID')} suara sah
+                        Dasar <AnimatedNumberCounter value={targetSuaraDasar} durationMs={1100} /> suara sah
                       </div>
                     </div>
 
@@ -2331,7 +2400,7 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                         Estimasi Total TPS
                       </div>
                       <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tabular-nums mt-0.5">
-                        {estimasiTotalTps.toLocaleString('id-ID')} TPS
+                        <AnimatedNumberCounter value={estimasiTotalTps} suffix=" TPS" durationMs={1100} />
                       </div>
                       <div className="text-xs text-slate-600 mt-0.5">Rata-rata ~275 DPT / TPS</div>
                     </div>
@@ -2344,8 +2413,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-bold text-slate-800">Target Suara Aman</span>
                         <span className="font-mono font-bold text-cyan-800 tabular-nums text-xs sm:text-sm">
-                          {targetSuaraAman.toLocaleString('id-ID')} suara ({persenTargetDariDpt}%
-                          DPT)
+                          <AnimatedNumberCounter value={targetSuaraAman} durationMs={1100} /> suara (
+                          <AnimatedNumberCounter value={persenTargetDariDpt} suffix="% DPT" durationMs={1000} />)
                         </span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
@@ -2361,8 +2430,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-bold text-slate-800">Kebutuhan Saksi TPS</span>
                         <span className="font-mono font-bold text-slate-900 tabular-nums text-xs sm:text-sm">
-                          {kebutuhanSaksiUtama.toLocaleString('id-ID')} Utama +{' '}
-                          {kebutuhanSaksiCadangan.toLocaleString('id-ID')} Cadangan
+                          <AnimatedNumberCounter value={kebutuhanSaksiUtama} durationMs={1050} /> Utama +{' '}
+                          <AnimatedNumberCounter value={kebutuhanSaksiCadangan} durationMs={1050} /> Cadangan
                         </span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200/70">
@@ -2388,8 +2457,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-bold text-slate-800">Target Relawan Kader</span>
                         <span className="font-mono font-bold text-emerald-800 tabular-nums text-xs sm:text-sm">
-                          {kebutuhanKaderLapangan.toLocaleString('id-ID')} Orang (~{suaraPerRelawan}{' '}
-                          suara/orang)
+                          <AnimatedNumberCounter value={kebutuhanKaderLapangan} durationMs={1050} /> Orang (~
+                          <AnimatedNumberCounter value={suaraPerRelawan} durationMs={950} /> suara/orang)
                         </span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
@@ -2405,8 +2474,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="font-bold text-slate-800">Jangkauan WhatsApp Blast</span>
                         <span className="font-mono font-bold text-teal-800 tabular-nums text-xs sm:text-sm">
-                          {estimasiKontakWa.toLocaleString('id-ID')} Pemilih ({persenKontakWa}%
-                          target)
+                          <AnimatedNumberCounter value={estimasiKontakWa} durationMs={1100} /> Pemilih (
+                          <AnimatedNumberCounter value={persenKontakWa} suffix="% target" durationMs={1000} />)
                         </span>
                       </div>
                       <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
@@ -2648,9 +2717,9 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
               </ScrollRevealBidirectional>
             </div>
 
-            <ScrollRevealBidirectional variant="zoom-fade" durationMs={760}>
-              <WebsiteProductPreviewShowcase />
-            </ScrollRevealBidirectional>
+            <DashboardPreviewBanner
+              onOpenDashboard={() => navigateWebsitePage('dashboard')}
+            />
           </div>
         </section>
 
