@@ -41,6 +41,7 @@ export const DEFAULT_INFORMASI_ITEMS: InformasiItem[] = [
     category: 'Regulasi KPU (PKPU)',
     sourceLabel: 'KPU RI • Berita Negara No. 496/2024',
     pdfUrl: '/docs/pkpu-10-2024.pdf',
+    coverImageUrl: '/assets/aistudio/image_bc3418f5.png',
     publishedDate: '2024-08-25',
     status: 'published',
     authorName: 'Tim Redaksi SWARAKU',
@@ -75,6 +76,7 @@ PKPU ini turut menyesuaikan mekanisme perpanjangan pendaftaran jika hanya terdap
     category: 'Regulasi KPU (PKPU)',
     sourceLabel: 'KPU RI • Berita Negara No. 345/2024',
     pdfUrl: '/docs/pkpu-8-2024.pdf',
+    coverImageUrl: '/assets/aistudio/image_cad35530.png',
     publishedDate: '2024-07-01',
     status: 'published',
     authorName: 'Tim Redaksi SWARAKU',
@@ -103,6 +105,7 @@ Mengatur ketentuan penggantian calon akibat berhalangan tetap atau tidak memenuh
     category: 'Regulasi KPU (PKPU)',
     sourceLabel: 'KPU RI • Berita Negara No. 60/2024',
     pdfUrl: '/docs/pkpu-2-2024.pdf',
+    coverImageUrl: '/assets/aistudio/image_f4851174.png',
     publishedDate: '2024-01-26',
     status: 'published',
     authorName: 'Tim Redaksi SWARAKU',
@@ -138,6 +141,7 @@ Penetapan pasangan calon terpilih tanpa sengketa dilakukan paling lama 5 hari se
       'Kepatuhan Perlindungan Data Pemilih Berdasarkan UU PDP No. 27 Tahun 2022 dalam Kampanye Digital',
     category: 'Perlindungan Data',
     sourceLabel: 'Regulasi Nasional • UU PDP',
+    coverImageUrl: '/assets/aistudio/image_02d8c3dc.png',
     publishedDate: '2024-09-10',
     status: 'published',
     authorName: 'Tim Legal & Keamanan SWARAKU',
@@ -161,6 +165,7 @@ Pencatatan log aktivitas penginputan, pemisahan database per klien/kandidat, ser
       'Membangun Struktur Komando Berjenjang (Korwil → Korcam → Relawan) yang Efektif di Lapangan',
     category: 'Manajemen Relawan',
     sourceLabel: 'Tim Strategi SWARAKU',
+    coverImageUrl: '/assets/aistudio/image_bf6e1fd6.png',
     publishedDate: '2024-09-18',
     status: 'published',
     authorName: 'Tim Strategi Pemenangan',
@@ -184,6 +189,7 @@ Gunakan kanal Komunikasi Tim berjenjang agar informasi teknis lapangan diselesai
       'Strategi Pemetaan Kantong Suara: Mengelola Zona Hijau, Kuning, dan Merah Secara Presisi',
     category: 'Analisis Data',
     sourceLabel: 'Tim Strategi SWARAKU',
+    coverImageUrl: '/assets/aistudio/image_dbf24d56.png',
     publishedDate: '2024-09-24',
     status: 'published',
     authorName: 'Tim Analitik SWARAKU',
@@ -207,6 +213,7 @@ Di wilayah dengan penetrasi rendah, lakukan pemetaan tokoh lokal terlebih dahulu
       'Cara Menghapus Data Ganda & Laporan Fiktif Lewat Scan OCR e-KTP dan Audit Harian',
     category: 'Strategi Lapangan',
     sourceLabel: 'Tim Operasional SWARAKU',
+    coverImageUrl: '/images/informasi/artikel-ocr-ktp.jpg',
     publishedDate: '2024-10-02',
     status: 'published',
     authorName: 'Tim Operasional SWARAKU',
@@ -230,6 +237,7 @@ Korcam dan Korwil cukup memantau menu Operasi Lapangan untuk memeriksa rincian i
       'Strategi Konversi Simpatisan Menjadi Pemilih Pasti dari H-30 hingga Hari-H Pencoblosan',
     category: 'Komunikasi Pemilih',
     sourceLabel: 'Tim Strategi SWARAKU',
+    coverImageUrl: '/assets/aistudio/image_f6a3531e.png',
     publishedDate: '2024-10-12',
     status: 'published',
     authorName: 'Tim Strategi Pemenangan',
@@ -345,3 +353,66 @@ export const TUTORIAL_MENU_GOALS = [
     goal: 'Menghubungkan pengguna langsung dengan tim support (?mode=agent) melalui Live Chat/Email otomatis berisi identitas akun, serta notifikasi real-time yang otomatis bersih saat sudah dibaca.',
   },
 ];
+
+export const TUTORIAL_MODULES = [
+  {
+    step: '01',
+    title: 'Login Sistem & Verifikasi Bukan Robot',
+    desc: 'Setiap pengguna masuk melalui platform sesuai perannya (?mode=apps untuk Relawan/Korcam/Korwil, ?mode=pusat untuk Admin Daerah/Admin Pusat/Superadmin, ?mode=agent untuk Helpdesk Agent & Tim Support) dengan perlindungan keamanan SWARAKU Shield (geser verifikasi atau kode captcha) sebelum tombol Masuk aktif.',
+  },
+  {
+    step: '02',
+    title: 'Scan OCR e-KTP & Blokir Duplikat NIK Otomatis',
+    desc: 'Tim lapangan memindai foto e-KTP langsung lewat kamera smartphone. Sistem mengekstrak 16 digit NIK, nama, alamat, RT/RW, kelurahan, dan kecamatan secara otomatis serta menolak duplikasi NIK lintas relawan untuk menjaga akurasi database.',
+  },
+  {
+    step: '03',
+    title: 'Filter Multivariabel & Ekspor CSV Terkontrol',
+    desc: 'Pada menu Database Voter, koordinator dan admin dapat memfilter konstituen berdasarkan Provinsi, Kota, Kecamatan, Kelurahan, Jenis Kelamin, Pekerjaan, status OCR, hingga nama relawan penginput, lalu mengekspor hasil saringan ke berkas CSV siap olah.',
+  },
+  {
+    step: '04',
+    title: 'Notifikasi Real-Time Auto-Hilang',
+    desc: 'Ikon lonceng notifikasi menampilkan instruksi, pembaruan kegiatan, serta pesan masuk baru. Item yang sudah diklik atau dilihat otomatis ditandai terbaca dan dibersihkan dari daftar belum dibaca agar antarmuka tetap rapi di seluruh perangkat.',
+  },
+  {
+    step: '05',
+    title: 'Layanan Helpdesk Terintegrasi',
+    desc: 'Pengguna dari Website maupun platform internal dapat menghubungi tim support secara langsung melalui Live Chat atau formulir tiket bantuan yang otomatis menyertakan identitas akun dan wilayah penugasan untuk penanganan lebih cepat.',
+  },
+];
+
+export function estimateReadingMinutes(text: string): number {
+  const words = (text || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.max(2, Math.ceil(words / 160));
+}
+
+const BULAN_INDO = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+export function formatTanggalIndonesia(dateStr?: string): string {
+  if (!dateStr) return '-';
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return dateStr;
+  const year = match[1];
+  const monthIdx = parseInt(match[2], 10) - 1;
+  const day = parseInt(match[3], 10);
+  if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(day)) return dateStr;
+  return `${day} ${BULAN_INDO[monthIdx]} ${year}`;
+}
+

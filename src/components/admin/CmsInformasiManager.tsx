@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addDoc,
   collection,
@@ -17,10 +17,12 @@ import {
   Edit3,
   Eye,
   FileText,
+  Image as ImageIcon,
   Newspaper,
   Plus,
   Search,
   Trash2,
+  Upload,
   X,
   ExternalLink,
   ShieldAlert,
@@ -57,6 +59,77 @@ export const isAllowedCmsRole = (role?: string): boolean => {
     normalized === 'superadmin' ||
     normalized === 'zuperadmin' ||
     normalized === 'adminpusat'
+  );
+};
+
+async function compressCoverImageFile(file: File): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Format gambar tidak valid.'));
+    image.src = dataUrl;
+  });
+
+  const MAX_WIDTH = 900;
+  const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
+  const targetWidth = Math.max(1, Math.round(img.width * scale));
+  const targetHeight = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Kanvas browser tidak tersedia.');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, targetWidth, targetHeight);
+  ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+  // Target <= 200KB binary (~270KB base64) so Firestore stores safely
+  let quality = 0.78;
+  let output = canvas.toDataURL('image/jpeg', quality);
+  while (output.length > 270000 && quality > 0.42) {
+    quality = Math.max(0.4, quality - 0.1);
+    output = canvas.toDataURL('image/jpeg', quality);
+  }
+  return output;
+}
+
+const CmsCoverThumb: React.FC<{ src?: string; alt: string; className?: string }> = ({
+  src,
+  alt,
+  className = 'w-16 aspect-[16/9]',
+}) => {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || !src.trim() || failed) {
+    return (
+      <div
+        className={`${className} rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0`}
+      >
+        <ImageIcon className="w-4 h-4" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setFailed(true)}
+      className={`${className} rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0`}
+    />
   );
 };
 
@@ -98,6 +171,35 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
   const [formPdfUrl, setFormPdfUrl] = useState('');
   const [formCoverImageUrl, setFormCoverImageUrl] = useState('');
   const [formStatus, setFormStatus] = useState<InformasiStatus>('published');
+  const [isCompressingCover, setIsCompressingCover] = useState(false);
+  const [coverUploadError, setCoverUploadError] = useState<string | null>(null);
+  const coverFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setCoverUploadError('Pilih file gambar (JPG, PNG, atau WebP).');
+      return;
+    }
+    setCoverUploadError(null);
+    setIsCompressingCover(true);
+    try {
+      const compressedDataUrl = await compressCoverImageFile(file);
+      if (compressedDataUrl.length > 480000) {
+        setCoverUploadError(
+          'Ukuran gambar masih terlalu besar setelah kompresi. Gunakan gambar beresolusi lebih kecil.'
+        );
+        return;
+      }
+      setFormCoverImageUrl(compressedDataUrl);
+    } catch (err: any) {
+      setCoverUploadError(err?.message || 'Gagal mengompresi gambar sampul.');
+    } finally {
+      setIsCompressingCover(false);
+    }
+  };
 
   const hasAccess = isAllowedCmsRole(currentUser?.role);
 
@@ -192,6 +294,7 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
     setFormContent('');
     setFormPdfUrl('');
     setFormCoverImageUrl('');
+    setCoverUploadError(null);
     setFormStatus('published');
     setEditorOpen(true);
   };
@@ -207,6 +310,7 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
     setFormContent(item.content || '');
     setFormPdfUrl(item.pdfUrl || '');
     setFormCoverImageUrl(item.coverImageUrl || '');
+    setCoverUploadError(null);
     setFormStatus(item.status || 'published');
     setEditorOpen(true);
   };
@@ -541,17 +645,30 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
                 {filteredItems.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70 transition">
                     <td className="py-3.5 px-4 max-w-md">
-                      <div className="font-semibold text-slate-900 line-clamp-1">{item.title}</div>
-                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{item.summary}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        {item.sourceLabel && (
-                          <span className="text-[11px] text-slate-400">{item.sourceLabel}</span>
-                        )}
-                        {item.pdfUrl && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-                            <FileText className="w-3 h-3" /> PDF
-                          </span>
-                        )}
+                      <div className="flex items-start gap-3">
+                        <CmsCoverThumb
+                          src={item.coverImageUrl}
+                          alt={item.title}
+                          className="w-20 aspect-[16/9] mt-0.5"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 line-clamp-1">
+                            {item.title}
+                          </div>
+                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                            {item.summary}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 mt-1">
+                            {item.sourceLabel && (
+                              <span className="text-[11px] text-slate-400">{item.sourceLabel}</span>
+                            )}
+                            {item.pdfUrl && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                                <FileText className="w-3 h-3" /> PDF
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
@@ -753,7 +870,7 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">
                     URL Lampiran PDF Resmi (Opsional)
@@ -766,17 +883,88 @@ export const CmsInformasiManager: React.FC<CmsInformasiManagerProps> = ({
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    URL Gambar Sampul (Opsional)
-                  </label>
+
+                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700">
+                        Gambar Sampul (Rasio 16:9)
+                      </label>
+                      <p className="text-[11px] text-slate-500">
+                        Tempel URL/path gambar atau unggah dari perangkat (otomatis dikompresi maks.
+                        lebar 900px, &lt; 200KB).
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={coverFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCoverFileChange}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={isCompressingCover}
+                        onClick={() => coverFileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-cyan-500 hover:text-cyan-700 text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {isCompressingCover
+                            ? 'Mengompresi...'
+                            : 'Unggah Gambar dari Perangkat'}
+                        </span>
+                      </button>
+                      {formCoverImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormCoverImageUrl('');
+                            setCoverUploadError(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   <input
                     type="text"
-                    value={formCoverImageUrl}
-                    onChange={(e) => setFormCoverImageUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    value={formCoverImageUrl.startsWith('data:') ? '' : formCoverImageUrl}
+                    onChange={(e) => {
+                      setCoverUploadError(null);
+                      setFormCoverImageUrl(e.target.value);
+                    }}
+                    placeholder={
+                      formCoverImageUrl.startsWith('data:')
+                        ? 'Gambar terunggah dari perangkat (siap disimpan)'
+                        : '/images/informasi/berita-pkpu-10-2024.jpg atau https://...'
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-200 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"
                   />
+
+                  {coverUploadError && (
+                    <p className="text-xs font-medium text-rose-600">{coverUploadError}</p>
+                  )}
+
+                  {formCoverImageUrl && (
+                    <div className="space-y-1.5">
+                      <CmsCoverThumb
+                        src={formCoverImageUrl}
+                        alt="Pratinjau gambar sampul"
+                        className="w-full max-w-sm aspect-[16/9]"
+                      />
+                      {formCoverImageUrl.startsWith('data:') && (
+                        <p className="text-[11px] font-medium text-emerald-700">
+                          Gambar terkompresi siap disimpan (~
+                          {Math.round((formCoverImageUrl.length * 0.75) / 1024)} KB)
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 

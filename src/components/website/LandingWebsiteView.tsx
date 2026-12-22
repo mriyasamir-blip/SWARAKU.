@@ -40,9 +40,11 @@ import { LandingAmbientBackground } from './LandingAmbientBackground';
 import { SwarakuOrbPreviewBox } from './SwarakuOrbPreviewBox';
 import { LandingFaqSection } from './LandingFaqSection';
 import {
-  WebsiteInformasiCenter,
-  type InformasiTab,
-} from './WebsiteInformasiCenter';
+  InformasiDedicatedPage,
+  InformasiTeaserSection,
+  type InformasiDedicatedTab,
+  type WebsitePageKey,
+} from './InformasiDedicatedPage';
 import { WebsiteProductPreviewShowcase } from './WebsiteProductPreviewShowcase';
 import { WelcomeDoorOverlay } from './WelcomeDoorOverlay';
 import {
@@ -108,7 +110,84 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   const [openDropdownMenu, setOpenDropdownMenu] = useState<
     'tentang_kami' | 'tentang_produk' | 'informasi' | null
   >(null);
-  const [infoTab, setInfoTab] = useState<InformasiTab>('berita');
+
+  const readWebsitePageFromLocation = (): WebsitePageKey => {
+    if (typeof window === 'undefined') return 'beranda';
+    const raw = (new URLSearchParams(window.location.search).get('page') || '')
+      .toLowerCase()
+      .trim();
+    if (raw === 'berita' || raw === 'artikel' || raw === 'tutorial') return raw;
+    return 'beranda';
+  };
+
+  const [websitePage, setWebsitePage] = useState<WebsitePageKey>(() =>
+    readWebsitePageFromLocation()
+  );
+  const [pageLoadingBar, setPageLoadingBar] = useState(false);
+  const pageBarTimerRef = useRef<number | null>(null);
+  const pendingScrollIdRef = useRef<string | null>(null);
+
+  const triggerPageLoadingBar = () => {
+    setPageLoadingBar(true);
+    if (pageBarTimerRef.current) window.clearTimeout(pageBarTimerRef.current);
+    pageBarTimerRef.current = window.setTimeout(() => {
+      setPageLoadingBar(false);
+    }, 320);
+  };
+
+  const navigateWebsitePage = (nextPage: WebsitePageKey) => {
+    setOpenDropdownMenu(null);
+    setMobileMenuOpen(false);
+    setPortalDropdownOpen(false);
+    if (nextPage === websitePage && nextPage !== 'beranda') {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
+    }
+    triggerPageLoadingBar();
+    setWebsitePage(nextPage);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', 'website');
+      if (nextPage === 'beranda') {
+        url.searchParams.delete('page');
+      } else {
+        url.searchParams.set('page', nextPage);
+      }
+      try {
+        window.history.pushState({ websitePage: nextPage }, '', url.toString());
+      } catch {
+        // Ignore history pushState errors
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const next = readWebsitePageFromLocation();
+      triggerPageLoadingBar();
+      setWebsitePage(next);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (pageBarTimerRef.current) window.clearTimeout(pageBarTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (websitePage === 'beranda' && pendingScrollIdRef.current) {
+      const targetId = pendingScrollIdRef.current;
+      pendingScrollIdRef.current = null;
+      window.setTimeout(() => {
+        const resolved = targetId === 'beranda' ? 'hero' : targetId;
+        const el = document.getElementById(resolved) || document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 90);
+    }
+  }, [websitePage]);
 
   // Welcome 3D Door Overlay & Nusantara Gamelan Audio (hanya aktif di ?mode=website / root)
   const [showWelcomeDoor, setShowWelcomeDoor] = useState(true);
@@ -164,11 +243,8 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
     }
   };
 
-  const handleNavigateInformasi = (tab: InformasiTab) => {
-    setInfoTab(tab);
-    setOpenDropdownMenu(null);
-    setMobileMenuOpen(false);
-    scrollToSection('informasi-center');
+  const handleNavigateInformasi = (tab: InformasiDedicatedTab) => {
+    navigateWebsitePage(tab);
   };
 
   const portalDropdownItems: Array<{
@@ -309,6 +385,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
   };
 
   const scrollToSection = (id: string) => {
+    if (websitePage !== 'beranda') {
+      pendingScrollIdRef.current = id;
+      navigateWebsitePage('beranda');
+      return;
+    }
     const targetId = id === 'beranda' ? 'hero' : id;
     const el = document.getElementById(targetId) || document.getElementById(id);
     if (el) {
@@ -338,6 +419,20 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
       {/* Indikator progres baca tipis 3px (Cyan -> Emas Nusantara) khusus mode Website */}
       <WebsiteScrollProgressBar />
+
+      {/* Garis loading transisi halaman 2px Cyan -> Emas saat berpindah Beranda / Berita / Artikel / Tutorial */}
+      <AnimatePresence>
+        {pageLoadingBar && (
+          <motion.div
+            key="page-loading-bar"
+            initial={{ scaleX: 0, opacity: 1 }}
+            animate={{ scaleX: 1, opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed top-0 left-0 right-0 h-[2px] origin-left z-[100] bg-gradient-to-r from-cyan-400 via-teal-400 to-[#D4AF37] pointer-events-none"
+          />
+        )}
+      </AnimatePresence>
 
       <div
         className="relative isolate min-h-screen overflow-x-clip bg-transparent text-slate-800 font-sans selection:bg-cyan-600 selection:text-white"
@@ -369,9 +464,13 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           >
             {/* Zone 1: Brand Wordmark */}
             <div className="flex items-center shrink-0">
-              <a href="#hero" className="flex items-center gap-2.5 pr-2">
+              <button
+                type="button"
+                onClick={() => navigateWebsitePage('beranda')}
+                className="flex items-center gap-2.5 pr-2 cursor-pointer"
+              >
                 <SwarakuLogo size={isHeaderScrolled ? 36 : 40} />
-              </a>
+              </button>
             </div>
 
             {/* Zone 2: Navigation Links */}
@@ -866,6 +965,16 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
           </AnimatePresence>
         </header>
 
+        {websitePage !== 'beranda' ? (
+          <InformasiDedicatedPage
+            db={db}
+            activeTab={websitePage}
+            onSelectTab={(tab) => navigateWebsitePage(tab)}
+            onBackHome={() => navigateWebsitePage('beranda')}
+            onOpenLogin={() => setLoginModalOpen(true)}
+          />
+        ) : (
+        <>
         {/* 1. HERO SECTION */}
         <section
           id="hero"
@@ -2845,17 +2954,15 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
 
         <NusantaraSectionDivider />
 
-        {/* Pusat Informasi SWARAKU (Berita, Artikel, Tutorial) */}
-        <WebsiteInformasiCenter
-          db={db}
-          activeTab={infoTab}
-          onTabChange={setInfoTab}
-        />
+        {/* Teaser Ringkas Pusat Informasi SWARAKU (3 Kartu Pintas: Berita, Artikel, Tutorial) */}
+        <InformasiTeaserSection onNavigate={navigateWebsitePage} />
 
         <NusantaraSectionDivider />
 
         {/* Frequently Asked Questions (FAQ) */}
         <LandingFaqSection onOpenConsultation={() => scrollToSection('inquire')} />
+        </>
+        )}
 
         {/* FOOTER */}
         <footer className="relative z-10 overflow-x-hidden bg-slate-900 text-slate-400 border-t border-slate-800 text-sm">
