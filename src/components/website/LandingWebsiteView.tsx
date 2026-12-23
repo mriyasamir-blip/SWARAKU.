@@ -50,7 +50,6 @@ import { PetaSuaraGisPage } from './PetaSuaraGisPage';
 import { PaketLayananPage } from './PaketLayananPage';
 import { KalkulatorSuaraPage } from './KalkulatorSuaraPage';
 import { FaqDedicatedPage } from './FaqDedicatedPage';
-import { BerandaVideoSection } from './BerandaVideoSection';
 import { AnimatedNumberCounter } from './AnimatedNumberCounter';
 import { WelcomeDoorOverlay } from './WelcomeDoorOverlay';
 import {
@@ -1024,7 +1023,11 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             onBackHome={() => navigateWebsitePage('beranda')}
             onExploreProduk={() => navigateWebsitePage('produk')}
             onViewPackages={() => navigateWebsitePage('paket')}
+            onOpenDashboard={() => navigateWebsitePage('dashboard')}
             onOpenLogin={() => setLoginModalOpen(true)}
+            isMusicPlaying={isPlaying}
+            onPauseMusic={stopMusic}
+            onResumeMusic={() => void startMusic({ resetToStart: false })}
           />
         ) : websitePage === 'produk' ? (
           <ProdukModulPage
@@ -1219,14 +1222,6 @@ export const LandingWebsiteView: React.FC<LandingWebsiteViewProps> = ({
             </div>
           </div>
         </section>
-
-        {/* VIDEO PROFIL RESMI SWARAKU (Google Drive Embed + Auto-Pause Musik) */}
-        <BerandaVideoSection
-          isMusicPlaying={isPlaying}
-          onPauseMusic={stopMusic}
-          onResumeMusic={() => void startMusic({ resetToStart: false })}
-          onOpenDashboard={() => navigateWebsitePage('dashboard')}
-        />
 
         {/* JELAJAHI EKOSISTEM SWARAKU — 1-Klik ke Seluruh Halaman Khusus SPA */}
         <section

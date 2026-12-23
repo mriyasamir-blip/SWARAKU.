@@ -24,12 +24,17 @@ import {
   NusantaraTitleDivider,
 } from './NusantaraOrnamentKit';
 import { SwarakuEcosystemHierarchySection } from './SwarakuEcosystemHierarchySection';
+import { BerandaVideoSection } from './BerandaVideoSection';
 
 interface TentangKamiPageProps {
   onBackHome: () => void;
   onExploreProduk: () => void;
   onViewPackages: () => void;
+  onOpenDashboard: () => void;
   onOpenLogin: () => void;
+  isMusicPlaying: boolean;
+  onPauseMusic: () => void;
+  onResumeMusic: () => void;
 }
 
 const PAGE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -151,9 +156,13 @@ export const TentangKamiPage: React.FC<TentangKamiPageProps> = ({
   onBackHome,
   onExploreProduk,
   onViewPackages,
+  onOpenDashboard,
   onOpenLogin,
+  isMusicPlaying,
+  onPauseMusic,
+  onResumeMusic,
 }) => {
-  const [activeTab, setActiveTab] = useState<'profil' | 'arsitektur' | 'keamanan'>('profil');
+  const [activeTab, setActiveTab] = useState<'video' | 'profil' | 'arsitektur' | 'keamanan'>('video');
 
   return (
     <motion.div
@@ -178,6 +187,7 @@ export const TentangKamiPage: React.FC<TentangKamiPageProps> = ({
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="hidden sm:flex items-center gap-1 bg-slate-100 rounded-full p-1">
               {[
+                { key: 'video' as const, label: 'Video Profil' },
                 { key: 'profil' as const, label: 'Profil & Pilar' },
                 { key: 'arsitektur' as const, label: 'Arsitektur 6 Tier' },
                 { key: 'keamanan' as const, label: 'Keamanan & NDA' },
@@ -280,6 +290,15 @@ export const TentangKamiPage: React.FC<TentangKamiPageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Video Profil Resmi SWARAKU */}
+      <BerandaVideoSection
+        id="tentang-video"
+        isMusicPlaying={isMusicPlaying}
+        onPauseMusic={onPauseMusic}
+        onResumeMusic={onResumeMusic}
+        onOpenDashboard={onOpenDashboard}
+      />
 
       {/* 4 Pilar Keunggulan */}
       <section id="tentang-profil" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
