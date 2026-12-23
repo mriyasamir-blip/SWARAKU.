@@ -14,11 +14,14 @@ import {
   DEFAULT_HELPDESK_SETTINGS,
   deriveAuxCodeFromAgent,
   getAuxStatusOption,
+  getSafeAgentId,
   isHelpdeskSupervisorOrAdminRole,
+  subscribeAgentLiveStatuses,
   subscribeAuxLogs,
   subscribeHelpdeskSettings,
   switchAgentAuxStatus,
   type AuxStatusCode,
+  type HelpdeskAgentLiveStatus,
   type HelpdeskAuxLog,
   type HelpdeskSettingsConfig,
 } from '../../helpdesk/helpdeskEnterpriseService';
@@ -80,11 +83,18 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
   const [drawerTicketId, setDrawerTicketId] = useState<string | null>(null);
 
   const [agents, setAgents] = useState<HelpdeskAgent[]>([]);
+  const [agentStatuses, setAgentStatuses] = useState<HelpdeskAgentLiveStatus[]>([]);
   const [tickets, setTickets] = useState<HelpdeskTicket[]>([]);
   const [auxLogs, setAuxLogs] = useState<HelpdeskAuxLog[]>([]);
   const [settings, setSettings] = useState<HelpdeskSettingsConfig>(
     DEFAULT_HELPDESK_SETTINGS
   );
+
+  // Lifted optimistic AUX state synchronized between Top Header Quick AUX & AUX View
+  const [optimisticAuxCode, setOptimisticAuxCode] = useState<AuxStatusCode | null>(null);
+  const [optimisticAuxStartMs, setOptimisticAuxStartMs] = useState<number | null>(null);
+  const [isUpdatingAux, setIsUpdatingAux] = useState(false);
+  const [auxError, setAuxError] = useState<string | null>(null);
 
   const [authReady, setAuthReady] = useState<boolean>(() => Boolean(auth.currentUser));
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -92,6 +102,7 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
   );
   const toastTimerRef = useRef<number | null>(null);
   const initializedAuxRef = useRef(false);
+  const safeAgentId = useMemo(() => getSafeAgentId(session), [session]);
 
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setToast({ type, text });
@@ -145,12 +156,14 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
   useEffect(() => {
     if (!authReady) return;
     const unsubAgents = subscribeHelpdeskAgents(setAgents);
+    const unsubStatuses = subscribeAgentLiveStatuses(setAgentStatuses);
     const unsubTickets = subscribeAllHelpdeskTickets(setTickets);
     const unsubAux = subscribeAuxLogs(setAuxLogs);
     const unsubSettings = subscribeHelpdeskSettings(setSettings);
 
     return () => {
       unsubAgents();
+      unsubStatuses();
       unsubTickets();
       unsubAux();
       unsubSettings();
@@ -162,15 +175,32 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
     [agents, session.id]
   );
 
-  // Active open AUX log for this Agent
+  const myLiveStatusDoc = useMemo(() => {
+    return (
+      agentStatuses.find(
+        (s) =>
+          s.agentId === safeAgentId ||
+          s.agentId === session.id ||
+          (session.email && s.agentEmail.toLowerCase() === session.email.toLowerCase())
+      ) || null
+    );
+  }, [agentStatuses, safeAgentId, session.id, session.email]);
+
+  // Active open AUX log for this Agent (match safeAgentId or legacy session.id)
   const activeAuxLog = useMemo(() => {
     return (
-      auxLogs.find((log) => log.agentId === session.id && !log.endedAtMs) || null
+      auxLogs.find(
+        (log) =>
+          !log.endedAtMs &&
+          (log.agentId === safeAgentId || log.agentId === session.id)
+      ) || null
     );
-  }, [auxLogs, session.id]);
+  }, [auxLogs, safeAgentId, session.id]);
 
-  // Current AUX status derived from open log -> agent doc -> session fallback
+  // Current AUX status: optimistic override -> live status doc -> open log -> agent doc -> session fallback
   const currentAuxCode: AuxStatusCode = useMemo(() => {
+    if (optimisticAuxCode) return optimisticAuxCode;
+    if (myLiveStatusDoc) return myLiveStatusDoc.currentAuxStatus;
     if (activeAuxLog) return activeAuxLog.statusCode;
     if (currentAgentDoc) {
       return deriveAuxCodeFromAgent(currentAgentDoc);
@@ -180,32 +210,48 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
       : session.presenceStatus === 'Offline'
         ? 'OFFLINE'
         : 'READY';
-  }, [activeAuxLog, currentAgentDoc, session.presenceStatus]);
+  }, [optimisticAuxCode, myLiveStatusDoc, activeAuxLog, currentAgentDoc, session.presenceStatus]);
 
   const auxChangedAtMs = useMemo(() => {
+    if (optimisticAuxStartMs) return optimisticAuxStartMs;
+    if (myLiveStatusDoc?.auxChangedAtMs) return myLiveStatusDoc.auxChangedAtMs;
     if (activeAuxLog?.startedAtMs) return activeAuxLog.startedAtMs;
     const maybeAux = (currentAgentDoc as { auxChangedAt?: number } | null)?.auxChangedAt;
     if (typeof maybeAux === 'number' && maybeAux > 0) return maybeAux;
     if (currentAgentDoc?.presenceUpdatedAtMs) return currentAgentDoc.presenceUpdatedAtMs;
     return Date.now();
-  }, [activeAuxLog, currentAgentDoc]);
+  }, [optimisticAuxStartMs, myLiveStatusDoc, activeAuxLog, currentAgentDoc]);
+
+  // Clear optimistic override once Firestore confirms the same status
+  useEffect(() => {
+    if (
+      optimisticAuxCode &&
+      myLiveStatusDoc?.currentAuxStatus === optimisticAuxCode &&
+      !isUpdatingAux
+    ) {
+      setOptimisticAuxCode(null);
+    }
+  }, [optimisticAuxCode, myLiveStatusDoc, isUpdatingAux]);
 
   // Automatically start a READY AUX session log when an Agent logs in without an active open log
   useEffect(() => {
-    if (isManager || initializedAuxRef.current) return;
-    if (activeAuxLog) {
+    if (!authReady || isManager || initializedAuxRef.current) return;
+    if (activeAuxLog || myLiveStatusDoc) {
       initializedAuxRef.current = true;
       return;
     }
-    // Wait briefly so initial Firestore snapshot arrives before creating a READY log
     const timer = window.setTimeout(() => {
       if (initializedAuxRef.current) return;
       initializedAuxRef.current = true;
+      const nowMs = Date.now();
+      setOptimisticAuxCode('READY');
+      setOptimisticAuxStartMs(nowMs);
       void switchAgentAuxStatus({
         session,
         nextCode: 'READY',
         note: 'Memulai shift di Platform Helpdesk',
         activeLog: null,
+        startedAtMsOverride: nowMs,
       })
         .then(() => {
           onUpdateSession({
@@ -213,37 +259,57 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
             presenceStatus: 'Online',
           });
         })
-        .catch(() => {
-          // Non-blocking fallback
+        .catch((err) => {
+          console.error('[Helpdesk AUX Init Error]', err);
         });
     }, 1800);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isManager, activeAuxLog, session.id]);
+  }, [authReady, isManager, activeAuxLog, myLiveStatusDoc, session.id]);
 
   const handleSwitchAux = useCallback(
     async (code: AuxStatusCode, note: string = '') => {
+      if (code === currentAuxCode || isUpdatingAux) return;
+      const opt = getAuxStatusOption(code);
+      const prevCode = currentAuxCode;
+      const prevStart = auxChangedAtMs;
+      const nowMs = Date.now();
+
+      // Optimistic Update: stopwatch & UI switch immediately to 00:00:00
+      setAuxError(null);
+      setIsUpdatingAux(true);
+      setOptimisticAuxCode(code);
+      setOptimisticAuxStartMs(nowMs);
+
       try {
-        const opt = getAuxStatusOption(code);
         await switchAgentAuxStatus({
           session,
           nextCode: code,
           note,
           activeLog: activeAuxLog,
+          startedAtMsOverride: nowMs,
         });
         onUpdateSession({
           ...session,
           presenceStatus: opt.presenceStatus,
         });
-        showToast('success', `Status AUX diperbarui ke ${opt.label}`);
+        showToast('success', `Status berubah ke ${opt.label}`);
       } catch (err) {
         const msg =
-          err instanceof Error ? err.message : 'Gagal memperbarui status AUX.';
-        showToast('error', msg);
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal menyimpan status AUX ke Firestore.';
+        console.error('[Helpdesk AUX Switch Error]', err);
+        setOptimisticAuxCode(prevCode);
+        setOptimisticAuxStartMs(prevStart);
+        setAuxError(msg);
+        showToast('error', `Gagal ubah AUX: ${msg}`);
+      } finally {
+        setIsUpdatingAux(false);
       }
     },
-    [session, activeAuxLog, onUpdateSession, showToast]
+    [currentAuxCode, auxChangedAtMs, isUpdatingAux, session, activeAuxLog, onUpdateSession, showToast]
   );
 
   const handleQuickSwitchAux = useCallback(
@@ -282,10 +348,17 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
   const onlineAgentCount = useMemo(() => {
     return agents.filter((a) => {
       if (a.status !== 'Aktif') return false;
-      const code = deriveAuxCodeFromAgent(a);
+      const agSafeId = getSafeAgentId(a);
+      const liveStatus = agentStatuses.find(
+        (s) =>
+          s.agentId === agSafeId ||
+          s.agentId === a.id ||
+          (a.email && s.agentEmail.toLowerCase() === a.email.toLowerCase())
+      );
+      const code = liveStatus?.currentAuxStatus || deriveAuxCodeFromAgent(a);
       return code !== 'OFFLINE';
     }).length;
-  }, [agents]);
+  }, [agents, agentStatuses]);
 
   const scopedTickets = useMemo(() => {
     if (isManager) return tickets;
@@ -368,6 +441,7 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
       currentAuxCode={currentAuxCode}
       auxChangedAtMs={auxChangedAtMs}
       activeAuxCodes={settings.activeAuxCodes}
+      isUpdatingAux={isUpdatingAux}
       onQuickSwitchAux={handleQuickSwitchAux}
       helpdeskAlerts={helpdeskAlerts}
       onSelectNotificationTicket={handleSelectNotificationTicket}
@@ -406,6 +480,7 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
         <HelpdeskAnalyticsView
           tickets={tickets}
           agents={agents}
+          agentStatuses={agentStatuses}
           auxLogs={auxLogs}
           onNotify={showToast}
         />
@@ -446,6 +521,7 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
         <HelpdeskReportView
           tickets={tickets}
           agents={agents}
+          agentStatuses={agentStatuses}
           auxLogs={auxLogs}
           settings={settings}
           onNotify={showToast}
@@ -467,6 +543,8 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
           auxChangedAtMs={auxChangedAtMs}
           auxLogs={auxLogs}
           settings={settings}
+          isUpdatingAux={isUpdatingAux}
+          auxError={auxError}
           onSwitchAux={handleSwitchAux}
         />
       )}

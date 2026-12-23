@@ -167,8 +167,17 @@ export const WebsiteLiveChatWidget: React.FC<WebsiteLiveChatWidgetProps> = ({
     });
 
     const unsubMessages = subscribeTicketMessages(session.ticketId, (allMsgs) => {
-      // STRICT VISITOR FILTER: Never display internal_note messages to Website visitors
-      const publicOnly = allMsgs.filter((m) => m.visibility !== 'internal_note');
+      // STRICT VISITOR FILTER: Sembunyikan catatan internal & pesan pengalihan Agent dari pelanggan
+      const publicOnly = allMsgs.filter((m) => {
+        const vis = String(m.visibility || '').toLowerCase();
+        const msgType = String(m.type || '').toLowerCase();
+        const textLower = String(m.text || '').toLowerCase();
+        if (m.isInternal === true) return false;
+        if (vis === 'internal' || vis === 'internal_note') return false;
+        if (msgType === 'internal_note' || msgType === 'system_assignment') return false;
+        if (textLower.includes('tiket dialihkan ke agent')) return false;
+        return true;
+      });
       setMessages(publicOnly);
     });
 

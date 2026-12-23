@@ -1,7 +1,9 @@
 import {
+  addDoc,
   collection,
   doc,
   onSnapshot,
+  serverTimestamp,
   setDoc,
   updateDoc,
   type Unsubscribe,
@@ -19,9 +21,30 @@ import {
 } from './types';
 
 export const ENTERPRISE_COLLECTIONS = {
+  AGENT_STATUS: 'helpdesk_agent_status',
   AUX_LOGS: 'helpdesk_aux_logs',
   SETTINGS: 'helpdesk_settings',
 } as const;
+
+export function getSafeAgentId(user: {
+  id?: string | null;
+  email?: string | null;
+  nama?: string | null;
+  name?: string | null;
+}): string {
+  const raw = String(user.id || user.email || user.nama || user.name || 'agent');
+  return raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+}
+
+export interface HelpdeskAgentLiveStatus {
+  agentId: string;
+  agentName: string;
+  agentEmail: string;
+  role: string;
+  currentAuxStatus: AuxStatusCode;
+  auxNote: string;
+  auxChangedAtMs: number;
+}
 
 export const GLOBAL_SETTINGS_DOC_ID = 'global';
 
@@ -52,15 +75,15 @@ export interface AuxStatusOption {
 export const AUX_STATUS_OPTIONS: AuxStatusOption[] = [
   {
     code: 'READY',
-    label: 'Ready / Online',
+    label: 'Ready',
     shortLabel: 'Ready',
-    description: 'Siap menerima chat & tiket baru secara otomatis',
+    description: 'Siap layani chat & tiket',
     dotColor: '#10B981',
     pillBg: 'bg-emerald-50',
     pillText: 'text-emerald-800',
     pillBorder: 'border-emerald-200',
-    cardBorderActive: 'border-emerald-500 ring-2 ring-emerald-500/20',
-    cardBgActive: 'bg-emerald-50/70',
+    cardBorderActive: 'border-emerald-500 ring-2 ring-emerald-500/30',
+    cardBgActive: 'bg-emerald-50/80',
     presenceStatus: 'Online',
     countsAsNonReadyAux: false,
   },
@@ -68,41 +91,41 @@ export const AUX_STATUS_OPTIONS: AuxStatusOption[] = [
     code: 'ACW',
     label: 'ACW / Follow Up',
     shortLabel: 'ACW',
-    description: 'Penanganan lanjutan tiket, catatan & pelaporan',
+    description: 'Penanganan lanjutan tiket & catatan',
     dotColor: '#2563EB',
     pillBg: 'bg-blue-50',
     pillText: 'text-blue-800',
     pillBorder: 'border-blue-200',
-    cardBorderActive: 'border-blue-500 ring-2 ring-blue-500/20',
-    cardBgActive: 'bg-blue-50/70',
+    cardBorderActive: 'border-blue-500 ring-2 ring-blue-500/30',
+    cardBgActive: 'bg-blue-50/80',
     presenceStatus: 'Busy',
     countsAsNonReadyAux: true,
   },
   {
     code: 'BREAK',
-    label: 'Istirahat / Break',
-    shortLabel: 'Break',
+    label: 'Istirahat',
+    shortLabel: 'Istirahat',
     description: 'Waktu istirahat atau makan siang terjadwal',
     dotColor: '#F97316',
     pillBg: 'bg-orange-50',
     pillText: 'text-orange-800',
     pillBorder: 'border-orange-200',
-    cardBorderActive: 'border-orange-500 ring-2 ring-orange-500/20',
-    cardBgActive: 'bg-orange-50/70',
+    cardBorderActive: 'border-orange-500 ring-2 ring-orange-500/30',
+    cardBgActive: 'bg-orange-50/80',
     presenceStatus: 'AUX',
     countsAsNonReadyAux: true,
   },
   {
     code: 'SHOLAT',
-    label: 'Sholat / Ibadah',
+    label: 'Sholat',
     shortLabel: 'Sholat',
     description: 'Menunaikan waktu ibadah harian',
     dotColor: '#14B8A6',
     pillBg: 'bg-teal-50',
     pillText: 'text-teal-800',
     pillBorder: 'border-teal-200',
-    cardBorderActive: 'border-teal-500 ring-2 ring-teal-500/20',
-    cardBgActive: 'bg-teal-50/70',
+    cardBorderActive: 'border-teal-500 ring-2 ring-teal-500/30',
+    cardBgActive: 'bg-teal-50/80',
     presenceStatus: 'AUX',
     countsAsNonReadyAux: true,
   },
@@ -115,35 +138,35 @@ export const AUX_STATUS_OPTIONS: AuxStatusOption[] = [
     pillBg: 'bg-amber-50',
     pillText: 'text-amber-800',
     pillBorder: 'border-amber-200',
-    cardBorderActive: 'border-amber-500 ring-2 ring-amber-500/20',
-    cardBgActive: 'bg-amber-50/70',
+    cardBorderActive: 'border-amber-500 ring-2 ring-amber-500/30',
+    cardBgActive: 'bg-amber-50/80',
     presenceStatus: 'AUX',
     countsAsNonReadyAux: true,
   },
   {
     code: 'BRIEFING',
-    label: 'Briefing / Coaching',
+    label: 'Briefing',
     shortLabel: 'Briefing',
-    description: 'Sesi koordinasi tim, evaluasi, atau coaching SPV',
+    description: 'Sesi koordinasi tim atau coaching SPV',
     dotColor: '#8B5CF6',
     pillBg: 'bg-violet-50',
     pillText: 'text-violet-800',
     pillBorder: 'border-violet-200',
-    cardBorderActive: 'border-violet-500 ring-2 ring-violet-500/20',
-    cardBgActive: 'bg-violet-50/70',
+    cardBorderActive: 'border-violet-500 ring-2 ring-violet-500/30',
+    cardBgActive: 'bg-violet-50/80',
     presenceStatus: 'AUX',
     countsAsNonReadyAux: true,
   },
   {
     code: 'OFFLINE',
-    label: 'Offline / Selesai Shift',
+    label: 'Offline',
     shortLabel: 'Offline',
-    description: 'Tidak bertugas atau telah menyelesaikan shift',
+    description: 'Tidak bertugas / selesai shift',
     dotColor: '#64748B',
     pillBg: 'bg-slate-100',
     pillText: 'text-slate-700',
     pillBorder: 'border-slate-300',
-    cardBorderActive: 'border-slate-500 ring-2 ring-slate-400/25',
+    cardBorderActive: 'border-slate-500 ring-2 ring-slate-400/35',
     cardBgActive: 'bg-slate-100',
     presenceStatus: 'Offline',
     countsAsNonReadyAux: false,
@@ -152,10 +175,17 @@ export const AUX_STATUS_OPTIONS: AuxStatusOption[] = [
 
 export function getAuxStatusOption(code?: string | null): AuxStatusOption {
   const norm = String(code || '').trim().toUpperCase();
-  return (
-    AUX_STATUS_OPTIONS.find((opt) => opt.code === norm) ||
-    AUX_STATUS_OPTIONS[0]
-  );
+  if (!norm) return AUX_STATUS_OPTIONS[0];
+  const byCode = AUX_STATUS_OPTIONS.find((opt) => opt.code === norm);
+  if (byCode) return byCode;
+  if (norm.includes('READY') || norm.includes('ONLINE')) return AUX_STATUS_OPTIONS[0];
+  if (norm.includes('ACW') || norm.includes('FOLLOW')) return AUX_STATUS_OPTIONS[1];
+  if (norm.includes('BREAK') || norm.includes('ISTIRAHAT')) return AUX_STATUS_OPTIONS[2];
+  if (norm.includes('SHOLAT') || norm.includes('IBADAH')) return AUX_STATUS_OPTIONS[3];
+  if (norm.includes('TOILET')) return AUX_STATUS_OPTIONS[4];
+  if (norm.includes('BRIEFING') || norm.includes('COACHING')) return AUX_STATUS_OPTIONS[5];
+  if (norm.includes('OFFLINE')) return AUX_STATUS_OPTIONS[6];
+  return AUX_STATUS_OPTIONS[0];
 }
 
 export function deriveAuxCodeFromAgent(
@@ -460,6 +490,66 @@ export function exportRowsToCsv(
   URL.revokeObjectURL(url);
 }
 
+export function subscribeAgentLiveStatuses(
+  onUpdate: (statuses: HelpdeskAgentLiveStatus[]) => void
+): Unsubscribe {
+  let unsub: Unsubscribe = () => {};
+  let cancelled = false;
+
+  void ensureFirebaseAuthSession().then((user) => {
+    if (cancelled) return;
+    if (!user && !auth.currentUser) {
+      console.error(
+        `[Helpdesk Firestore Error] Sesi Firebase Auth belum aktif untuk membaca koleksi "${ENTERPRISE_COLLECTIONS.AGENT_STATUS}".`
+      );
+      onUpdate([]);
+      return;
+    }
+    unsub = onSnapshot(
+      collection(db, ENTERPRISE_COLLECTIONS.AGENT_STATUS),
+      (snap) => {
+        const list: HelpdeskAgentLiveStatus[] = [];
+        snap.forEach((d) => {
+          const raw = d.data() as Record<string, unknown>;
+          const opt = getAuxStatusOption(
+            typeof raw.currentAuxStatus === 'string' ? raw.currentAuxStatus : 'READY'
+          );
+          const tsObj = raw.auxChangedAt as { toMillis?: () => number } | undefined;
+          const auxChangedAtMs =
+            typeof raw.auxChangedAtMs === 'number' && raw.auxChangedAtMs > 0
+              ? raw.auxChangedAtMs
+              : typeof tsObj?.toMillis === 'function'
+                ? tsObj.toMillis()
+                : Date.now();
+          list.push({
+            agentId: String(raw.agentId || d.id),
+            agentName: String(raw.agentName || 'Agent'),
+            agentEmail: String(raw.agentEmail || ''),
+            role: String(raw.role || 'Agent'),
+            currentAuxStatus: opt.code,
+            auxNote: String(raw.auxNote || ''),
+            auxChangedAtMs,
+          });
+        });
+        list.sort((a, b) => b.auxChangedAtMs - a.auxChangedAtMs);
+        onUpdate(list);
+      },
+      (err) => {
+        console.error(
+          `[Helpdesk Firestore Permission/Listener Error] collection="${ENTERPRISE_COLLECTIONS.AGENT_STATUS}":`,
+          err
+        );
+        onUpdate([]);
+      }
+    );
+  });
+
+  return () => {
+    cancelled = true;
+    unsub();
+  };
+}
+
 export function subscribeAuxLogs(
   onUpdate: (logs: HelpdeskAuxLog[]) => void
 ): Unsubscribe {
@@ -480,20 +570,43 @@ export function subscribeAuxLogs(
       (snap) => {
         const list: HelpdeskAuxLog[] = [];
         snap.forEach((d) => {
-          const raw = d.data() as Partial<HelpdeskAuxLog>;
-          if (!raw.agentId || !raw.startedAtMs) return;
+          const raw = d.data() as Record<string, unknown>;
+          if (!raw.agentId) return;
+          const startedTs = raw.startedAt as { toMillis?: () => number } | undefined;
+          const endedTs = raw.endedAt as { toMillis?: () => number } | undefined;
+          const startedAtMs =
+            typeof raw.startedAtMs === 'number' && raw.startedAtMs > 0
+              ? raw.startedAtMs
+              : typeof startedTs?.toMillis === 'function'
+                ? startedTs.toMillis()
+                : Date.now();
+          const endedAtMs =
+            typeof raw.endedAtMs === 'number' && raw.endedAtMs > 0
+              ? raw.endedAtMs
+              : typeof endedTs?.toMillis === 'function'
+                ? endedTs.toMillis()
+                : null;
+          const durationMs =
+            typeof raw.durationMs === 'number' && raw.durationMs > 0
+              ? raw.durationMs
+              : typeof raw.durationSeconds === 'number' && raw.durationSeconds > 0
+                ? raw.durationSeconds * 1000
+                : 0;
+          const opt = getAuxStatusOption(
+            String(raw.statusCode || raw.status || 'READY')
+          );
           list.push({
-            id: raw.id || d.id,
-            agentId: raw.agentId,
-            agentName: raw.agentName || 'Agent',
-            agentEmail: raw.agentEmail || '',
-            statusCode: (raw.statusCode as AuxStatusCode) || 'READY',
-            statusLabel: raw.statusLabel || getAuxStatusOption(raw.statusCode).label,
-            startedAtMs: Number(raw.startedAtMs),
-            endedAtMs: raw.endedAtMs ? Number(raw.endedAtMs) : null,
-            durationMs: Number(raw.durationMs || 0),
+            id: String(raw.id || d.id),
+            agentId: String(raw.agentId),
+            agentName: String(raw.agentName || 'Agent'),
+            agentEmail: String(raw.agentEmail || ''),
+            statusCode: opt.code,
+            statusLabel: String(raw.statusLabel || raw.status || opt.label),
+            startedAtMs,
+            endedAtMs,
+            durationMs,
             note: String(raw.note || ''),
-            dateKey: raw.dateKey || getTodayDateKey(Number(raw.startedAtMs)),
+            dateKey: String(raw.dateKey || getTodayDateKey(startedAtMs)),
           });
         });
         list.sort((a, b) => b.startedAtMs - a.startedAtMs);
@@ -520,45 +633,93 @@ export async function switchAgentAuxStatus(input: {
   nextCode: AuxStatusCode;
   note?: string;
   activeLog?: HelpdeskAuxLog | null;
+  startedAtMsOverride?: number;
 }): Promise<HelpdeskAuxLog> {
-  await ensureFirebaseAuthSession();
-  const nowMs = Date.now();
-  const opt = getAuxStatusOption(input.nextCode);
+  const user = await ensureFirebaseAuthSession();
+  if (!user && !auth.currentUser) {
+    throw new Error(
+      'Sesi Firebase Auth belum aktif. Pastikan Anonymous Sign-In aktif di Firebase Console.'
+    );
+  }
 
-  // Close previous active log if open
+  const nowMs = input.startedAtMsOverride || Date.now();
+  const opt = getAuxStatusOption(input.nextCode);
+  const safeAgentId = getSafeAgentId(input.session);
+  const cleanNote = String(input.note || '').trim().slice(0, 280);
+
+  // 1. Write live Agent status using setDoc(..., { merge: true }) -> anti "No document to update"
+  try {
+    await setDoc(
+      doc(db, ENTERPRISE_COLLECTIONS.AGENT_STATUS, safeAgentId),
+      {
+        agentId: safeAgentId,
+        agentName: input.session.nama || input.session.email || 'Agent',
+        agentEmail: input.session.email || '',
+        role: input.session.role || 'agent',
+        currentAuxStatus: opt.label,
+        currentAuxCode: opt.code,
+        auxNote: cleanNote,
+        auxChangedAt: serverTimestamp(),
+        auxChangedAtMs: nowMs,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.error(
+      `[Helpdesk Firestore Write Error] collection="${ENTERPRISE_COLLECTIONS.AGENT_STATUS}":`,
+      err
+    );
+    throw err;
+  }
+
+  // 2. Close previous open log in helpdesk_aux_logs (if exists)
   if (input.activeLog && !input.activeLog.endedAtMs) {
     try {
       const durationMs = Math.max(0, nowMs - input.activeLog.startedAtMs);
+      const durationSeconds = Math.floor(durationMs / 1000);
       await updateDoc(
         doc(db, ENTERPRISE_COLLECTIONS.AUX_LOGS, input.activeLog.id),
         {
+          endedAt: serverTimestamp(),
           endedAtMs: nowMs,
+          durationSeconds,
           durationMs,
         }
       );
     } catch (err) {
-      console.warn('[Helpdesk] Close previous AUX log notice:', err);
+      console.error(
+        `[Helpdesk Firestore Close Log Error] collection="${ENTERPRISE_COLLECTIONS.AUX_LOGS}":`,
+        err
+      );
     }
   }
 
-  // Create new log doc
-  const logId = `aux_${input.session.id}_${nowMs}`.replace(/[^a-zA-Z0-9_-]/g, '');
-  const newLog: HelpdeskAuxLog = {
-    id: logId,
-    agentId: input.session.id,
-    agentName: input.session.nama,
+  // 3. Add new session log document via addDoc
+  const newLogPayload = {
+    agentId: safeAgentId,
+    agentName: input.session.nama || input.session.email || 'Agent',
     agentEmail: input.session.email || '',
-    statusCode: input.nextCode,
+    status: opt.label,
+    statusCode: opt.code,
     statusLabel: opt.label,
-    startedAtMs: nowMs,
-    endedAtMs: null,
-    durationMs: 0,
-    note: String(input.note || '').trim().slice(0, 280),
+    note: cleanNote,
     dateKey: getTodayDateKey(nowMs),
+    startedAt: serverTimestamp(),
+    startedAtMs: nowMs,
+    endedAt: null,
+    endedAtMs: null,
+    durationSeconds: 0,
+    durationMs: 0,
   };
 
+  let createdId = `aux_${safeAgentId}_${nowMs}`;
   try {
-    await setDoc(doc(db, ENTERPRISE_COLLECTIONS.AUX_LOGS, logId), newLog);
+    const ref = await addDoc(
+      collection(db, ENTERPRISE_COLLECTIONS.AUX_LOGS),
+      newLogPayload
+    );
+    createdId = ref.id;
   } catch (err) {
     console.error(
       `[Helpdesk Firestore Write Error] collection="${ENTERPRISE_COLLECTIONS.AUX_LOGS}":`,
@@ -567,30 +728,37 @@ export async function switchAgentAuxStatus(input: {
     throw err;
   }
 
-  // Update helpdesk_agents doc (only if agent account belongs to helpdesk_agents)
+  // 4. Best-effort sync to legacy helpdesk_agents doc (non-fatal)
   try {
-    await updateDoc(doc(db, 'helpdesk_agents', input.session.id), {
-      presenceStatus: opt.presenceStatus,
-      presenceUpdatedAtMs: nowMs,
-      currentAuxStatus: input.nextCode,
-      auxChangedAt: nowMs,
-      auxNote: newLog.note || null,
-      updatedAt: new Date(nowMs).toISOString(),
-    });
-  } catch {
-    // Fallback for older deployed rules that don't yet include currentAuxStatus
-    try {
-      await updateDoc(doc(db, 'helpdesk_agents', input.session.id), {
+    await setDoc(
+      doc(db, 'helpdesk_agents', input.session.id),
+      {
         presenceStatus: opt.presenceStatus,
         presenceUpdatedAtMs: nowMs,
+        currentAuxStatus: opt.code,
+        auxChangedAt: nowMs,
+        auxNote: cleanNote || null,
         updatedAt: new Date(nowMs).toISOString(),
-      });
-    } catch {
-      // Ignore if session is a non-helpdesk_agents super_admin account
-    }
+      },
+      { merge: true }
+    );
+  } catch {
+    // Non-fatal: primary live status is stored in helpdesk_agent_status
   }
 
-  return newLog;
+  return {
+    id: createdId,
+    agentId: safeAgentId,
+    agentName: newLogPayload.agentName,
+    agentEmail: newLogPayload.agentEmail,
+    statusCode: opt.code,
+    statusLabel: opt.label,
+    startedAtMs: nowMs,
+    endedAtMs: null,
+    durationMs: 0,
+    note: cleanNote,
+    dateKey: newLogPayload.dateKey,
+  };
 }
 
 export function subscribeHelpdeskSettings(

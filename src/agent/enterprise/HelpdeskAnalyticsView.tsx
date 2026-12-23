@@ -20,9 +20,11 @@ import {
   formatStopwatch,
   getAuxStatusOption,
   getDisplayTicketStatus,
+  getSafeAgentId,
   getTicketPlatformSource,
   getTodayDateKey,
   getUserInitials,
+  type HelpdeskAgentLiveStatus,
   type HelpdeskAuxLog,
   type PlatformSourceKey,
 } from '../../helpdesk/helpdeskEnterpriseService';
@@ -36,6 +38,7 @@ import {
 interface HelpdeskAnalyticsViewProps {
   tickets: HelpdeskTicket[];
   agents: HelpdeskAgent[];
+  agentStatuses?: HelpdeskAgentLiveStatus[];
   auxLogs: HelpdeskAuxLog[];
   onNotify: (type: 'success' | 'error', text: string) => void;
 }
@@ -84,6 +87,7 @@ function avgMs(values: number[]): number {
 export const HelpdeskAnalyticsView: React.FC<HelpdeskAnalyticsViewProps> = ({
   tickets,
   agents,
+  agentStatuses = [],
   auxLogs,
   onNotify,
 }) => {
@@ -225,9 +229,26 @@ export const HelpdeskAnalyticsView: React.FC<HelpdeskAnalyticsViewProps> = ({
         rated.length > 0
           ? rated.reduce((s, t) => s + (t.csatRating || 0), 0) / rated.length
           : 0;
-      const activeLog = auxLogs.find((l) => l.agentId === ag.id && !l.endedAtMs);
-      const auxCode = activeLog?.statusCode || deriveAuxCodeFromAgent(ext);
-      const auxStartMs = activeLog?.startedAtMs || ext.auxChangedAt || ag.presenceUpdatedAtMs || nowMs;
+      const agSafeId = getSafeAgentId(ag);
+      const liveStatus = agentStatuses.find(
+        (s) =>
+          s.agentId === agSafeId ||
+          s.agentId === ag.id ||
+          (ag.email && s.agentEmail.toLowerCase() === ag.email.toLowerCase())
+      );
+      const activeLog = auxLogs.find(
+        (l) => !l.endedAtMs && (l.agentId === agSafeId || l.agentId === ag.id)
+      );
+      const auxCode =
+        liveStatus?.currentAuxStatus ||
+        activeLog?.statusCode ||
+        deriveAuxCodeFromAgent(ext);
+      const auxStartMs =
+        liveStatus?.auxChangedAtMs ||
+        activeLog?.startedAtMs ||
+        ext.auxChangedAt ||
+        ag.presenceUpdatedAtMs ||
+        nowMs;
       const frtAvgMs = avgMs(frtValues);
       const artAvgMs = frtAvgMs > 0 ? Math.round(frtAvgMs * 0.72) : 0;
       const htAvgMs = avgMs(htValues);
@@ -252,7 +273,7 @@ export const HelpdeskAnalyticsView: React.FC<HelpdeskAnalyticsViewProps> = ({
         ratedCount: rated.length,
       };
     });
-  }, [agents, filteredTickets, auxLogs, nowMs]);
+  }, [agents, agentStatuses, filteredTickets, auxLogs, nowMs]);
 
   // Ticket Status Breakdown
   const ticketStatusStats = useMemo(() => {

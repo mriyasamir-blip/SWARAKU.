@@ -254,8 +254,16 @@ function normalizeHelpdeskMessage(
       ? 'system'
       : 'visitor';
   const rawVis = String(raw.visibility || 'public').trim();
-  const visibility: HelpdeskMessageVisibility =
-    rawVis === 'internal_note' || rawVis === 'system' ? rawVis : 'public';
+  const isInternalFlag =
+    raw.isInternal === true ||
+    rawVis === 'internal' ||
+    rawVis === 'internal_note' ||
+    raw.type === 'internal_note';
+  const visibility: HelpdeskMessageVisibility = isInternalFlag
+    ? 'internal_note'
+    : rawVis === 'system'
+    ? 'system'
+    : 'public';
 
   return {
     id: String(raw.id || docId),
@@ -266,6 +274,8 @@ function normalizeHelpdeskMessage(
       raw.senderName || raw.from || (senderType === 'agent' ? 'Agent' : 'Pengirim')
     ),
     visibility,
+    ...(isInternalFlag ? { isInternal: true } : {}),
+    ...(typeof raw.type === 'string' ? { type: raw.type } : {}),
     text: String(raw.text ?? raw.message ?? raw.body ?? '').trim(),
     createdAtMs,
     createdAt:
@@ -690,6 +700,8 @@ async function appendMessageInternal(
     senderId?: string | null;
     senderName: string;
     visibility: HelpdeskMessageVisibility;
+    isInternal?: boolean;
+    type?: string;
     text: string;
     createdAtMs?: number;
   }
@@ -703,6 +715,8 @@ async function appendMessageInternal(
     senderId: entry.senderId ? clampStr(entry.senderId, 128) : null,
     senderName: clampStr(entry.senderName, 120) || 'Sistem',
     visibility: entry.visibility,
+    ...(entry.isInternal ? { isInternal: true } : {}),
+    ...(entry.type ? { type: clampStr(entry.type, 64) } : {}),
     text: clampStr(entry.text, 2000),
     createdAtMs: nowMs,
     createdAt: new Date(nowMs).toISOString(),
@@ -1052,6 +1066,11 @@ export async function transferHelpdeskTicket(
       tx.update(ticketRef, {
         assignedAgentId: targetAgent.id,
         assignedAgentName: targetAgent.nama,
+        assignedToId: targetAgent.id,
+        assignedToName: targetAgent.nama,
+        assignedToEmail: targetAgent.email || '',
+        assignedAt: new Date(nowMs).toISOString(),
+        assignedBy: fromActor.nama,
         status: 'IN_PROGRESS',
         updatedAtMs: nowMs,
         updatedAt: new Date(nowMs).toISOString(),
@@ -1078,12 +1097,15 @@ export async function transferHelpdeskTicket(
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 
+  // SILENT ASSIGNMENT: catat HANYA sebagai Internal Note agar tidak pernah tampil ke pelanggan
   await appendMessageInternal(ticket.id, {
-    senderType: 'system',
-    senderId: 'system',
-    senderName: 'Sistem SWARAKU',
-    visibility: 'system',
-    text: `Tiket dialihkan ke Agent ${targetAgent.nama} untuk penanganan lanjutan.`,
+    senderType: 'agent',
+    senderId: fromActor.id,
+    senderName: fromActor.nama,
+    visibility: 'internal_note',
+    isInternal: true,
+    type: 'internal_note',
+    text: `[Internal] Penugasan dipindahkan dari ${ticket.assignedAgentName || 'Antrean'} ke ${targetAgent.nama} oleh ${fromActor.nama}.`,
     createdAtMs: nowMs + 5,
   });
 

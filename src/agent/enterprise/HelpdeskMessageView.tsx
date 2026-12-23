@@ -227,7 +227,7 @@ export const HelpdeskMessageView: React.FC<HelpdeskMessageViewProps> = ({
         { id: session.id, nama: session.nama, role: session.role },
         target
       );
-      onNotify('success', `Percakapan ditugaskan ke ${target.nama}.`);
+      onNotify('success', `Berhasil ditugaskan ke ${target.nama}`);
     } catch {
       onNotify('error', 'Gagal menugaskan Agent.');
     }

@@ -179,7 +179,7 @@ export const HelpdeskTicketView: React.FC<HelpdeskTicketViewProps> = ({
         { id: session.id, nama: session.nama, role: session.role },
         target
       );
-      onNotify('success', `${ticket.ticketNumber} ditugaskan ke ${target.nama}.`);
+      onNotify('success', `Berhasil ditugaskan ke ${target.nama}`);
     } catch {
       onNotify('error', 'Gagal memindahkan penugasan tiket.');
     }

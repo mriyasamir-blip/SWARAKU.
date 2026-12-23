@@ -19,8 +19,10 @@ import {
   formatMinutesLabel,
   getAuxStatusOption,
   getDisplayTicketStatus,
+  getSafeAgentId,
   getTicketPlatformSource,
   getTodayDateKey,
+  type HelpdeskAgentLiveStatus,
   type HelpdeskAuxLog,
   type HelpdeskSettingsConfig,
 } from '../../helpdesk/helpdeskEnterpriseService';
@@ -28,6 +30,7 @@ import {
 interface HelpdeskReportViewProps {
   tickets: HelpdeskTicket[];
   agents: HelpdeskAgent[];
+  agentStatuses?: HelpdeskAgentLiveStatus[];
   auxLogs: HelpdeskAuxLog[];
   settings: HelpdeskSettingsConfig;
   onNotify: (type: 'success' | 'error', text: string) => void;
@@ -105,6 +108,7 @@ const REPORT_CATALOG: ReportCardDef[] = [
 export const HelpdeskReportView: React.FC<HelpdeskReportViewProps> = ({
   tickets,
   agents,
+  agentStatuses = [],
   auxLogs,
   settings,
   onNotify,
@@ -166,9 +170,10 @@ export const HelpdeskReportView: React.FC<HelpdeskReportViewProps> = ({
         return {
           headers: [
             'Agent',
+            'Status Live',
             'Ready',
             'ACW',
-            'Break',
+            'Istirahat',
             'Sholat',
             'Toilet',
             'Briefing',
@@ -176,7 +181,19 @@ export const HelpdeskReportView: React.FC<HelpdeskReportViewProps> = ({
             'Status Batas',
           ],
           rows: agents.map((ag) => {
-            const agLogs = filteredLogs.filter((l) => l.agentId === ag.id);
+            const agSafeId = getSafeAgentId(ag);
+            const liveStatus = agentStatuses.find(
+              (s) =>
+                s.agentId === agSafeId ||
+                s.agentId === ag.id ||
+                (ag.email && s.agentEmail.toLowerCase() === ag.email.toLowerCase())
+            );
+            const agLogs = filteredLogs.filter(
+              (l) =>
+                l.agentId === agSafeId ||
+                l.agentId === ag.id ||
+                (ag.email && l.agentEmail.toLowerCase() === ag.email.toLowerCase())
+            );
             const sumMin = (code: string) =>
               agLogs
                 .filter((l) => l.statusCode === code)
@@ -194,6 +211,7 @@ export const HelpdeskReportView: React.FC<HelpdeskReportViewProps> = ({
             const over = totalAux > settings.dailyAuxLimitMinutes;
             return [
               ag.nama,
+              liveStatus ? getAuxStatusOption(liveStatus.currentAuxStatus).label : '-',
               formatMinutesLabel(ready),
               formatMinutesLabel(acw),
               formatMinutesLabel(brk),

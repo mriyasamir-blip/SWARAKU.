@@ -100,6 +100,8 @@ export interface HelpdeskMessage {
   senderId?: string | null;
   senderName: string;
   visibility: HelpdeskMessageVisibility;
+  isInternal?: boolean;
+  type?: string;
   text: string;
   createdAtMs: number;
   createdAt?: string;

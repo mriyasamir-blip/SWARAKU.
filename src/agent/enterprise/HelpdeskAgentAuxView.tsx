@@ -12,6 +12,7 @@ import {
   formatMinutesLabel,
   formatStopwatch,
   getAuxStatusOption,
+  getSafeAgentId,
   getTodayDateKey,
   type AuxStatusCode,
   type HelpdeskAuxLog,
@@ -24,6 +25,8 @@ interface HelpdeskAgentAuxViewProps {
   auxChangedAtMs: number;
   auxLogs: HelpdeskAuxLog[];
   settings: HelpdeskSettingsConfig;
+  isUpdatingAux?: boolean;
+  auxError?: string | null;
   onSwitchAux: (code: AuxStatusCode, note: string) => Promise<void>;
 }
 
@@ -33,11 +36,14 @@ export const HelpdeskAgentAuxView: React.FC<HelpdeskAgentAuxViewProps> = ({
   auxChangedAtMs,
   auxLogs,
   settings,
+  isUpdatingAux = false,
+  auxError = null,
   onSwitchAux,
 }) => {
   const [note, setNote] = useState('');
   const [switching, setSwitching] = useState<AuxStatusCode | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const safeAgentId = useMemo(() => getSafeAgentId(session), [session]);
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -50,33 +56,43 @@ export const HelpdeskAgentAuxView: React.FC<HelpdeskAgentAuxViewProps> = ({
 
   const myTodayLogs = useMemo(() => {
     return auxLogs
-      .filter((l) => l.agentId === session.id && l.dateKey === todayKey)
+      .filter(
+        (l) =>
+          (l.agentId === safeAgentId || l.agentId === session.id) &&
+          l.dateKey === todayKey
+      )
       .sort((a, b) => b.startedAtMs - a.startedAtMs);
-  }, [auxLogs, session.id, todayKey]);
+  }, [auxLogs, safeAgentId, session.id, todayKey]);
 
   const dailySummary = useMemo(() => {
     let readyMs = 0;
     let nonReadyAuxMs = 0;
+    const hasOpenLog = myTodayLogs.some((l) => !l.endedAtMs);
     myTodayLogs.forEach((l) => {
       const dur = l.endedAtMs ? l.durationMs : Math.max(0, nowMs - l.startedAtMs);
       const opt = getAuxStatusOption(l.statusCode);
       if (l.statusCode === 'READY') readyMs += dur;
       else if (opt.countsAsNonReadyAux) nonReadyAuxMs += dur;
     });
+    // Include active optimistic elapsed time when open log has not arrived yet
+    if (!hasOpenLog && elapsedMs > 0) {
+      if (currentAuxCode === 'READY') readyMs += elapsedMs;
+      else if (activeOpt.countsAsNonReadyAux) nonReadyAuxMs += elapsedMs;
+    }
     const limitMin = settings.dailyAuxLimitMinutes || 75;
     const usedMin = nonReadyAuxMs / 60000;
     const pct = Math.min(100, Math.round((usedMin / Math.max(1, limitMin)) * 100));
     const isOver = usedMin > limitMin;
     const isWarn = pct >= 80 && !isOver;
     return { readyMs, nonReadyAuxMs, usedMin, limitMin, pct, isOver, isWarn };
-  }, [myTodayLogs, nowMs, settings.dailyAuxLimitMinutes]);
+  }, [myTodayLogs, nowMs, elapsedMs, currentAuxCode, activeOpt.countsAsNonReadyAux, settings.dailyAuxLimitMinutes]);
 
   const availableOptions = AUX_STATUS_OPTIONS.filter((opt) =>
     settings.activeAuxCodes.includes(opt.code)
   );
 
   const handleSelectAux = async (code: AuxStatusCode) => {
-    if (switching || code === currentAuxCode) return;
+    if (switching || isUpdatingAux || code === currentAuxCode) return;
     setSwitching(code);
     try {
       await onSwitchAux(code, note.trim());
@@ -96,6 +112,16 @@ export const HelpdeskAgentAuxView: React.FC<HelpdeskAgentAuxViewProps> = ({
           Kontrol status operasional, timer berjalan, serta riwayat aktivitas harian Anda
         </p>
       </div>
+
+      {auxError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800"
+        >
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <span>Gagal menyimpan perubahan status AUX ke Firestore: {auxError}</span>
+        </div>
+      )}
 
       {/* Top Row: Active Status Stopwatch + Daily Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -164,12 +190,12 @@ export const HelpdeskAgentAuxView: React.FC<HelpdeskAgentAuxViewProps> = ({
                 <button
                   key={opt.code}
                   type="button"
-                  disabled={Boolean(switching)}
+                  disabled={Boolean(isUpdatingAux || switching)}
                   onClick={() => void handleSelectAux(opt.code)}
-                  className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer space-y-1 ${
+                  className={`relative p-3.5 rounded-xl border text-left transition-all cursor-pointer space-y-1 disabled:cursor-wait ${
                     isSelected
                       ? `${opt.cardBgActive} ${opt.cardBorderActive}`
-                      : 'bg-white border-slate-200 hover:bg-slate-50'
+                      : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -180,7 +206,12 @@ export const HelpdeskAgentAuxView: React.FC<HelpdeskAgentAuxViewProps> = ({
                       />
                       {opt.label}
                     </span>
-                    {isSelected && <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" />}
+                    {isSelected && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/90 border border-slate-200 text-[10px] font-bold text-[#0B1E4A] shrink-0">
+                        <CheckCircle2 className="w-3 h-3 text-[#2563EB]" />
+                        Aktif
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] text-slate-500 leading-snug">
                     {isBusy ? 'Menyimpan...' : opt.description}

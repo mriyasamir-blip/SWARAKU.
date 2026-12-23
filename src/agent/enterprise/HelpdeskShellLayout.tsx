@@ -52,6 +52,7 @@ interface HelpdeskShellLayoutProps {
   currentAuxCode: AuxStatusCode;
   auxChangedAtMs: number;
   activeAuxCodes: AuxStatusCode[];
+  isUpdatingAux?: boolean;
   onQuickSwitchAux: (code: AuxStatusCode) => void;
   // Notifications
   helpdeskAlerts: HelpdeskNotificationAlert[];
@@ -96,6 +97,7 @@ export const HelpdeskShellLayout: React.FC<HelpdeskShellLayoutProps> = ({
   currentAuxCode,
   auxChangedAtMs,
   activeAuxCodes,
+  isUpdatingAux = false,
   onQuickSwitchAux,
   helpdeskAlerts,
   onSelectNotificationTicket,
@@ -367,12 +369,18 @@ export const HelpdeskShellLayout: React.FC<HelpdeskShellLayoutProps> = ({
                           <button
                             key={opt.code}
                             type="button"
-                            onClick={() => {
-                              onQuickSwitchAux(opt.code);
+                            disabled={isUpdatingAux}
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setAuxDropdownOpen(false);
+                              if (!isSelected) {
+                                onQuickSwitchAux(opt.code);
+                              }
                             }}
-                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                              isSelected ? 'bg-[#EFF6FF] text-[#0B1E4A]' : 'hover:bg-slate-50 text-slate-700'
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer disabled:opacity-60 ${
+                              isSelected
+                                ? 'bg-[#EFF6FF] text-[#0B1E4A] ring-1 ring-[#2563EB]/40'
+                                : 'hover:bg-slate-50 text-slate-700'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -385,7 +393,7 @@ export const HelpdeskShellLayout: React.FC<HelpdeskShellLayoutProps> = ({
                               </div>
                             </div>
                             {isSelected && (
-                              <span className="text-[10px] font-bold text-[#2563EB] shrink-0">
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 text-[10px] font-bold text-[#2563EB] shrink-0">
                                 Aktif
                               </span>
                             )}
