@@ -12,7 +12,7 @@ import {
   MessageSquare,
   User as UserIcon,
 } from 'lucide-react';
-import { ensureFirebaseAuthSession } from '../../lib/firebase';
+import { auth, ensureFirebaseAuthSession } from '../../lib/firebase';
 import { loginAgentPortal } from '../../helpdesk/helpdeskService';
 import type { AgentPortalSession } from '../../helpdesk/types';
 import { SwarakuLogo } from '../common/SwarakuLogo';
@@ -81,6 +81,9 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
         setRoleMismatch(createRoleMismatchInfo(res.session.role));
         security.recordFailedAttempt();
         return;
+      }
+      if (!auth.currentUser) {
+        await ensureFirebaseAuthSession();
       }
       security.recordSuccess();
       onLoginSuccess(res.session);

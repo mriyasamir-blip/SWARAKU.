@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Headphones, Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react';
-import { ensureFirebaseAuthSession } from '../lib/firebase';
+import { auth, ensureFirebaseAuthSession } from '../lib/firebase';
 import { loginAgentPortal } from '../helpdesk/helpdeskService';
 import type { AgentPortalSession } from '../helpdesk/types';
 
@@ -27,6 +27,9 @@ export const AgentLoginScreen: React.FC<AgentLoginScreenProps> = ({
       if (!res.success || !res.session) {
         setError(res.message || 'Username dan Password Tidak Terdaftar');
         return;
+      }
+      if (!auth.currentUser) {
+        await ensureFirebaseAuthSession();
       }
       onLoginSuccess(res.session);
     } catch {

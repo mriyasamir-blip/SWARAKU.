@@ -12,7 +12,7 @@ import {
   deleteDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth, db, ensureFirebaseAuthSession } from '../lib/firebase';
 import { getProvinsiByKota } from '../data/wilayahIndonesia';
 import { loginUserOnCloud } from '../services/userApiService';
 import {
@@ -283,6 +283,7 @@ let hasVerifiedPresetHelpdeskAccounts = false;
 export async function ensureDemoHelpdeskAgentsSeeded(): Promise<HelpdeskAgent[]> {
   const path = HELPDESK_COLLECTIONS.AGENTS;
   try {
+    await ensureFirebaseAuthSession();
     const snap = await getDocs(collection(db, path));
     const map = new Map<string, HelpdeskAgent>();
     snap.forEach((d) => {
@@ -305,7 +306,7 @@ export async function ensureDemoHelpdeskAgentsSeeded(): Promise<HelpdeskAgent[]>
     }
     return Array.from(map.values());
   } catch (err) {
-    console.warn('[Helpdesk] Seed/fetch agents notice, falling back to presets:', err);
+    console.error(`[Helpdesk Firestore Error] collection="${path}" (seed/getDocs):`, err);
     return PRESET_HELPDESK_AGENTS;
   }
 }
@@ -314,29 +315,40 @@ export function subscribeHelpdeskAgents(
   onUpdate: (agents: HelpdeskAgent[]) => void
 ): Unsubscribe {
   const path = HELPDESK_COLLECTIONS.AGENTS;
-  if (!hasVerifiedPresetHelpdeskAccounts) {
-    ensureDemoHelpdeskAgentsSeeded().catch(() => {});
-  }
-  return onSnapshot(
-    collection(db, path),
-    (snap) => {
-      const list: HelpdeskAgent[] = [];
-      snap.forEach((d) => {
-        const data = d.data() as HelpdeskAgent;
-        if (data?.id) list.push(data);
-      });
-      if (list.length === 0) {
-        onUpdate(PRESET_HELPDESK_AGENTS);
-      } else {
-        list.sort((a, b) => a.nama.localeCompare(b.nama));
-        onUpdate(list);
-      }
-    },
-    (error) => {
-      console.warn('[Helpdesk] Agents listener error:', error);
-      onUpdate(PRESET_HELPDESK_AGENTS);
+  let unsub: Unsubscribe = () => {};
+  let cancelled = false;
+
+  void ensureFirebaseAuthSession().then(() => {
+    if (cancelled) return;
+    if (!hasVerifiedPresetHelpdeskAccounts) {
+      ensureDemoHelpdeskAgentsSeeded().catch(() => {});
     }
-  );
+    unsub = onSnapshot(
+      collection(db, path),
+      (snap) => {
+        const list: HelpdeskAgent[] = [];
+        snap.forEach((d) => {
+          const data = d.data() as HelpdeskAgent;
+          if (data?.id) list.push(data);
+        });
+        if (list.length === 0) {
+          onUpdate(PRESET_HELPDESK_AGENTS);
+        } else {
+          list.sort((a, b) => a.nama.localeCompare(b.nama));
+          onUpdate(list);
+        }
+      },
+      (error) => {
+        console.error(`[Helpdesk Firestore Permission/Listener Error] collection="${path}":`, error);
+        onUpdate(PRESET_HELPDESK_AGENTS);
+      }
+    );
+  });
+
+  return () => {
+    cancelled = true;
+    unsub();
+  };
 }
 
 export async function saveHelpdeskAgent(agent: HelpdeskAgent): Promise<HelpdeskAgent> {
@@ -1326,23 +1338,34 @@ export function subscribeAllHelpdeskTickets(
   onUpdate: (tickets: HelpdeskTicket[]) => void
 ): Unsubscribe {
   const path = HELPDESK_COLLECTIONS.TICKETS;
-  return onSnapshot(
-    collection(db, path),
-    (snap) => {
-      const list: HelpdeskTicket[] = [];
-      snap.forEach((d) => {
-        const raw = d.data() as Record<string, unknown>;
-        if (!raw) return;
-        if (String(raw.channel || '').trim().toLowerCase() === 'email') return;
-        list.push(normalizeHelpdeskTicket(d.id, raw));
-      });
-      list.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
-      onUpdate(list);
-    },
-    (error) => {
-      console.warn('[Helpdesk] Tickets listener error:', error);
-    }
-  );
+  let unsub: Unsubscribe = () => {};
+  let cancelled = false;
+
+  void ensureFirebaseAuthSession().then(() => {
+    if (cancelled) return;
+    unsub = onSnapshot(
+      collection(db, path),
+      (snap) => {
+        const list: HelpdeskTicket[] = [];
+        snap.forEach((d) => {
+          const raw = d.data() as Record<string, unknown>;
+          if (!raw) return;
+          if (String(raw.channel || '').trim().toLowerCase() === 'email') return;
+          list.push(normalizeHelpdeskTicket(d.id, raw));
+        });
+        list.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+        onUpdate(list);
+      },
+      (error) => {
+        console.error(`[Helpdesk Firestore Permission/Listener Error] collection="${path}":`, error);
+      }
+    );
+  });
+
+  return () => {
+    cancelled = true;
+    unsub();
+  };
 }
 
 export function subscribeSingleHelpdeskTicket(
@@ -1360,7 +1383,7 @@ export function subscribeSingleHelpdeskTicket(
       onUpdate(normalizeHelpdeskTicket(snap.id, snap.data() as Record<string, unknown>));
     },
     (error) => {
-      console.warn('[Helpdesk] Single ticket listener error:', path, error);
+      console.error(`[Helpdesk Firestore Permission/Listener Error] collection="${path}":`, error);
     }
   );
 }
@@ -1384,7 +1407,7 @@ export function subscribeTicketMessages(
       onUpdate(list);
     },
     (error) => {
-      console.warn('[Helpdesk] Messages listener error:', path, error);
+      console.error(`[Helpdesk Firestore Permission/Listener Error] collection="${path}":`, error);
     }
   );
 }
@@ -1409,7 +1432,7 @@ export function subscribeTicketAuditLogs(
       onUpdate(list);
     },
     (error) => {
-      console.warn('[Helpdesk] Logs listener error:', path, error);
+      console.error(`[Helpdesk Firestore Permission/Listener Error] collection="${path}":`, error);
     }
   );
 }

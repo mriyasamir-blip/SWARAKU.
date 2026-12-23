@@ -1273,13 +1273,29 @@ service cloud.firestore {
       allow delete: if isValidId(docId) && isSignedIn();
     }
 
-    // HELPDESK AUX LOGS (Log status kerja & durasi AUX harian agen Helpdesk)
-    match /helpdesk_aux_logs/{logId} {
+    // Koleksi & seluruh subkoleksi Platform Helpdesk (?mode=agent)
+    match /helpdesk_tickets/{document=**} {
       allow read, write: if request.auth != null;
     }
-
-    // HELPDESK SETTINGS (Konfigurasi workspace, SLA, Quick Replies & batas AUX)
-    match /helpdesk_settings/{settingId} {
+    match /helpdesk_chats/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /helpdesk_messages/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /helpdesk_aux_logs/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /helpdesk_settings/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /helpdesk_agents/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /support_tickets/{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    match /tickets/{document=**} {
       allow read, write: if request.auth != null;
     }
   }

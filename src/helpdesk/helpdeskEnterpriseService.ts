@@ -6,7 +6,7 @@ import {
   updateDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, ensureFirebaseAuthSession } from '../lib/firebase';
+import { auth, db, ensureFirebaseAuthSession } from '../lib/firebase';
 import {
   HELPDESK_CATEGORIES,
   HELPDESK_QUICK_REPLIES,
@@ -466,8 +466,15 @@ export function subscribeAuxLogs(
   let unsub: Unsubscribe = () => {};
   let cancelled = false;
 
-  void ensureFirebaseAuthSession().then(() => {
+  void ensureFirebaseAuthSession().then((user) => {
     if (cancelled) return;
+    if (!user && !auth.currentUser) {
+      console.error(
+        `[Helpdesk Firestore Error] Sesi Firebase Auth belum aktif untuk membaca koleksi "${ENTERPRISE_COLLECTIONS.AUX_LOGS}". Menggunakan daftar kosong sementara.`
+      );
+      onUpdate([]);
+      return;
+    }
     unsub = onSnapshot(
       collection(db, ENTERPRISE_COLLECTIONS.AUX_LOGS),
       (snap) => {
@@ -493,7 +500,10 @@ export function subscribeAuxLogs(
         onUpdate(list);
       },
       (err) => {
-        console.warn('[Helpdesk] AUX logs listener notice:', err);
+        console.error(
+          `[Helpdesk Firestore Permission/Listener Error] collection="${ENTERPRISE_COLLECTIONS.AUX_LOGS}":`,
+          err
+        );
         onUpdate([]);
       }
     );
@@ -547,7 +557,15 @@ export async function switchAgentAuxStatus(input: {
     dateKey: getTodayDateKey(nowMs),
   };
 
-  await setDoc(doc(db, ENTERPRISE_COLLECTIONS.AUX_LOGS, logId), newLog);
+  try {
+    await setDoc(doc(db, ENTERPRISE_COLLECTIONS.AUX_LOGS, logId), newLog);
+  } catch (err) {
+    console.error(
+      `[Helpdesk Firestore Write Error] collection="${ENTERPRISE_COLLECTIONS.AUX_LOGS}":`,
+      err
+    );
+    throw err;
+  }
 
   // Update helpdesk_agents doc (only if agent account belongs to helpdesk_agents)
   try {
@@ -581,8 +599,15 @@ export function subscribeHelpdeskSettings(
   let unsub: Unsubscribe = () => {};
   let cancelled = false;
 
-  void ensureFirebaseAuthSession().then(() => {
+  void ensureFirebaseAuthSession().then((user) => {
     if (cancelled) return;
+    if (!user && !auth.currentUser) {
+      console.error(
+        `[Helpdesk Firestore Error] Sesi Firebase Auth belum aktif untuk membaca koleksi "${ENTERPRISE_COLLECTIONS.SETTINGS}". Menggunakan pengaturan bawaan.`
+      );
+      onUpdate(DEFAULT_HELPDESK_SETTINGS);
+      return;
+    }
     unsub = onSnapshot(
       doc(db, ENTERPRISE_COLLECTIONS.SETTINGS, GLOBAL_SETTINGS_DOC_ID),
       (snap) => {
@@ -625,7 +650,10 @@ export function subscribeHelpdeskSettings(
         });
       },
       (err) => {
-        console.warn('[Helpdesk] Settings listener notice:', err);
+        console.error(
+          `[Helpdesk Firestore Permission/Listener Error] collection="${ENTERPRISE_COLLECTIONS.SETTINGS}":`,
+          err
+        );
         onUpdate(DEFAULT_HELPDESK_SETTINGS);
       }
     );
@@ -641,12 +669,20 @@ export async function saveHelpdeskSettings(
   settings: HelpdeskSettingsConfig
 ): Promise<void> {
   await ensureFirebaseAuthSession();
-  await setDoc(
-    doc(db, ENTERPRISE_COLLECTIONS.SETTINGS, GLOBAL_SETTINGS_DOC_ID),
-    {
-      ...settings,
-      updatedAt: new Date().toISOString(),
-    },
-    { merge: true }
-  );
+  try {
+    await setDoc(
+      doc(db, ENTERPRISE_COLLECTIONS.SETTINGS, GLOBAL_SETTINGS_DOC_ID),
+      {
+        ...settings,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.error(
+      `[Helpdesk Firestore Write Error] collection="${ENTERPRISE_COLLECTIONS.SETTINGS}":`,
+      err
+    );
+    throw err;
+  }
 }

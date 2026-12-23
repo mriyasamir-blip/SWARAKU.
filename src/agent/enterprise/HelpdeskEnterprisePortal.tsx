@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, AlertCircle, X } from 'lucide-react';
-import { ensureFirebaseAuthSession } from '../../lib/firebase';
+import { CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
+import { auth, ensureFirebaseAuthSession } from '../../lib/firebase';
 import {
   subscribeAllHelpdeskTickets,
   subscribeHelpdeskAgents,
@@ -86,6 +86,7 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
     DEFAULT_HELPDESK_SETTINGS
   );
 
+  const [authReady, setAuthReady] = useState<boolean>(() => Boolean(auth.currentUser));
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -119,30 +120,42 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
     }
   }, [isManager, activeMenu]);
 
-  // Real-time Firestore listeners (ensure anonymous/Firebase auth first)
+  // Step 1: Ensure Firebase Auth session (signInAnonymously fallback) is ready BEFORE any listener/shell mounts
   useEffect(() => {
-    let unsubAgents = () => {};
-    let unsubTickets = () => {};
-    let unsubAux = () => {};
-    let unsubSettings = () => {};
     let cancelled = false;
-
-    void ensureFirebaseAuthSession().then(() => {
-      if (cancelled) return;
-      unsubAgents = subscribeHelpdeskAgents(setAgents);
-      unsubTickets = subscribeAllHelpdeskTickets(setTickets);
-      unsubAux = subscribeAuxLogs(setAuxLogs);
-      unsubSettings = subscribeHelpdeskSettings(setSettings);
-    });
-
+    void (async () => {
+      try {
+        if (!auth.currentUser) {
+          await ensureFirebaseAuthSession();
+        }
+      } catch (err) {
+        console.error('[Helpdesk Auth Error] Gagal menyiapkan sesi Firebase Auth:', err);
+      } finally {
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      }
+    })();
     return () => {
       cancelled = true;
+    };
+  }, [session.id]);
+
+  // Step 2: Real-time Firestore listeners only AFTER authReady is true
+  useEffect(() => {
+    if (!authReady) return;
+    const unsubAgents = subscribeHelpdeskAgents(setAgents);
+    const unsubTickets = subscribeAllHelpdeskTickets(setTickets);
+    const unsubAux = subscribeAuxLogs(setAuxLogs);
+    const unsubSettings = subscribeHelpdeskSettings(setSettings);
+
+    return () => {
       unsubAgents();
       unsubTickets();
       unsubAux();
       unsubSettings();
     };
-  }, []);
+  }, [authReady]);
 
   const currentAgentDoc = useMemo(
     () => agents.find((a) => a.id === session.id) || null,
@@ -328,6 +341,17 @@ export const HelpdeskEnterprisePortal: React.FC<HelpdeskEnterprisePortalProps> =
     setDrawerTicketId(ticketId);
     setActiveMenu('ticket');
   }, []);
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen w-full bg-[#F5F7FA] flex items-center justify-center p-6">
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl px-6 py-5 shadow-xs flex items-center gap-3 text-sm font-medium text-slate-700">
+          <Loader2 className="w-5 h-5 text-[#2563EB] animate-spin shrink-0" />
+          <span>Menyiapkan sesi aman Platform Helpdesk...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <HelpdeskShellLayout

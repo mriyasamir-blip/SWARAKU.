@@ -66,7 +66,7 @@ export async function ensureFirebaseAuthSession(): Promise<User | null> {
             : err instanceof Error
               ? err.message
               : String(err);
-        console.warn('[Firebase] Anonymous sign-in tidak tersedia:', msg);
+        console.error('[Firebase Auth] signInAnonymously gagal:', msg, err);
         return null;
       })
       .finally(() => {
