@@ -10,9 +10,9 @@ import {
   LogIn,
   Mail,
   MessageSquare,
-  ShieldCheck,
   User as UserIcon,
 } from 'lucide-react';
+import { ensureFirebaseAuthSession } from '../../lib/firebase';
 import { loginAgentPortal } from '../../helpdesk/helpdeskService';
 import type { AgentPortalSession } from '../../helpdesk/types';
 import { SwarakuLogo } from '../common/SwarakuLogo';
@@ -70,6 +70,7 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
     }
     setIsLoading(true);
     try {
+      await ensureFirebaseAuthSession();
       const res = await loginAgentPortal(username, password);
       if (!res.success || !res.session) {
         setError(res.message || 'Username dan Password Tidak Terdaftar');
@@ -89,13 +90,6 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fillDemo = (user: string, pass: string) => {
-    setUsername(user);
-    setPassword(pass);
-    setError(null);
-    setRoleMismatch(null);
   };
 
   return (
@@ -293,52 +287,10 @@ export const LoginAgent: React.FC<LoginAgentProps> = ({
                   ? 'Memverifikasi Akses...'
                   : security.isCoolingDown
                     ? `Tunggu ${security.cooldownSeconds} detik...`
-                    : 'Masuk Ruang Kerja Agen'}
+                    : 'Masuk ke Platform Helpdesk'}
               </span>
             </button>
           </form>
-
-          {/* Existing Internal Demo Quick Fill (Preserved for Testing) */}
-          <div className="pt-4 border-t border-slate-200 space-y-2.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Akun Demo Internal (Klik untuk mengisi cepat)</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('agent.jaksel', 'agent123')}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 text-left transition-colors cursor-pointer"
-              >
-                <p className="text-xs font-semibold text-slate-900">Agent Regional</p>
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">agent.jaksel</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('agent.global', 'agent123')}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 text-left transition-colors cursor-pointer"
-              >
-                <p className="text-xs font-semibold text-slate-900">Agent Global</p>
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">agent.global</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('spv.helpdesk', 'spv123')}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 text-left transition-colors cursor-pointer"
-              >
-                <p className="text-xs font-semibold text-slate-900">Supervisor (SPV)</p>
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">spv.helpdesk</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('admin.helpdesk', 'admin123')}
-                className="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200 text-left transition-colors cursor-pointer"
-              >
-                <p className="text-xs font-semibold text-slate-900">Admin Helpdesk</p>
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">admin.helpdesk</p>
-              </button>
-            </div>
-          </div>
         </div>
       </section>
     </div>

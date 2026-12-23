@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AGENT_SESSION_STORAGE_KEY,
   type AgentPortalSession,
 } from '../helpdesk/types';
 import { updateAgentPresenceAndSettings } from '../helpdesk/helpdeskService';
+import { ensureFirebaseAuthSession } from '../lib/firebase';
 import { LoginAgent } from '../components/login/LoginAgent';
 import type { AuthPortalMode } from '../utils/portalRoleGuard';
-import { AgentWorkspace } from './AgentWorkspace';
-import { HelpdeskManagementPortal } from './HelpdeskManagementPortal';
+import { HelpdeskEnterprisePortal } from './enterprise/HelpdeskEnterprisePortal';
 
 const VALID_PORTAL_ROLES = new Set([
   'agent',
+  'helpdesk',
+  'tim_support',
   'helpdesk_spv',
+  'supervisor',
   'helpdesk_admin',
   'admin',
   'super_admin',
@@ -23,7 +26,8 @@ function readSavedAgentSession(): AgentPortalSession | null {
     const raw = localStorage.getItem(AGENT_SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AgentPortalSession;
-    if (parsed && parsed.id && VALID_PORTAL_ROLES.has(parsed.role)) {
+    const normalizedRole = String(parsed?.role || '').trim().toLowerCase();
+    if (parsed && parsed.id && VALID_PORTAL_ROLES.has(normalizedRole)) {
       return parsed;
     }
     return null;
@@ -50,6 +54,14 @@ export const AgentPortalApp: React.FC = () => {
     readSavedAgentSession()
   );
 
+  // Ensure Firebase Auth session (signInAnonymously fallback) is active for saved sessions
+  useEffect(() => {
+    if (!session) return;
+    void ensureFirebaseAuthSession().catch(() => {
+      // Non-blocking
+    });
+  }, [session]);
+
   const handleLoginSuccess = (nextSession: AgentPortalSession) => {
     saveAgentSession(nextSession);
     setSession(nextSession);
@@ -64,12 +76,7 @@ export const AgentPortalApp: React.FC = () => {
     const current = session;
     saveAgentSession(null);
     setSession(null);
-    if (
-      current &&
-      (current.role === 'agent' ||
-        current.role === 'helpdesk_spv' ||
-        current.role === 'helpdesk_admin')
-    ) {
+    if (current && current.id) {
       try {
         await updateAgentPresenceAndSettings(current.id, {
           presenceStatus: 'Offline',
@@ -106,20 +113,8 @@ export const AgentPortalApp: React.FC = () => {
     );
   }
 
-  // Role 'agent' tetap masuk ke Workspace Agent Live Chat eksisting tanpa perubahan
-  if (session.role === 'agent') {
-    return (
-      <AgentWorkspace
-        session={session}
-        onUpdateSession={handleUpdateSession}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
-  // Role 'helpdesk_spv', 'helpdesk_admin', serta 'admin' / 'super_admin' (supervisi)
   return (
-    <HelpdeskManagementPortal
+    <HelpdeskEnterprisePortal
       session={session}
       onUpdateSession={handleUpdateSession}
       onLogout={handleLogout}

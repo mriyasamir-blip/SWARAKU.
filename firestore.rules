@@ -521,6 +521,7 @@ service cloud.firestore {
           'id', 'role', 'nama', 'username', 'email', 'password', 'status',
           'isGlobal', 'assignedProvinces', 'assignedCities', 'assignedDistricts',
           'maxConcurrentTickets', 'presenceStatus', 'presenceUpdatedAtMs',
+          'currentAuxStatus', 'auxChangedAt', 'auxNote', 'groupName',
           'autoAssignEnabled', 'activeTicketCount', 'lastAssignedAtMs',
           'createdAt', 'updatedAt'
         ])
@@ -538,6 +539,10 @@ service cloud.firestore {
         && data.maxConcurrentTickets is number && data.maxConcurrentTickets >= 1 && data.maxConcurrentTickets <= 50
         && data.presenceStatus in ['Online', 'Busy', 'AUX', 'Offline']
         && (!('presenceUpdatedAtMs' in data) || (data.presenceUpdatedAtMs is number && data.presenceUpdatedAtMs >= 0))
+        && (!('currentAuxStatus' in data) || (data.currentAuxStatus is string && data.currentAuxStatus.size() <= 40))
+        && (!('auxChangedAt' in data) || (data.auxChangedAt is number && data.auxChangedAt >= 0))
+        && (!('auxNote' in data) || data.auxNote == null || (data.auxNote is string && data.auxNote.size() <= 300))
+        && (!('groupName' in data) || data.groupName == null || (data.groupName is string && data.groupName.size() <= 80))
         && (!('autoAssignEnabled' in data) || data.autoAssignEnabled is bool)
         && (!('activeTicketCount' in data) || (data.activeTicketCount is number && data.activeTicketCount >= 0 && data.activeTicketCount <= 100))
         && (!('lastAssignedAtMs' in data) || (data.lastAssignedAtMs is number && data.lastAssignedAtMs >= 0))
@@ -1266,6 +1271,16 @@ service cloud.firestore {
         && isSignedIn()
         && isValidWebsiteInformasi(incoming());
       allow delete: if isValidId(docId) && isSignedIn();
+    }
+
+    // HELPDESK AUX LOGS (Log status kerja & durasi AUX harian agen Helpdesk)
+    match /helpdesk_aux_logs/{logId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // HELPDESK SETTINGS (Konfigurasi workspace, SLA, Quick Replies & batas AUX)
+    match /helpdesk_settings/{settingId} {
+      allow read, write: if request.auth != null;
     }
   }
 }
